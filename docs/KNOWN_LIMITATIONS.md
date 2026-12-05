@@ -53,7 +53,7 @@ This document provides a transparent, rigorous accounting of the current boundar
 4. **Oracle Availability Modes & Multi-Venue Redistribution Terms:**
    - **Pyth Mode:** Pull oracle architecture consuming `PriceUpdateV2` from the Pyth Solana Receiver program. Dependent on Pyth Hermes endpoint availability and rate limits.
    - **Authority Oracle (Test / Local Mode):** Compile-time feature `authority-oracle` enabling authority-signed median prices derived from independent L1 book-ticker feeds (default active set: Kraken, Bybit, Backpack, Binance; Coinbase excluded by default due to Terms §4 derivatives restrictions; Hyperliquid monitor-only). Dedicated on-chain `oracle_authority` key (strictly isolated from `market.admin`). Liveness requires WebSocket `CONNECTED` + heartbeat within 10s and maximum price age of 3s for median inclusion. Enforces $30\text{ bps}$ outlier dropping, quorum $\ge 3$, bounded catch-up price jump ($100\text{ bps} + \Delta \text{slots} \times 2\text{ bps}$ capped at $500\text{ bps} = 5.00\%$), and slot monotonicity.
-   - **Data Redistribution Risk & Terms Disclosure:** Major exchange terms of service (Coinbase Market Data Terms §4, Kraken Legal Rulebook §13, Binance/Bybit API agreements) prohibit commercial redistribution of raw tick streams or derived works (such as derivative index benchmarks or valuation prices) without formal licensing. Epoch makes **NO claim** of legal compliance with third-party venue redistribution terms. Accordingly, for any public deployment (Devnet or Mainnet), the default venue set is strictly **NONE** (`EPOCH_APPROVED_VENUES=""`), relying solely on authorized on-chain feeds. See [`docs/VENUE_TERMS.md`](file:///Users/jatinsharma/Projects/Solana-Hackathon/Colosseum/Epoch/docs/VENUE_TERMS.md) for full risk details.
+   - **Data Redistribution Risk & Terms Disclosure:** Major exchange terms of service (Coinbase Market Data Terms §4, Kraken Legal Rulebook §13, Binance/Bybit API agreements) prohibit commercial redistribution of raw tick streams or derived works (such as derivative index benchmarks or valuation prices) without formal licensing. Epoch makes **NO claim** of legal compliance with third-party venue redistribution terms. Accordingly, for any public deployment (Devnet or Mainnet), the default venue set is strictly **NONE** (`EPOCH_APPROVED_VENUES=""`), relying solely on authorized on-chain feeds. See [`docs/VENUE_TERMS.md`](VENUE_TERMS.md) for full risk details.
 
 ---
 
@@ -81,7 +81,7 @@ Epoch strictly enforces mathematical invariants ($I-1$ to $I-12$). An audit of a
 | `liquidate` | Permissionless (Liquidator)| Liquidates undercollateralized accounts against vault. | Strictly verifies $\text{equity} < \text{MMR}$. |
 | `expire_and_release` | Permissionless (Cranker) | Voids stale batches and unblocks ring slots. | Releases pending lots; preserves settled ledger. |
 
-### Vault Rebalancing Mechanics (`scripts/rebalance_vault.ts`)
+### Vault Rebalancing Mechanics (`scripts/ops/rebalance_vault.ts`)
 The protocol does **not** possess any backdoor instruction to reset or manipulate vault positions. As proven in Round 12, rebalancing the Backstop Vault is executed entirely through the permissionless clearing pipeline:
 1. The admin calls `update_vault_params` to temporarily expand `max_inventory_lots` if required.
 2. The admin places an offsetting market order via `place_order`.

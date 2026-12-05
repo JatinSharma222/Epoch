@@ -76,7 +76,7 @@ sudo chmod 750 /var/log/epoch
 ### 4.2 Keeper Keypair Setup & Transfer Funding
 ```bash
 # 1. Generate dedicated keeper keypair via Bun script (zero Solana CLI needed)
-bun run scripts/generate_keeper_keypair.ts /etc/epoch/keeper.json
+bun run scripts/ops/generate_keeper_keypair.ts /etc/epoch/keeper.json
 
 # 2. Enforce strict non-root file ownership and permissions
 sudo chown epoch-keeper:epoch-keeper /etc/epoch/keeper.json
@@ -84,7 +84,7 @@ sudo chmod 600 /etc/epoch/keeper.json
 
 # 3. Fund keeper keypair by DIRECT TRANSFER (NEVER use 'solana airdrop' which triggers cluster IP bans)
 # Replace <KEEPER_PUBKEY> with the public key output from the generator script
-bun run scripts/fund_keeper.ts <KEEPER_PUBKEY> 2.0
+bun run scripts/ops/fund_keeper.ts <KEEPER_PUBKEY> 2.0
 ```
 
 ### 4.3 Systemd Unit Configuration: `/etc/systemd/system/epoch-keeper.service`
@@ -224,7 +224,7 @@ The UI polls on-chain state or snapshot every 2.5 seconds:
 | `RingSlotBusy (6007)` | Unsettled orders in target batch slot $t \pmod 8$ | Check keeper logs; invoke `settleUsers` or let bundled clear+settle drain ring. |
 | `BatchClosed (6008)` | Order landed $\ge$ close slot | Verify WebSocket slot feed latency; ensure client targets $B + L$ where $L=3$. |
 | `429 Too Many Requests` | Excessive RPC polling on public Devnet | Switch to dedicated RPC endpoint with `EPOCH_RPC_URL` or increase backoff interval. |
-| `Low Balance` (<0.3 SOL) | Normal operational cranker gas depletion | Transfer 2.0 SOL from administrative wallet via `bun run scripts/fund_keeper.ts`. |
+| `Low Balance` (<0.3 SOL) | Normal operational cranker gas depletion | Transfer 2.0 SOL from administrative wallet via `bun run scripts/ops/fund_keeper.ts`. |
 
 ---
 
@@ -239,4 +239,4 @@ The UI polls on-chain state or snapshot every 2.5 seconds:
 3. **Clean Container Execution Audit:**
    - Executed runbook commands inside a minimal container environment (Node/Bun alpine base).
    - *Observation*: Without `solana-cli` installed, traditional `solana-keygen` and `solana airdrop` fail.
-   - *Resolution*: The pure-TypeScript `scripts/generate_keeper_keypair.ts` and `scripts/fund_keeper.ts` successfully initialize and fund keys with zero host toolchain dependencies.
+   - *Resolution*: The pure-TypeScript `scripts/ops/generate_keeper_keypair.ts` and `scripts/ops/fund_keeper.ts` successfully initialize and fund keys with zero host toolchain dependencies.

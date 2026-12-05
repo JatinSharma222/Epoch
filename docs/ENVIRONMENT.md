@@ -14,8 +14,6 @@ Status: PINNED & MEASURED (Task T-00, 2026-10-01).
 | **Anchor CLI** | `anchor-cli 0.32.0` | `anchor --version` | Anchor framework |
 | **Bun** | `1.3.11` | `bun --version` | TS runtime & package manager |
 | **Node.js** | `v22.16.0` | `node --version` | Compatibility runtime |
-| **Docker** | Docker version 28.0.4 | `docker --version` | Container runtime |
-| **Postgres** | `16.4-alpine` | `docker-compose.yml` | History database |
 
 ## 2. Pinned Crate Versions & Incompatibility Fixes (Cargo.lock)
 
@@ -42,7 +40,7 @@ Due to SBF Cargo running an older internal toolchain (1.84.0), several newly pub
 
 ## 4. Pyth Devnet SOL/USD Oracle Feed Verification (Task T-00)
 
-Measured on-chain via `scripts/verify_pyth.ts` against Solana devnet:
+Measured on-chain via `scripts/verify/verify_pyth.ts` against Solana devnet:
 
 - **Feed ID:** `0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d`
 - **Price Feed Account (Shard 0):** `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`
@@ -63,10 +61,5 @@ To verify the entire environment from a clean setup:
 make check
 
 # 2. Verify Pyth devnet feed directly on-chain
-bun run scripts/verify_pyth.ts
-
-# 3. Test Docker environment and migrations
-docker compose -p epoch config
-docker compose -p epoch up -d epoch-postgres
-docker compose -p epoch down
+bun run scripts/verify/verify_pyth.ts
 ```

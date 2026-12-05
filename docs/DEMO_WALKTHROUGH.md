@@ -10,10 +10,10 @@ Before initiating any demonstration, run the automated pre-flight health check t
 
 ```bash
 # 1. Reset demo state (flattens positions, checks balances, rebalances vault inventory to 0)
-bun run scripts/reset_demo_state.ts
+bun run scripts/ops/reset_demo_state.ts
 
 # 2. Run automated pre-flight verification
-bun run scripts/preflight.ts
+bun run scripts/ops/preflight.ts
 ```
 
 ### Expected Pre-Flight Output
@@ -168,7 +168,7 @@ Tests protocol behavior when user order exceeds total available ladder depth (3.
 - **Rebalance Path**:
   - Administrator or cranker runs:
     ```bash
-    bun run scripts/rebalance_vault.ts
+    bun run scripts/ops/rebalance_vault.ts
     ```
   - Output:
     ```

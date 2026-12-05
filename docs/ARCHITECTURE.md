@@ -109,6 +109,6 @@ Built with Next.js 14, Tailwind CSS, and `@solana/wallet-adapter`:
 
 ## 5. Telemetry & Verification Infrastructure
 
-- **Snapshot Export (`scripts/export_snapshot.ts`):** Exports verified on-chain account states and batch metrics to JSON artifacts.
-- **Pre-Flight Health Check (`scripts/preflight.ts`):** Automatically validates 7 live Devnet operational checks prior to demo execution.
-- **Link & Address Verifier (`scripts/verify_links.ts`):** Queries Solana Devnet RPC to confirm 100% resolution of every deployed address and transaction signature.
+- **Snapshot Export (`scripts/ops/export_snapshot.ts`):** Exports verified on-chain account states and batch metrics to JSON artifacts.
+- **Pre-Flight Health Check (`scripts/ops/preflight.ts`):** Automatically validates 7 live Devnet operational checks prior to demo execution.
+- **Link & Address Verifier (`scripts/verify/verify_links.ts`):** Queries Solana Devnet RPC to confirm 100% resolution of every deployed address and transaction signature.

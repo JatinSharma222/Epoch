@@ -66,6 +66,31 @@ The Epoch v1 protocol is live and verified on **Solana Devnet** with hardened cr
 - **Demonstration Walkthrough:** [`docs/DEMO_WALKTHROUGH.md`](docs/DEMO_WALKTHROUGH.md)
 - **Known Limitations & As-Built Delta:** [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)
 - **Threat Model & Security Boundaries:** [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
+- **Oracle Modes:** [`docs/ORACLE_MODES.md`](docs/ORACLE_MODES.md)
+- **Keeper Operations Runbook:** [`docs/KEEPER_RUNBOOK.md`](docs/KEEPER_RUNBOOK.md)
+- **Security Reviews:** [`docs/security/`](docs/security/) · **Design Notes:** [`docs/design/`](docs/design/)
+
+### Repository Layout
+
+```
+programs/epoch/     Anchor on-chain program (instructions/, state/, integration tests in tests/)
+crates/epoch-ref/   Independent reference clearing engine (Rust + WASM) used for differential testing
+keeper/             Permissionless keeper daemon (batch clearing, paged settlement, vault quoting, oracle aggregator)
+app/                Next.js 14 trading terminal
+tests/              Anchor TypeScript integration and exploit tests
+scripts/
+  local/            One-command localnet lifecycle (local:up / local:down)
+  ops/              Devnet administration: preflight, market/vault setup, keeper funding, rebalancing, snapshots
+  verify/           Golden-vector parity, UX suite, link and oracle verification
+  e2e/              End-to-end scenario runs against localnet and devnet
+  soak/             Long-running soak and pressure tests
+  bench/            Slot-time, RPC latency, landing and transaction-size measurements
+  oracle/           Venue feed connectivity and aggregator measurements
+  screenshots/      UI screenshot capture
+  simulations/      Python market-microstructure simulations
+evidence/           Measured results (JSON) referenced throughout the docs
+docs/               Specifications, runbooks, security/ reviews, design/ notes, archive/ of historical plans
+```
 
 ---
 
@@ -241,13 +266,13 @@ cd ..
 
 ### Step 5: Run Pre-Flight System Health Check
 ```bash
-bun run scripts/preflight.ts
+bun run scripts/ops/preflight.ts
 ```
 *Result:* Queries Solana Devnet and confirms 7/7 health dimensions: live program ID, keeper and admin balances, Pyth oracle freshness, keeper liveness, two-sided vault quoting, vault inventory limits, and ring buffer accounts.
 
 ### Step 6: Demonstration Walkthrough & State Reset
 ```bash
-bun run scripts/reset_demo_state.ts
+bun run scripts/ops/reset_demo_state.ts
 ```
 *Result:* Verifies demo wallet balances, inspects Backstop Vault inventory, and rebalances the vault to flat (0 lots) through the on-chain auction pipeline to guarantee clean demonstration conditions. Full step-by-step test instructions are detailed in [`docs/DEMO_WALKTHROUGH.md`](docs/DEMO_WALKTHROUGH.md).
 

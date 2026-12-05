@@ -11,7 +11,7 @@ All notable changes to the Epoch codebase are documented here.
   - Configured workspace with pinned versions: Solana CLI 3.0.15 (Agave), Anchor 0.32.0, Bun 1.3.11, Rust 1.93.1.
   - Resolved SBF build failures caused by unstable `edition2024` requirements by pinning `proc-macro-crate` (3.2.0), `zeroize` (1.8.1), `indexmap` (2.7.0), and `unicode-segmentation` (1.12.0) in `Cargo.lock`.
   - Implemented 9,936-byte zero-copy `Batch` account in `programs/epoch` meeting Anchor's 10,240-byte initialization ceiling with 304 bytes margin.
-  - Verified Pyth devnet SOL/USD price feed on-chain (`7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`) via `scripts/verify_pyth.ts`.
+  - Verified Pyth devnet SOL/USD price feed on-chain (`7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`) via `scripts/verify/verify_pyth.ts`.
 - **Task T-02 (Zero-Copy Account Layouts):**
   - Designed and verified memory layouts for `Market` (384B, 16B aligned), `UserAccount` (176B, 16B aligned), `Batch` (9,928B, 8B aligned), and `Order` (64B).
   - Explicit padding fields guarantee deterministic byte alignment under `#[repr(C)]`.

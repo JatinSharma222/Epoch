@@ -64,3 +64,6 @@ keeper/logs/
 logs/
 .local_pids.json
 .local_*
+
+# Local slot-time profiler output (scripts/local/measure_local_slot_time.ts)
+scripts/local/local_params.json
