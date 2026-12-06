@@ -20,8 +20,9 @@ cargo test -p epoch-ref
 make check                        # cargo fmt --check, clippy -D warnings, cargo test, anchor test
 anchor test                       # ts-mocha on tests/epoch.ts + tests/exploits.ts against a local validator
 
-# Frontend (app/, Next.js 14) — CI runs `bun install && bun run build` here
+# Frontend (app/, Next.js 14)
 cd app && bun run dev | bun run build
+cd app && bunx tsc --noEmit                          # typecheck
 cd app && bun test                                   # bun:test unit tests
 cd app && bun test src/lib/clearingEngine.test.ts    # single file
 
@@ -37,6 +38,8 @@ bun run local:down
 bun run scripts/ops/preflight.ts               # devnet health check
 bun run scripts/verify/test_golden_vectors.ts  # TS clearing engine vs. Rust golden vectors
 ```
+
+CI (`.github/workflows/ci.yml`) runs cargo fmt/clippy/test, fails if `cargo test` changes `evidence/golden_vectors.json`, runs Prettier, keeper tests, the golden-vector parity script, and the app typecheck/tests/build. Run `bun run lint:fix` and `cargo fmt --all` before committing.
 
 Scripts are grouped by purpose under `scripts/` (`local/`, `ops/`, `verify/`, `e2e/`, `soak/`, `bench/`, `oracle/`, `screenshots/`, `simulations/`) and run from the repo root with `bun run scripts/<group>/<name>.ts`. They resolve repo files via `path.resolve(__dirname, "../../...")`, so keep that depth if you move one. Many send real devnet transactions using local keypairs — read a script before running it.
 
