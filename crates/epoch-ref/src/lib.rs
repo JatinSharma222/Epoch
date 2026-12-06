@@ -354,7 +354,6 @@ pub extern "C" fn wasm_notional(lots: u64, price: u64) -> u64 {
     notional(lots, price)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -16,16 +16,22 @@ async function main() {
   const adminSecret = JSON.parse(fs.readFileSync(keypairPath, "utf-8"));
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
   const [marketPda] = getMarketPda();
 
   const currentMarket = await (program.account as any).market.fetch(marketPda);
   console.log("Current market lookahead:", currentMarket.params.lookahead);
 
-  console.log("Updating market lookahead to L=3 (aligned with RING_SIZE = 8)...");
+  console.log(
+    "Updating market lookahead to L=3 (aligned with RING_SIZE = 8)..."
+  );
   const txSig = await program.methods
     .updateMarketParams({
       baseLot: currentMarket.params.baseLot,
@@ -55,7 +61,9 @@ async function main() {
 
   console.log("✓ Market lookahead updated to L=3!");
   console.log(`Transaction Signature: ${txSig}`);
-  console.log(`Solana Explorer: https://explorer.solana.com/tx/${txSig}?cluster=devnet`);
+  console.log(
+    `Solana Explorer: https://explorer.solana.com/tx/${txSig}?cluster=devnet`
+  );
 
   const updatedMarket = await (program.account as any).market.fetch(marketPda);
   console.log("New market lookahead:", updatedMarket.params.lookahead);

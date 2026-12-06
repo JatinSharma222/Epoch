@@ -49,7 +49,9 @@ export const MarketTickerBanner: React.FC = () => {
               className="inline-flex items-center gap-2 hover:bg-[#12161c] px-2 py-0.5 rounded cursor-pointer transition-colors font-mono text-[11px]"
             >
               <span className="text-[#B7BDC6] font-semibold">{t.symbol}</span>
-              <span className="text-white font-medium tabular-nums">{t.price}</span>
+              <span className="text-white font-medium tabular-nums">
+                {t.price}
+              </span>
               <span
                 className={`text-[10px] px-1 py-[1px] rounded tabular-nums font-medium ${
                   t.isPositive

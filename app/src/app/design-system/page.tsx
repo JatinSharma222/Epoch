@@ -44,8 +44,17 @@ export default function DesignSystemPage() {
   ];
 
   const dropdownItems = [
-    { id: "1", label: "SOL-PERP (10x)", icon: <TrendingUp className="w-3.5 h-3.5 text-trade-cyan" /> },
-    { id: "2", label: "BTC-PERP (20x)", icon: <Activity className="w-3.5 h-3.5 text-content-muted" />, disabled: true },
+    {
+      id: "1",
+      label: "SOL-PERP (10x)",
+      icon: <TrendingUp className="w-3.5 h-3.5 text-trade-cyan" />,
+    },
+    {
+      id: "2",
+      label: "BTC-PERP (20x)",
+      icon: <Activity className="w-3.5 h-3.5 text-content-muted" />,
+      disabled: true,
+    },
     { id: "3", label: "Disconnect Wallet", destructive: true },
   ];
 
@@ -65,11 +74,16 @@ export default function DesignSystemPage() {
               Design System & Core Primitives Catalog
             </h1>
             <p className="text-xs text-content-secondary mt-1">
-              Institutional dark trading terminal design system benchmarked against Hyperliquid & dYdX.
+              Institutional dark trading terminal design system benchmarked
+              against Hyperliquid & dYdX.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <StatusIndicator status="emerald" label="Design System v1.0" subLabel="Canonical Tokens" />
+            <StatusIndicator
+              status="emerald"
+              label="Design System v1.0"
+              subLabel="Canonical Tokens"
+            />
             <Button
               variant="primary"
               size="sm"
@@ -78,7 +92,8 @@ export default function DesignSystemPage() {
                 showToast({
                   type: "info",
                   title: "Toast Primitive Active",
-                  description: "Non-intrusive floating snackbar notification system verified.",
+                  description:
+                    "Non-intrusive floating snackbar notification system verified.",
                 })
               }
             >
@@ -108,46 +123,72 @@ export default function DesignSystemPage() {
               <div className="p-3 rounded bg-surface-canvas border border-line-strong space-y-1">
                 <div className="text-content-muted">--surface-canvas</div>
                 <div className="font-bold text-content-primary">#07090E</div>
-                <div className="text-[10px] text-content-disabled">Deepest Canvas</div>
+                <div className="text-[10px] text-content-disabled">
+                  Deepest Canvas
+                </div>
               </div>
               <div className="p-3 rounded bg-surface-panel border border-line-default space-y-1">
                 <div className="text-content-muted">--surface-panel</div>
                 <div className="font-bold text-content-primary">#0B0F17</div>
-                <div className="text-[10px] text-content-disabled">Terminal Panel</div>
+                <div className="text-[10px] text-content-disabled">
+                  Terminal Panel
+                </div>
               </div>
               <div className="p-3 rounded bg-surface-card border border-line-default space-y-1">
                 <div className="text-content-muted">--surface-card</div>
                 <div className="font-bold text-content-primary">#111622</div>
-                <div className="text-[10px] text-content-disabled">Elevated Card</div>
+                <div className="text-[10px] text-content-disabled">
+                  Elevated Card
+                </div>
               </div>
               <div className="p-3 rounded bg-surface-elevated border border-line-default space-y-1">
                 <div className="text-content-muted">--surface-elevated</div>
                 <div className="font-bold text-content-primary">#161D2B</div>
-                <div className="text-[10px] text-content-disabled">Dropdowns / Modals</div>
+                <div className="text-[10px] text-content-disabled">
+                  Dropdowns / Modals
+                </div>
               </div>
               <div className="p-3 rounded bg-surface-hover border border-line-default space-y-1">
                 <div className="text-content-muted">--surface-hover</div>
                 <div className="font-bold text-content-primary">#1D2638</div>
-                <div className="text-[10px] text-content-disabled">Interactive Hover</div>
+                <div className="text-[10px] text-content-disabled">
+                  Interactive Hover
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-2xs font-mono">
               <div className="p-3 rounded bg-trade-emerald/10 border border-trade-emerald/30 space-y-1">
-                <div className="text-trade-emerald font-bold">--color-emerald (#10B981)</div>
-                <div className="text-content-secondary">Buy / Long / In-Band Fill</div>
+                <div className="text-trade-emerald font-bold">
+                  --color-emerald (#10B981)
+                </div>
+                <div className="text-content-secondary">
+                  Buy / Long / In-Band Fill
+                </div>
               </div>
               <div className="p-3 rounded bg-trade-coral/10 border border-trade-coral/30 space-y-1">
-                <div className="text-trade-coral font-bold">--color-coral (#F43F5E)</div>
-                <div className="text-content-secondary">Sell / Short / Liquidation</div>
+                <div className="text-trade-coral font-bold">
+                  --color-coral (#F43F5E)
+                </div>
+                <div className="text-content-secondary">
+                  Sell / Short / Liquidation
+                </div>
               </div>
               <div className="p-3 rounded bg-trade-cyan/10 border border-trade-cyan/30 space-y-1">
-                <div className="text-trade-cyan font-bold">--color-cyan (#00D8F6)</div>
-                <div className="text-content-secondary">Uniform Clearing P* / Focus</div>
+                <div className="text-trade-cyan font-bold">
+                  --color-cyan (#00D8F6)
+                </div>
+                <div className="text-content-secondary">
+                  Uniform Clearing P* / Focus
+                </div>
               </div>
               <div className="p-3 rounded bg-trade-amber/10 border border-trade-amber/30 space-y-1">
-                <div className="text-trade-amber font-bold">--color-amber (#F59E0B)</div>
-                <div className="text-content-secondary">Degraded State / Warning</div>
+                <div className="text-trade-amber font-bold">
+                  --color-amber (#F59E0B)
+                </div>
+                <div className="text-content-secondary">
+                  Degraded State / Warning
+                </div>
               </div>
             </div>
           </section>
@@ -161,10 +202,18 @@ export default function DesignSystemPage() {
             </h2>
             <div className="p-5 rounded-lg bg-surface-panel border border-line-default space-y-4">
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="buy" size="md" leftIcon={<ArrowUpRight className="w-4 h-4" />}>
+                <Button
+                  variant="buy"
+                  size="md"
+                  leftIcon={<ArrowUpRight className="w-4 h-4" />}
+                >
                   Buy / Long
                 </Button>
-                <Button variant="sell" size="md" leftIcon={<ArrowDownRight className="w-4 h-4" />}>
+                <Button
+                  variant="sell"
+                  size="md"
+                  leftIcon={<ArrowDownRight className="w-4 h-4" />}
+                >
                   Sell / Short
                 </Button>
                 <Button variant="primary" size="md">
@@ -192,10 +241,18 @@ export default function DesignSystemPage() {
 
               {/* Sizes */}
               <div className="flex items-center gap-3 pt-3 border-t border-line-subtle">
-                <Button variant="primary" size="xs">XS (24px)</Button>
-                <Button variant="primary" size="sm">SM (28px)</Button>
-                <Button variant="primary" size="md">MD (36px)</Button>
-                <Button variant="primary" size="lg">LG (44px)</Button>
+                <Button variant="primary" size="xs">
+                  XS (24px)
+                </Button>
+                <Button variant="primary" size="sm">
+                  SM (28px)
+                </Button>
+                <Button variant="primary" size="md">
+                  MD (36px)
+                </Button>
+                <Button variant="primary" size="lg">
+                  LG (44px)
+                </Button>
               </div>
 
               {/* Badges */}
@@ -224,16 +281,32 @@ export default function DesignSystemPage() {
                 isNumeric
                 value={inputVal}
                 onChange={(e) => setInputVal(e.target.value)}
-                onStepUp={() => setInputVal((prev) => (parseFloat(prev || "0") + 0.05).toFixed(2))}
-                onStepDown={() => setInputVal((prev) => (parseFloat(prev || "0") - 0.05).toFixed(2))}
-                rightAdornment={<span className="text-2xs font-mono text-content-muted">USDC</span>}
+                onStepUp={() =>
+                  setInputVal((prev) =>
+                    (parseFloat(prev || "0") + 0.05).toFixed(2)
+                  )
+                }
+                onStepDown={() =>
+                  setInputVal((prev) =>
+                    (parseFloat(prev || "0") - 0.05).toFixed(2)
+                  )
+                }
+                rightAdornment={
+                  <span className="text-2xs font-mono text-content-muted">
+                    USDC
+                  </span>
+                }
               />
               <Input
                 label="Order Size (SOL)"
                 subLabel="Avail: 50.00 SOL"
                 isNumeric
                 defaultValue="2.50"
-                rightAdornment={<span className="text-2xs font-mono text-content-muted">SOL</span>}
+                rightAdornment={
+                  <span className="text-2xs font-mono text-content-muted">
+                    SOL
+                  </span>
+                }
               />
               <Input
                 label="Collar Validation Input"
@@ -243,13 +316,19 @@ export default function DesignSystemPage() {
                   const v = parseFloat(e.target.value);
                   setInputVal(e.target.value);
                   if (v > 125 || v < 114) {
-                    setInputError("Price exceeds ±50 bps collar band around oracle");
+                    setInputError(
+                      "Price exceeds ±50 bps collar band around oracle"
+                    );
                   } else {
                     setInputError(null);
                   }
                 }}
                 error={inputError}
-                rightAdornment={<span className="text-2xs font-mono text-content-muted">USDC</span>}
+                rightAdornment={
+                  <span className="text-2xs font-mono text-content-muted">
+                    USDC
+                  </span>
+                }
               />
             </div>
           </section>
@@ -268,7 +347,11 @@ export default function DesignSystemPage() {
                   Hover for Mechanism Tooltip
                 </Button>
               </Tooltip>
-              <Button variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsModalOpen(true)}
+              >
                 Open Accessible Modal
               </Button>
             </div>
@@ -297,15 +380,31 @@ export default function DesignSystemPage() {
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell className="font-semibold text-content-primary">SOL-PERP</TableCell>
-                    <TableCell>
-                      <Badge variant="emerald" size="xs">LONG</Badge>
+                    <TableCell className="font-semibold text-content-primary">
+                      SOL-PERP
                     </TableCell>
-                    <TableCell alignRight isMono>1,000</TableCell>
-                    <TableCell alignRight isMono>$119.20</TableCell>
-                    <TableCell alignRight isMono>$119.60</TableCell>
-                    <TableCell alignRight isMono className="text-trade-amber">$108.40</TableCell>
-                    <TableCell alignRight isMono className="text-trade-emerald font-semibold">
+                    <TableCell>
+                      <Badge variant="emerald" size="xs">
+                        LONG
+                      </Badge>
+                    </TableCell>
+                    <TableCell alignRight isMono>
+                      1,000
+                    </TableCell>
+                    <TableCell alignRight isMono>
+                      $119.20
+                    </TableCell>
+                    <TableCell alignRight isMono>
+                      $119.60
+                    </TableCell>
+                    <TableCell alignRight isMono className="text-trade-amber">
+                      $108.40
+                    </TableCell>
+                    <TableCell
+                      alignRight
+                      isMono
+                      className="text-trade-emerald font-semibold"
+                    >
                       +$40.00 (+3.35%)
                     </TableCell>
                     <TableCell alignRight>
@@ -315,15 +414,31 @@ export default function DesignSystemPage() {
                     </TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell className="font-semibold text-content-primary">BTC-PERP</TableCell>
-                    <TableCell>
-                      <Badge variant="coral" size="xs">SHORT</Badge>
+                    <TableCell className="font-semibold text-content-primary">
+                      BTC-PERP
                     </TableCell>
-                    <TableCell alignRight isMono>500</TableCell>
-                    <TableCell alignRight isMono>$68,450.00</TableCell>
-                    <TableCell alignRight isMono>$68,210.00</TableCell>
-                    <TableCell alignRight isMono className="text-trade-amber">$74,800.00</TableCell>
-                    <TableCell alignRight isMono className="text-trade-emerald font-semibold">
+                    <TableCell>
+                      <Badge variant="coral" size="xs">
+                        SHORT
+                      </Badge>
+                    </TableCell>
+                    <TableCell alignRight isMono>
+                      500
+                    </TableCell>
+                    <TableCell alignRight isMono>
+                      $68,450.00
+                    </TableCell>
+                    <TableCell alignRight isMono>
+                      $68,210.00
+                    </TableCell>
+                    <TableCell alignRight isMono className="text-trade-amber">
+                      $74,800.00
+                    </TableCell>
+                    <TableCell
+                      alignRight
+                      isMono
+                      className="text-trade-emerald font-semibold"
+                    >
                       +$120.00 (+1.75%)
                     </TableCell>
                     <TableCell alignRight>
@@ -346,7 +461,11 @@ export default function DesignSystemPage() {
           description="Direct on-chain SPL token vault transfer"
           footer={
             <>
-              <Button variant="secondary" size="sm" onClick={() => setIsModalOpen(false)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsModalOpen(false)}
+              >
                 Cancel
               </Button>
               <Button
@@ -357,7 +476,8 @@ export default function DesignSystemPage() {
                   showToast({
                     type: "success",
                     title: "Transaction Confirmed",
-                    description: "Deposit instruction executed and confirmed on-chain.",
+                    description:
+                      "Deposit instruction executed and confirmed on-chain.",
                   });
                 }}
               >
@@ -371,16 +491,24 @@ export default function DesignSystemPage() {
               label="Deposit Amount (USDC)"
               isNumeric
               defaultValue="500.00"
-              rightAdornment={<span className="text-2xs font-mono text-content-muted">USDC</span>}
+              rightAdornment={
+                <span className="text-2xs font-mono text-content-muted">
+                  USDC
+                </span>
+              }
             />
             <div className="p-2.5 rounded bg-surface-card border border-line-subtle text-2xs space-y-1">
               <div className="flex justify-between text-content-muted">
                 <span>Free Collateral:</span>
-                <span className="font-mono text-content-primary">$1,250.00</span>
+                <span className="font-mono text-content-primary">
+                  $1,250.00
+                </span>
               </div>
               <div className="flex justify-between text-content-muted">
                 <span>Post-Deposit Equity:</span>
-                <span className="font-mono text-trade-emerald font-semibold">$1,750.00</span>
+                <span className="font-mono text-trade-emerald font-semibold">
+                  $1,750.00
+                </span>
               </div>
             </div>
           </div>

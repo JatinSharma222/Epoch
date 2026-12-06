@@ -41,7 +41,10 @@ import {
 import { PythOracleService } from "../../keeper/src/oracle";
 
 function getMintAuthorityPda(programId: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], programId);
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    programId
+  );
 }
 
 export async function rebalanceVault(): Promise<{
@@ -50,13 +53,22 @@ export async function rebalanceVault(): Promise<{
   rebalanced: boolean;
   txClearSig?: string;
 }> {
-  console.log("=========================================================================");
-  console.log("             EPOCH PROTOCOL — BACKSTOP VAULT REBALANCE                   ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "             EPOCH PROTOCOL — BACKSTOP VAULT REBALANCE                   "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const wsUrl = process.env.EPOCH_WS_URL || "wss://api.devnet.solana.com";
-  const connection = new Connection(rpcUrl, { commitment: "confirmed", wsEndpoint: wsUrl });
+  const connection = new Connection(rpcUrl, {
+    commitment: "confirmed",
+    wsEndpoint: wsUrl,
+  });
 
   const adminKeyPath =
     process.env.ANCHOR_WALLET ||
@@ -81,19 +93,31 @@ export async function rebalanceVault(): Promise<{
   const oracleService = new PythOracleService(connection);
 
   const marketAcc = await (program.account as any).market.fetch(marketPda);
-  const vaultUserAcc = await (program.account as any).userAccount.fetch(vaultUserPda);
+  const vaultUserAcc = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
   const initialInventoryLots = vaultUserAcc.basePosition.toNumber();
   const maxInventoryLots = marketAcc.vaultParams.maxInventoryLots.toNumber();
 
   console.log(`[Market PDA]         ${marketPda.toBase58()}`);
   console.log(`[Vault Authority]    ${vaultAuthorityPda.toBase58()}`);
   console.log(`[Vault User PDA]     ${vaultUserPda.toBase58()}`);
-  console.log(`[Current Inventory]  ${initialInventoryLots} lots (${(initialInventoryLots * 0.001).toFixed(3)} SOL)`);
-  console.log(`[Max Inventory]      ${maxInventoryLots} lots (${(maxInventoryLots * 0.001).toFixed(1)} SOL)\n`);
+  console.log(
+    `[Current Inventory]  ${initialInventoryLots} lots (${(
+      initialInventoryLots * 0.001
+    ).toFixed(3)} SOL)`
+  );
+  console.log(
+    `[Max Inventory]      ${maxInventoryLots} lots (${(
+      maxInventoryLots * 0.001
+    ).toFixed(1)} SOL)\n`
+  );
 
   const minLots = marketAcc.params.minLots || 10;
   if (Math.abs(initialInventoryLots) < minLots) {
-    console.log(`✓ Backstop Vault inventory (${initialInventoryLots} lots) is below minimum order size (${minLots} lots). Effectively flat! No rebalancing required.\n`);
+    console.log(
+      `✓ Backstop Vault inventory (${initialInventoryLots} lots) is below minimum order size (${minLots} lots). Effectively flat! No rebalancing required.\n`
+    );
     return {
       initialInventoryLots,
       finalInventoryLots: initialInventoryLots,
@@ -136,7 +160,9 @@ export async function rebalanceVault(): Promise<{
   }
 
   // Faucet and deposit collateral if needed
-  const adminUserAcc = await (program.account as any).userAccount.fetch(adminUserPda);
+  const adminUserAcc = await (program.account as any).userAccount.fetch(
+    adminUserPda
+  );
   if (adminUserAcc.collateral.toNumber() < 1_000_000_000) {
     console.log("Fauceting and depositing collateral for admin rebalancing...");
     const faucetTx = new Transaction().add(
@@ -172,7 +198,11 @@ export async function rebalanceVault(): Promise<{
   // If inventory is at or exceeds limit, temporarily widen maxInventoryLots so vault can quote
   const absLots = Math.abs(initialInventoryLots);
   if (absLots >= maxInventoryLots) {
-    console.log(`Widening max_inventory_lots to ${absLots + 10_000} for rebalancing clearance...`);
+    console.log(
+      `Widening max_inventory_lots to ${
+        absLots + 10_000
+      } for rebalancing clearance...`
+    );
     const updateParamsTx = new Transaction().add(
       await program.methods
         .updateVaultParams({
@@ -201,7 +231,11 @@ export async function rebalanceVault(): Promise<{
   const rebalanceSide = isVaultShort ? 1 : 0;
   const collarTick = isVaultShort ? 0 : 100;
 
-  console.log(`\nRebalancing ${remainingLots} lots on ${isVaultShort ? "SELL (vault buys)" : "BUY (vault sells)"} side...`);
+  console.log(
+    `\nRebalancing ${remainingLots} lots on ${
+      isVaultShort ? "SELL (vault buys)" : "BUY (vault sells)"
+    } side...`
+  );
 
   let liveSlot = await connection.getSlot("processed");
   connection.onSlotChange((info) => {
@@ -219,7 +253,8 @@ export async function rebalanceVault(): Promise<{
       try {
         const curOracle = await oracleService.getLatestPrice();
         const curBatch = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         const targetBatch = curBatch + 3;
         const ringIndex = targetBatch % 8;
@@ -267,8 +302,13 @@ export async function rebalanceVault(): Promise<{
           rebalanceOrderIx
         );
 
-        await provider.sendAndConfirm(tx, [admin], { commitment: "confirmed", skipPreflight: true });
-        console.log(`✓ Rebalance order placed in Batch #${targetBatch}. Waiting for batch close...`);
+        await provider.sendAndConfirm(tx, [admin], {
+          commitment: "confirmed",
+          skipPreflight: true,
+        });
+        console.log(
+          `✓ Rebalance order placed in Batch #${targetBatch}. Waiting for batch close...`
+        );
 
         const closeSlot =
           marketAcc.startSlot.toNumber() +
@@ -306,7 +346,9 @@ export async function rebalanceVault(): Promise<{
 
         chunkSig = await provider.sendAndConfirm(
           new Transaction().add(
-            ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 150_000 }),
+            ComputeBudgetProgram.setComputeUnitPrice({
+              microLamports: 150_000,
+            }),
             ComputeBudgetProgram.setComputeUnitLimit({ units: 600_000 }),
             clearIx,
             settleIx
@@ -316,7 +358,9 @@ export async function rebalanceVault(): Promise<{
         );
 
         lastClearSig = chunkSig;
-        console.log(`✓ Batch #${targetBatch} cleared & settled! Tx: ${chunkSig}`);
+        console.log(
+          `✓ Batch #${targetBatch} cleared & settled! Tx: ${chunkSig}`
+        );
         remainingLots -= chunkLots;
       } catch (err: any) {
         console.error("Error details:", err);
@@ -345,13 +389,23 @@ export async function rebalanceVault(): Promise<{
   );
   await provider.sendAndConfirm(resetParamsTx, [admin]);
 
-  const finalVaultAcc = await (program.account as any).userAccount.fetch(vaultUserPda);
+  const finalVaultAcc = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
   const finalInventoryLots = finalVaultAcc.basePosition.toNumber();
-  console.log(`\n=========================================================================`);
+  console.log(
+    `\n=========================================================================`
+  );
   console.log(`Rebalance Complete!`);
   console.log(`Initial Inventory: ${initialInventoryLots} lots`);
-  console.log(`Final Inventory:   ${finalInventoryLots} lots (${(finalInventoryLots * 0.001).toFixed(3)} SOL)`);
-  console.log(`=========================================================================\n`);
+  console.log(
+    `Final Inventory:   ${finalInventoryLots} lots (${(
+      finalInventoryLots * 0.001
+    ).toFixed(3)} SOL)`
+  );
+  console.log(
+    `=========================================================================\n`
+  );
 
   return {
     initialInventoryLots,

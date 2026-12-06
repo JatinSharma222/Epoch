@@ -88,11 +88,17 @@ fn test_authority_post_price_validation_rules() {
     oracle.publish_slot = 105;
     oracle.publish_time = publish_time;
     let stale_slot = 104u64;
-    assert!(stale_slot <= oracle.publish_slot, "Must reject slot <= last publish_slot");
+    assert!(
+        stale_slot <= oracle.publish_slot,
+        "Must reject slot <= last publish_slot"
+    );
 
     // 4. Stale timestamp rejected
     let stale_ts = publish_time - 1;
-    assert!(stale_ts < oracle.publish_time, "Must reject timestamp < last publish_time");
+    assert!(
+        stale_ts < oracle.publish_time,
+        "Must reject timestamp < last publish_time"
+    );
 
     // 5. Jump too large within 50 slots: 100 bps move limit
     oracle.price = 100_000_000; // $100.00
@@ -101,12 +107,18 @@ fn test_authority_post_price_validation_rules() {
     let jump_price = 101_500_000; // $101.50 (+150 bps jump)
     let delta = (jump_price as i128 - oracle.price as i128).unsigned_abs();
     let move_bps = (delta * 10_000) / oracle.price as u128;
-    assert!(move_bps > 100, "150 bps exceeds 100 bps jump threshold within 50 slots");
+    assert!(
+        move_bps > 100,
+        "150 bps exceeds 100 bps jump threshold within 50 slots"
+    );
 
     // 6. Large jump permitted after 50 slots (outage recovery)
     let outage_slot = 160; // 55 slots elapsed > 50
     let slots_elapsed = outage_slot - oracle.publish_slot;
-    assert!(slots_elapsed > 50, "Slots elapsed > 50 permits large outage jump");
+    assert!(
+        slots_elapsed > 50,
+        "Slots elapsed > 50 permits large outage jump"
+    );
 }
 
 #[test]
@@ -130,13 +142,22 @@ fn test_post_price_rejects_non_oracle_authority_including_admin() {
     let market = create_test_market(admin, oracle_authority);
 
     // 1. Attacker is rejected
-    assert_ne!(attacker, market.oracle_authority, "Attacker must not equal oracle_authority");
+    assert_ne!(
+        attacker, market.oracle_authority,
+        "Attacker must not equal oracle_authority"
+    );
 
     // 2. Admin is ALSO rejected if admin != oracle_authority
-    assert_ne!(admin, market.oracle_authority, "Admin must be distinct from oracle_authority and rejected");
+    assert_ne!(
+        admin, market.oracle_authority,
+        "Admin must be distinct from oracle_authority and rejected"
+    );
 
     // 3. Only oracle_authority matches
-    assert_eq!(oracle_authority, market.oracle_authority, "Only oracle_authority is authorized to post prices");
+    assert_eq!(
+        oracle_authority, market.oracle_authority,
+        "Only oracle_authority is authorized to post prices"
+    );
 }
 
 #[test]
@@ -145,7 +166,8 @@ fn test_bounded_catchup_formula_and_hard_cap() {
         let base_move_bps = 15u128;
         let per_slot_allowance_bps = 1u128;
         let single_update_cap_bps = 100u128;
-        let additional_allowance = (slots_elapsed.saturating_sub(2) as u128) * per_slot_allowance_bps;
+        let additional_allowance =
+            (slots_elapsed.saturating_sub(2) as u128) * per_slot_allowance_bps;
         (base_move_bps + additional_allowance).min(single_update_cap_bps)
     }
 
@@ -176,10 +198,12 @@ fn test_bounded_catchup_formula_and_hard_cap() {
     let allowed_102 = compute_allowed(102);
     assert_eq!(allowed_102, 100);
     let p_100 = 101_000_000u64;
-    let bps_100 = ((p_100 as i128 - last_price as i128).unsigned_abs() * 10_000) / last_price as u128;
+    let bps_100 =
+        ((p_100 as i128 - last_price as i128).unsigned_abs() * 10_000) / last_price as u128;
     assert!(bps_100 <= allowed_102);
     let p_101 = 101_010_000u64;
-    let bps_101 = ((p_101 as i128 - last_price as i128).unsigned_abs() * 10_000) / last_price as u128;
+    let bps_101 =
+        ((p_101 as i128 - last_price as i128).unsigned_abs() * 10_000) / last_price as u128;
     assert!(bps_101 > allowed_102);
 }
 
@@ -256,10 +280,12 @@ fn test_max_rate_signer_5_minute_cumulative_bound() {
 
         // Signer attempts maximum allowable price push
         // Upper bound allowed by single-move: current_price * (10_000 + 15) / 10_000
-        let target_price_single = ((current_price as u128 * (10_000 + BASE_SINGLE_MOVE_BPS)) / 10_000) as u64;
+        let target_price_single =
+            ((current_price as u128 * (10_000 + BASE_SINGLE_MOVE_BPS)) / 10_000) as u64;
 
         // Upper bound allowed by anchor: anchor_price * (10_000 + 30) / 10_000
-        let target_price_anchor = ((anchor_price as u128 * (10_000 + MAX_ANCHOR_DEV_BPS)) / 10_000) as u64;
+        let target_price_anchor =
+            ((anchor_price as u128 * (10_000 + MAX_ANCHOR_DEV_BPS)) / 10_000) as u64;
 
         // The valid posted price is the minimum of both bounds
         let valid_next_price = target_price_single.min(target_price_anchor);
@@ -267,15 +293,21 @@ fn test_max_rate_signer_5_minute_cumulative_bound() {
         // Verify that trying to post beyond anchor bound is rejected
         if target_price_single > target_price_anchor {
             let excessive_price = target_price_anchor + 100_000; // +10 bps beyond anchor
-            let anchor_dev = ((excessive_price as i128 - anchor_price as i128).unsigned_abs() * 10_000) / anchor_price as u128;
-            assert!(anchor_dev > MAX_ANCHOR_DEV_BPS, "Price exceeding anchor bound must be rejected");
+            let anchor_dev = ((excessive_price as i128 - anchor_price as i128).unsigned_abs()
+                * 10_000)
+                / anchor_price as u128;
+            assert!(
+                anchor_dev > MAX_ANCHOR_DEV_BPS,
+                "Price exceeding anchor bound must be rejected"
+            );
         }
 
         current_price = valid_next_price;
     }
 
     // After 5 minutes (750 slots):
-    let net_move_bps = ((current_price as i128 - initial_price as i128).unsigned_abs() * 10_000) / initial_price as u128;
+    let net_move_bps = ((current_price as i128 - initial_price as i128).unsigned_abs() * 10_000)
+        / initial_price as u128;
     let rate_bps_per_min = net_move_bps / 5;
 
     // Must not exceed 305 bps total (allowing integer compounding: ~60 bps per minute)

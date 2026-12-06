@@ -41,9 +41,14 @@ export class AuthorityOracleService {
     return this.authorityPricePda;
   }
 
-  public getConfigSummary(): { endpoint: string; hasKey: boolean; streaming: boolean } {
+  public getConfigSummary(): {
+    endpoint: string;
+    hasKey: boolean;
+    streaming: boolean;
+  } {
     return {
-      endpoint: "Multi-Venue Aggregator (Coinbase, Kraken, Bybit, Backpack, Hyperliquid, Binance)",
+      endpoint:
+        "Multi-Venue Aggregator (Coinbase, Kraken, Bybit, Backpack, Hyperliquid, Binance)",
       hasKey: false,
       streaming: true,
     };
@@ -79,7 +84,9 @@ export class AuthorityOracleService {
 
       // Check on-chain account to avoid posting twice in the same slot
       const currentSlot = await this.connection.getSlot();
-      const oracleAccInfo = await this.connection.getAccountInfo(this.authorityPricePda);
+      const oracleAccInfo = await this.connection.getAccountInfo(
+        this.authorityPricePda
+      );
       let lastPublishSlot = 0;
       let lastPublishTime = 0;
       if (oracleAccInfo && oracleAccInfo.data.length >= 72) {

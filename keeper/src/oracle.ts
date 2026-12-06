@@ -32,7 +32,8 @@ export class PythOracleService {
     this.feedId = feedId;
 
     // Load API Key from environment (never hardcoded)
-    this.apiKey = process.env.HERMES_API_KEY || process.env.PYTH_API_KEY || null;
+    this.apiKey =
+      process.env.HERMES_API_KEY || process.env.PYTH_API_KEY || null;
 
     // Hermes endpoint selection:
     // If API key supplied, default to the upgraded Pyth endpoint; otherwise fall back to public.
@@ -48,7 +49,11 @@ export class PythOracleService {
   /**
    * Returns current Hermes configuration (redacting any key).
    */
-  public getConfigSummary(): { endpoint: string; hasKey: boolean; streaming: boolean } {
+  public getConfigSummary(): {
+    endpoint: string;
+    hasKey: boolean;
+    streaming: boolean;
+  } {
     return {
       endpoint: this.hermesUrl,
       hasKey: !!this.apiKey,
@@ -76,7 +81,9 @@ export class PythOracleService {
       return this.priceFeedAccount;
     } catch {
       // Devnet sponsored shard 0 feed account fallback
-      this.priceFeedAccount = new PublicKey("7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
+      this.priceFeedAccount = new PublicKey(
+        "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE"
+      );
       return this.priceFeedAccount;
     }
   }
@@ -107,7 +114,9 @@ export class PythOracleService {
   }
 
   private async runStreamLoop(signal: AbortSignal): Promise<void> {
-    const cleanFeedId = this.feedId.startsWith("0x") ? this.feedId.slice(2) : this.feedId;
+    const cleanFeedId = this.feedId.startsWith("0x")
+      ? this.feedId.slice(2)
+      : this.feedId;
     const streamUrl = `${this.hermesUrl}/v2/updates/price/stream?ids[]=${cleanFeedId}&encoding=hex&parsed=true`;
 
     while (!signal.aborted && this.isStreaming) {
@@ -142,7 +151,9 @@ export class PythOracleService {
           buffer = messages.pop() || "";
 
           for (const msg of messages) {
-            const dataLine = msg.split("\n").find((l) => l.startsWith("data: "));
+            const dataLine = msg
+              .split("\n")
+              .find((l) => l.startsWith("data: "));
             if (!dataLine) continue;
             try {
               const parsed = JSON.parse(dataLine.slice(6).trim());
@@ -161,7 +172,11 @@ export class PythOracleService {
   }
 
   private handleStreamPayload(payload: any): void {
-    if (payload.binary && payload.binary.data && payload.binary.data.length > 0) {
+    if (
+      payload.binary &&
+      payload.binary.data &&
+      payload.binary.data.length > 0
+    ) {
       this.cachedBinaryData = payload.binary.data;
       this.cachedBinaryTimestampMs = Date.now();
     }
@@ -214,7 +229,9 @@ export class PythOracleService {
     // 2. Otherwise fetch from REST with rate limit enforcement
     await this.enforceRateLimit();
     try {
-      const cleanFeedId = this.feedId.startsWith("0x") ? this.feedId.slice(2) : this.feedId;
+      const cleanFeedId = this.feedId.startsWith("0x")
+        ? this.feedId.slice(2)
+        : this.feedId;
       const url = `${this.hermesUrl}/v2/updates/price/latest?ids[]=${cleanFeedId}&encoding=hex&parsed=true`;
       const headers: Record<string, string> = {};
       if (this.apiKey) {
@@ -265,10 +282,8 @@ export class PythOracleService {
           connection: this.connection,
           wallet,
         });
-        const { postInstructions } = await receiver.buildUpdatePriceFeedInstructions(
-          binaryData,
-          0
-        );
+        const { postInstructions } =
+          await receiver.buildUpdatePriceFeedInstructions(binaryData, 0);
         return postInstructions.map((ix: any) => ix.instruction);
       }
     } catch {

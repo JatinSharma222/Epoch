@@ -6,8 +6,8 @@
     "test:local:e2e": "EPOCH_RPC_URL=http://127.0.0.1:8899 bun run scripts/e2e/test_local_e2e.ts",
     "export:snapshot": "bun run scripts/ops/export_snapshot.ts",
     "soak": "bun run scripts/soak/soak_test.ts",
-    "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
-    "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check"
+    "lint:fix": "prettier \"**/*.{js,ts,tsx}\" --write",
+    "lint": "prettier \"**/*.{js,ts,tsx}\" --check"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.32.0",

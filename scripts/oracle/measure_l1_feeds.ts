@@ -26,7 +26,10 @@ export interface L1FeedConfig {
   pair: string;
   url: string;
   subPayload?: any;
-  parse: (msg: any, recvMs: number) => { bid: number; ask: number; exchTimeMs?: number } | null;
+  parse: (
+    msg: any,
+    recvMs: number
+  ) => { bid: number; ask: number; exchTimeMs?: number } | null;
 }
 
 export interface VenueStats {
@@ -99,7 +102,11 @@ export const L1_FEEDS: L1FeedConfig[] = [
       args: ["orderbook.1.SOLUSDC"],
     },
     parse: (msg, recvMs) => {
-      if (msg.topic === "orderbook.1.SOLUSDC" && msg.data?.b?.[0] && msg.data?.a?.[0]) {
+      if (
+        msg.topic === "orderbook.1.SOLUSDC" &&
+        msg.data?.b?.[0] &&
+        msg.data?.a?.[0]
+      ) {
         const bid = parseFloat(msg.data.b[0][0]);
         const ask = parseFloat(msg.data.a[0][0]);
         const exchTimeMs = msg.ts ? Number(msg.ts) : undefined;
@@ -122,7 +129,9 @@ export const L1_FEEDS: L1FeedConfig[] = [
         const bid = parseFloat(msg.data.b);
         const ask = parseFloat(msg.data.a);
         // T is microseconds
-        const exchTimeMs = msg.data.T ? Math.floor(msg.data.T / 1000) : undefined;
+        const exchTimeMs = msg.data.T
+          ? Math.floor(msg.data.T / 1000)
+          : undefined;
         return { bid, ask, exchTimeMs };
       }
       return null;
@@ -138,7 +147,11 @@ export const L1_FEEDS: L1FeedConfig[] = [
       subscription: { type: "l2Book", coin: "SOL" },
     },
     parse: (msg, recvMs) => {
-      if (msg.channel === "l2Book" && msg.data?.levels?.[0]?.[0] && msg.data?.levels?.[1]?.[0]) {
+      if (
+        msg.channel === "l2Book" &&
+        msg.data?.levels?.[0]?.[0] &&
+        msg.data?.levels?.[1]?.[0]
+      ) {
         const bid = parseFloat(msg.data.levels[0][0].px);
         const ask = parseFloat(msg.data.levels[1][0].px);
         const exchTimeMs = msg.data.time ? Number(msg.data.time) : undefined;
@@ -168,16 +181,33 @@ export const L1_FEEDS: L1FeedConfig[] = [
 function percentile(arr: number[], p: number): number {
   if (arr.length === 0) return 0;
   const sorted = [...arr].sort((a, b) => a - b);
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor((p / 100) * sorted.length)));
+  const idx = Math.min(
+    sorted.length - 1,
+    Math.max(0, Math.floor((p / 100) * sorted.length))
+  );
   return sorted[idx];
 }
 
-export async function runL1Benchmark(durationSec: number = 600): Promise<Record<string, any>> {
-  console.log("=========================================================================================");
-  console.log(`        EPOCH PROTOCOL — L1 BOOK-TICKER / BBO FEED BENCHMARK (${durationSec}s RUN)       `);
-  console.log("=========================================================================================\n");
-  console.log(`Subscribing to real-time L1 BBO channels for ${L1_FEEDS.length} approved venues...`);
-  console.log(`Duration: ${durationSec} seconds (${(durationSec / 60).toFixed(1)} minutes)\n`);
+export async function runL1Benchmark(
+  durationSec: number = 600
+): Promise<Record<string, any>> {
+  console.log(
+    "========================================================================================="
+  );
+  console.log(
+    `        EPOCH PROTOCOL — L1 BOOK-TICKER / BBO FEED BENCHMARK (${durationSec}s RUN)       `
+  );
+  console.log(
+    "=========================================================================================\n"
+  );
+  console.log(
+    `Subscribing to real-time L1 BBO channels for ${L1_FEEDS.length} approved venues...`
+  );
+  console.log(
+    `Duration: ${durationSec} seconds (${(durationSec / 60).toFixed(
+      1
+    )} minutes)\n`
+  );
 
   const stats: Record<string, VenueStats> = {};
   const sockets: Record<string, any> = {};
@@ -268,7 +298,9 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
 
   // Initial connection
   await Promise.all(L1_FEEDS.map((f) => connectFeed(f, false)));
-  console.log("All 6 L1 WebSocket streams active. Collecting live tick metrics...\n");
+  console.log(
+    "All 6 L1 WebSocket streams active. Collecting live tick metrics...\n"
+  );
 
   const startMs = Date.now();
   let reconnectTested = false;
@@ -276,7 +308,10 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
   // Periodic heartbeat display
   const progressInterval = setInterval(() => {
     const elapsedSec = Math.floor((Date.now() - startMs) / 1000);
-    const totalMsgs = Object.values(stats).reduce((a, b) => a + b.messageCount, 0);
+    const totalMsgs = Object.values(stats).reduce(
+      (a, b) => a + b.messageCount,
+      0
+    );
     process.stdout.write(
       `\r[${elapsedSec}s / ${durationSec}s] Captured ${totalMsgs} L1 ticks | Active Feeds: ${
         Object.values(stats).filter((s) => s.lastRecvMs > 0).length
@@ -286,15 +321,21 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
     // Test reconnect behavior at halfway point
     if (!reconnectTested && elapsedSec >= Math.floor(durationSec / 2)) {
       reconnectTested = true;
-      console.log("\n\n--> Testing reconnect behavior on Hyperliquid & Binance (disconnect & auto-resubscribe)...");
+      console.log(
+        "\n\n--> Testing reconnect behavior on Hyperliquid & Binance (disconnect & auto-resubscribe)..."
+      );
       for (const testId of ["hyperliquid", "binance"]) {
         const ws = sockets[testId];
         if (ws) {
-          try { ws.close(); } catch {}
+          try {
+            ws.close();
+          } catch {}
           const feed = L1_FEEDS.find((f) => f.id === testId);
           if (feed) {
             connectFeed(feed, true).then(() => {
-              console.log(`    [RECONNECT PASS] ${feed.name}: Reconnected in ${stats[testId].reconnectLatencyMs} ms`);
+              console.log(
+                `    [RECONNECT PASS] ${feed.name}: Reconnected in ${stats[testId].reconnectLatencyMs} ms`
+              );
             });
           }
         }
@@ -308,14 +349,22 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
 
   // Close all sockets
   for (const id of Object.keys(sockets)) {
-    try { sockets[id]?.close(); } catch {}
+    try {
+      sockets[id]?.close();
+    } catch {}
   }
 
   const actualElapsedSec = (Date.now() - startMs) / 1000;
 
-  console.log("\n\n=========================================================================================");
-  console.log("                      L1 BBO BENCHMARK RESULTS & METRICS                                 ");
-  console.log("=========================================================================================");
+  console.log(
+    "\n\n========================================================================================="
+  );
+  console.log(
+    "                      L1 BBO BENCHMARK RESULTS & METRICS                                 "
+  );
+  console.log(
+    "========================================================================================="
+  );
 
   const report: Record<string, any> = {
     timestamp: new Date().toISOString(),
@@ -325,25 +374,27 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
 
   console.log(
     "Venue".padEnd(14) +
-    "Pair".padEnd(11) +
-    "Msg/s".padEnd(10) +
-    "Total Msgs".padEnd(12) +
-    "P50 Gap".padEnd(11) +
-    "P95 Gap".padEnd(11) +
-    "Mean Age".padEnd(12) +
-    "Spread (bps)".padEnd(14) +
-    "Assessment"
+      "Pair".padEnd(11) +
+      "Msg/s".padEnd(10) +
+      "Total Msgs".padEnd(12) +
+      "P50 Gap".padEnd(11) +
+      "P95 Gap".padEnd(11) +
+      "Mean Age".padEnd(12) +
+      "Spread (bps)".padEnd(14) +
+      "Assessment"
   );
   console.log("-".repeat(105));
 
   for (const f of L1_FEEDS) {
     const s = stats[f.id];
-    const msgsPerSec = Math.round((s.messageCount / actualElapsedSec) * 10) / 10;
+    const msgsPerSec =
+      Math.round((s.messageCount / actualElapsedSec) * 10) / 10;
     const p50Gap = Math.round(percentile(s.gapsMs, 50));
     const p95Gap = Math.round(percentile(s.gapsMs, 95));
-    const meanAge = s.agesMs.length > 0
-      ? Math.round(s.agesMs.reduce((a, b) => a + b, 0) / s.agesMs.length)
-      : null;
+    const meanAge =
+      s.agesMs.length > 0
+        ? Math.round(s.agesMs.reduce((a, b) => a + b, 0) / s.agesMs.length)
+        : null;
     const meanAgeStr = meanAge !== null ? `${meanAge} ms` : "N/A (no ts)";
     const spreadStr = `${s.spreadBps.toFixed(1)} bps`;
 
@@ -358,14 +409,14 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
 
     console.log(
       f.name.padEnd(14) +
-      f.pair.padEnd(11) +
-      `${msgsPerSec}`.padEnd(10) +
-      `${s.messageCount}`.padEnd(12) +
-      `${p50Gap} ms`.padEnd(11) +
-      `${p95Gap} ms`.padEnd(11) +
-      meanAgeStr.padEnd(12) +
-      spreadStr.padEnd(14) +
-      status
+        f.pair.padEnd(11) +
+        `${msgsPerSec}`.padEnd(10) +
+        `${s.messageCount}`.padEnd(12) +
+        `${p50Gap} ms`.padEnd(11) +
+        `${p95Gap} ms`.padEnd(11) +
+        meanAgeStr.padEnd(12) +
+        spreadStr.padEnd(14) +
+        status
     );
 
     report.venues[f.id] = {
@@ -385,7 +436,9 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
     };
   }
 
-  console.log("=========================================================================================\n");
+  console.log(
+    "=========================================================================================\n"
+  );
 
   const outDir = path.resolve(__dirname, "../../evidence/oracle");
   fs.mkdirSync(outDir, { recursive: true });
@@ -396,7 +449,11 @@ export async function runL1Benchmark(durationSec: number = 600): Promise<Record<
   return report;
 }
 
-if (require.main === module || (typeof process !== "undefined" && process.argv[1]?.endsWith("measure_l1_feeds.ts"))) {
+if (
+  require.main === module ||
+  (typeof process !== "undefined" &&
+    process.argv[1]?.endsWith("measure_l1_feeds.ts"))
+) {
   // Support --duration flag, default 600 seconds (10 minutes)
   let duration = 600;
   const durIdx = process.argv.indexOf("--duration");

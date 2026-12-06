@@ -77,10 +77,9 @@ impl ProtocolState {
             .iter()
             .map(|u| u.collateral as i128 + u.quote_position)
             .sum();
-        let system_total = total_collateral_plus_quote
-            + self.fee_pool as i128
-            + self.insurance_fund as i128
-            - self.bad_debt as i128;
+        let system_total =
+            total_collateral_plus_quote + self.fee_pool as i128 + self.insurance_fund as i128
+                - self.bad_debt as i128;
 
         assert_eq!(
             system_total, self.vault_balance as i128,
@@ -113,11 +112,7 @@ impl ProtocolState {
 
     /// Invariant I-11B:
     /// Post-folding realized PnL conservation: sum(Q_open) + sum(Delta_C_folded) == 0
-    fn assert_invariant_i11b(
-        users: &[UserLedger],
-        delta_c_folded: i128,
-        step_label: &str,
-    ) {
+    fn assert_invariant_i11b(users: &[UserLedger], delta_c_folded: i128, step_label: &str) {
         let sum_q_open: i128 = users.iter().map(|u| u.quote_position).sum();
         let total = sum_q_open + delta_c_folded;
         assert_eq!(
@@ -439,7 +434,10 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
     );
 
     // Vault is flat: fold quote into collateral
-    assert_eq!(users[1].base_position, 0, "Vault must be flat after headroom absorption");
+    assert_eq!(
+        users[1].base_position, 0,
+        "Vault must be flat after headroom absorption"
+    );
     let vault_fold = users[1].quote_position; // +120,000,000
     users[1].collateral += vault_fold as i64;
     users[1].quote_position = 0;
@@ -449,7 +447,12 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
     state.insurance_fund -= s1_deficit;
     users[1].collateral += s1_deficit as i64;
 
-    state.assert_all_4_invariants(&users, &[0], delta_c_folded, "State S1: Post-Vault Absorption");
+    state.assert_all_4_invariants(
+        &users,
+        &[0],
+        delta_c_folded,
+        "State S1: Post-Vault Absorption",
+    );
 
     // =========================================================================
     // STATE S2: ADL Chunk 1 with 16 Counterparties and Residual Lots
@@ -480,7 +483,10 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
         chunk1_deltas.push(-notional_per_cp);
 
         // Counterparty is flat: fold quote into collateral
-        assert_eq!(users[cp_idx].base_position, 0, "Chunk 1 counterparty must be flat");
+        assert_eq!(
+            users[cp_idx].base_position, 0,
+            "Chunk 1 counterparty must be flat"
+        );
         let cp_fold = users[cp_idx].quote_position; // +24,000,000 profit
         users[cp_idx].collateral += cp_fold as i64;
         users[cp_idx].quote_position = 0;
@@ -491,7 +497,10 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
     ProtocolState::assert_invariant_i11a(&chunk1_deltas, "State S2: ADL Chunk 1 Trade Balance");
 
     // Verify User B retains residual lots
-    assert_eq!(users[0].base_position, 1_600, "User B must retain 1,600 residual lots after Chunk 1");
+    assert_eq!(
+        users[0].base_position, 1_600,
+        "User B must retain 1,600 residual lots after Chunk 1"
+    );
 
     state.assert_all_4_invariants(&users, &[0], delta_c_folded, "State S2: Post-ADL Chunk 1");
 
@@ -521,7 +530,10 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
         chunk2_deltas.push(-notional_per_cp);
 
         // Counterparty is flat: fold quote into collateral
-        assert_eq!(users[cp_idx].base_position, 0, "Chunk 2 counterparty must be flat");
+        assert_eq!(
+            users[cp_idx].base_position, 0,
+            "Chunk 2 counterparty must be flat"
+        );
         let cp_fold = users[cp_idx].quote_position; // +24,000,000 profit
         users[cp_idx].collateral += cp_fold as i64;
         users[cp_idx].quote_position = 0;
@@ -532,7 +544,10 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
     ProtocolState::assert_invariant_i11a(&chunk2_deltas, "State S3: ADL Chunk 2 Trade Balance");
 
     // Verify User B is completely flattened
-    assert_eq!(users[0].base_position, 0, "User B must be completely flattened after Chunk 2");
+    assert_eq!(
+        users[0].base_position, 0,
+        "User B must be completely flattened after Chunk 2"
+    );
 
     // User B folds quote into collateral (cash folding)
     let user_b_fold = users[0].quote_position; // -600,000,000
@@ -540,9 +555,17 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
     users[0].quote_position = 0;
     delta_c_folded += user_b_fold;
 
-    assert_eq!(users[0].collateral, 0, "User B collateral must be exact 0 at P_bk");
+    assert_eq!(
+        users[0].collateral, 0,
+        "User B collateral must be exact 0 at P_bk"
+    );
 
-    state.assert_all_4_invariants(&users, &[0], delta_c_folded, "State S3: Post-ADL Chunk 2 & Flattening");
+    state.assert_all_4_invariants(
+        &users,
+        &[0],
+        delta_c_folded,
+        "State S3: Post-ADL Chunk 2 & Flattening",
+    );
 
     // =========================================================================
     // STATE S4: Insurance Fund Exhaustion with Bad Debt Tracking
@@ -595,7 +618,10 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
     assert!(user_c.collateral < 0, "User C must be in deficit");
     let c_deficit = (-user_c.collateral) as u64; // 500,000,000
     let if_available = state.insurance_fund; // 360,000,000
-    assert!(c_deficit > if_available, "Deficit must exceed available insurance fund to prove exhaustion");
+    assert!(
+        c_deficit > if_available,
+        "Deficit must exceed available insurance fund to prove exhaustion"
+    );
 
     let covered = if_available;
     state.insurance_fund = 0; // Insurance Fund completely exhausted!
@@ -609,7 +635,12 @@ fn run_multi_step_intermediate_invariants_s0_to_s4() {
     // Append User C to user list for invariant check
     users.push(user_c);
 
-    state.assert_all_4_invariants(&users, &[0], delta_c_folded, "State S4: Insurance Exhaustion & Bad Debt");
+    state.assert_all_4_invariants(
+        &users,
+        &[0],
+        delta_c_folded,
+        "State S4: Insurance Exhaustion & Bad Debt",
+    );
 
     println!("T-G2-09: Multi-Step Intermediate Invariant Tests (S0, S1, S2, S3, S4) PASSED with 100% precision!");
 }

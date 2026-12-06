@@ -152,14 +152,21 @@ pub fn apply_deposit_curing(
             let oracle_price = market.last_oracle_price;
             if oracle_price > 0 {
                 let delta = market.funding_index.saturating_sub(user.funding_snapshot);
-                let pending_funding = (user.base_position as i128 * delta) / crate::state::constants::F_SCALE;
+                let pending_funding =
+                    (user.base_position as i128 * delta) / crate::state::constants::F_SCALE;
                 let pos_val = (user.base_position as i128 * oracle_price as i128) / 1000;
-                let equity = user.collateral as i128 + user.quote_position + pos_val - pending_funding;
+                let equity =
+                    user.collateral as i128 + user.quote_position + pos_val - pending_funding;
                 let abs_base = user.base_position.unsigned_abs() as u128;
-                let mmr_req = (market.params.mmr_bps as u128 * abs_base * oracle_price as u128) / 1000 / 10_000;
+                let mmr_req = (market.params.mmr_bps as u128 * abs_base * oracle_price as u128)
+                    / 1000
+                    / 10_000;
                 if equity >= mmr_req as i128 {
                     user.flags &= !crate::state::UserFlags::LIQUIDATING;
-                    msg!("Deposit cured account: LIQUIDATING quarantine cleared for user {}", user.owner);
+                    msg!(
+                        "Deposit cured account: LIQUIDATING quarantine cleared for user {}",
+                        user.owner
+                    );
                 }
             }
         }

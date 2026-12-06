@@ -18,7 +18,8 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Epoch | Frequent Batch Auction Perps on Solana",
-  description: "Uniform price batch-auction perpetual futures exchange on Solana",
+  description:
+    "Uniform price batch-auction perpetual futures exchange on Solana",
   icons: {
     icon: "/logo.png",
   },
@@ -30,7 +31,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="bg-surface-canvas text-content-secondary font-sans antialiased">
         <WalletContextProvider>
           <ToastProvider>{children}</ToastProvider>

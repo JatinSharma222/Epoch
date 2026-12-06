@@ -30,10 +30,10 @@ const LOW_BALANCE_STOP_SOL = 0.5;
 const CU_LIMIT_CLEAR_AND_SETTLE = 130_000; // measured ~60k-95k CU with Pyth post
 const CU_LIMIT_CLEAR_STANDALONE = 130_000; // measured ~50k-85k CU with Pyth post
 const CU_LIMIT_SETTLE_STANDALONE = 60_000; // measured ~20k-40k CU
-const CU_LIMIT_VAULT_QUOTE = 60_000;       // measured ~21k CU
-const CU_LIMIT_EXPIRE_RELEASE = 50_000;    // measured ~7k-11k CU
-const CU_LIMIT_LIQUIDATE = 80_000;         // measured ~40k CU
-const CU_LIMIT_ORACLE_CADENCE = 80_000;    // measured ~35k-50k CU
+const CU_LIMIT_VAULT_QUOTE = 60_000; // measured ~21k CU
+const CU_LIMIT_EXPIRE_RELEASE = 50_000; // measured ~7k-11k CU
+const CU_LIMIT_LIQUIDATE = 80_000; // measured ~40k CU
+const CU_LIMIT_ORACLE_CADENCE = 80_000; // measured ~35k-50k CU
 
 // Default priority fee: 10,000 micro-lamports (10x reduction from 100,000).
 // At 130,000 CU: 130,000 * 10,000 / 1e6 = 1,300 lamports (0.0000013 SOL).
@@ -46,7 +46,9 @@ const DEFAULT_PRIORITY_FEE_MICRO_LAMPORTS = 10_000;
  */
 export function deriveWsUrl(rpcUrl: string, explicitWsUrl?: string): string {
   if (explicitWsUrl) return explicitWsUrl;
-  let ws = rpcUrl.replace(/^https:\/\//, "wss://").replace(/^http:\/\//, "ws://");
+  let ws = rpcUrl
+    .replace(/^https:\/\//, "wss://")
+    .replace(/^http:\/\//, "ws://");
   // If localnet default port 8899 is targeted, map to Solana PubSub port 8900
   if (ws.includes(":8899")) {
     ws = ws.replace(":8899", ":8900");
@@ -85,13 +87,21 @@ export class EpochKeeper {
   /** Tracked signatures for idempotency and lost confirmation recovery */
   private _trackedSignatures: Map<
     string,
-    { submitSlot: number; blockhash: Blockhash; lastValidBlockHeight: number; kind?: string }
+    {
+      submitSlot: number;
+      blockhash: Blockhash;
+      lastValidBlockHeight: number;
+      kind?: string;
+    }
   > = new Map();
   private _confirmedSignatures: Set<string> = new Set();
   /** Set of batch IDs the vault has already quoted into. Cleared when a batch passes close_slot. */
   private _quotedBatches: Set<number> = new Set();
   /** Cached recent blockhash + last-valid-block-height. */
-  private _cachedBlockhash: { blockhash: Blockhash; lastValidBlockHeight: number } | null = null;
+  private _cachedBlockhash: {
+    blockhash: Blockhash;
+    lastValidBlockHeight: number;
+  } | null = null;
   private _lastBlockhashFetchMs: number = 0;
   /** Balance tracking */
   private _lastBalanceSol: number = Infinity;
@@ -100,7 +110,7 @@ export class EpochKeeper {
   private _stats = {
     vaultQuoteAttempts: 0,
     vaultQuoteSuccess: 0,
-    vaultQuoteExpected: 0,     // 6007/6008/6009/6010 — counted, not warned
+    vaultQuoteExpected: 0, // 6007/6008/6009/6010 — counted, not warned
     clearAttempts: 0,
     clearSuccess: 0,
     settleAttempts: 0,
@@ -120,13 +130,10 @@ export class EpochKeeper {
     this.config = config;
     // Derive WebSocket URL from RPC URL if not explicitly set
     const wsEndpoint = deriveWsUrl(config.rpcUrl, config.wsUrl);
-    this.connection = new Connection(
-      config.rpcUrl,
-      {
-        commitment: config.commitment || "confirmed",
-        wsEndpoint,
-      }
-    );
+    this.connection = new Connection(config.rpcUrl, {
+      commitment: config.commitment || "confirmed",
+      wsEndpoint,
+    });
 
     // Resolve keypair
     let keypair = walletKeypair;
@@ -135,7 +142,8 @@ export class EpochKeeper {
       ".config/solana/id.json"
     );
     const resolvedKeyPath =
-      config.keypairPath || (fs.existsSync(defaultCliPath) ? defaultCliPath : undefined);
+      config.keypairPath ||
+      (fs.existsSync(defaultCliPath) ? defaultCliPath : undefined);
 
     if (!keypair && resolvedKeyPath && fs.existsSync(resolvedKeyPath)) {
       try {
@@ -156,10 +164,7 @@ export class EpochKeeper {
       preflightCommitment: config.commitment || "confirmed",
     });
 
-    this.program = new anchor.Program(
-      idl as anchor.Idl,
-      this.provider
-    );
+    this.program = new anchor.Program(idl as anchor.Idl, this.provider);
 
     this.logger = new KeeperLogger(config.logFilePath);
 
@@ -193,14 +198,12 @@ export class EpochKeeper {
         this.program
       );
     } else {
-      this.oracle = new PythOracleService(
-        this.connection,
-        config.oracleFeedId
-      );
+      this.oracle = new PythOracleService(this.connection, config.oracleFeedId);
     }
 
     this.priorityFeeMicroLamports = parseInt(
-      process.env.EPOCH_PRIORITY_FEE_MICRO_LAMPORTS || String(DEFAULT_PRIORITY_FEE_MICRO_LAMPORTS),
+      process.env.EPOCH_PRIORITY_FEE_MICRO_LAMPORTS ||
+        String(DEFAULT_PRIORITY_FEE_MICRO_LAMPORTS),
       10
     );
   }
@@ -229,7 +232,12 @@ export class EpochKeeper {
 
   public get trackedSignatures(): Map<
     string,
-    { submitSlot: number; blockhash: Blockhash; lastValidBlockHeight: number; kind?: string }
+    {
+      submitSlot: number;
+      blockhash: Blockhash;
+      lastValidBlockHeight: number;
+      kind?: string;
+    }
   > {
     return this._trackedSignatures;
   }
@@ -246,7 +254,8 @@ export class EpochKeeper {
       (this._lastSlotUpdateTs > 0 && now - this._lastSlotUpdateTs > 2500);
 
     if (isStale) {
-      const elapsed = this._lastSlotUpdateTs > 0 ? now - this._lastSlotUpdateTs : Infinity;
+      const elapsed =
+        this._lastSlotUpdateTs > 0 ? now - this._lastSlotUpdateTs : Infinity;
       try {
         const slot = await this.executeWithBackoff(() =>
           this.connection.getSlot("processed")
@@ -263,7 +272,9 @@ export class EpochKeeper {
         });
       } catch (err: any) {
         this.logger.warn(
-          `[keeper] Failed to poll fallback slot via HTTP: ${err?.message || err}`
+          `[keeper] Failed to poll fallback slot via HTTP: ${
+            err?.message || err
+          }`
         );
       }
     }
@@ -414,9 +425,15 @@ export class EpochKeeper {
   /**
    * Returns a recent blockhash, refreshing the cache every ~10 s.
    */
-  private async getBlockhash(): Promise<{ blockhash: Blockhash; lastValidBlockHeight: number }> {
+  private async getBlockhash(): Promise<{
+    blockhash: Blockhash;
+    lastValidBlockHeight: number;
+  }> {
     const now = Date.now();
-    if (this._cachedBlockhash && now - this._lastBlockhashFetchMs < BLOCKHASH_REFRESH_MS) {
+    if (
+      this._cachedBlockhash &&
+      now - this._lastBlockhashFetchMs < BLOCKHASH_REFRESH_MS
+    ) {
       return this._cachedBlockhash;
     }
     this._cachedBlockhash = await this.executeWithBackoff(() =>
@@ -460,7 +477,10 @@ export class EpochKeeper {
       return sig;
     } catch (err: any) {
       // Check if signature landed despite timeout/network error
-      const isLanded = await this.recoverLostConfirmation(sig, lastValidBlockHeight);
+      const isLanded = await this.recoverLostConfirmation(
+        sig,
+        lastValidBlockHeight
+      );
       if (isLanded) {
         this.logger.info(
           `[recovery] Recovered unconfirmed transaction ${sig} — confirmed on-chain [MEASURED]`
@@ -487,7 +507,9 @@ export class EpochKeeper {
         if (status) {
           if (status.err) {
             throw new Error(
-              `Transaction ${signature} failed on-chain: ${JSON.stringify(status.err)}`
+              `Transaction ${signature} failed on-chain: ${JSON.stringify(
+                status.err
+              )}`
             );
           }
           if (
@@ -519,7 +541,9 @@ export class EpochKeeper {
 
       await new Promise((r) => setTimeout(r, 1000));
     }
-    throw new Error(`Transaction ${signature} confirmation timeout after ${timeoutMs}ms`);
+    throw new Error(
+      `Transaction ${signature} confirmation timeout after ${timeoutMs}ms`
+    );
   }
 
   public async recoverLostConfirmation(
@@ -555,7 +579,8 @@ export class EpochKeeper {
         if (
           st &&
           !st.err &&
-          (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")
+          (st.confirmationStatus === "confirmed" ||
+            st.confirmationStatus === "finalized")
         ) {
           return true;
         }
@@ -576,7 +601,10 @@ export class EpochKeeper {
    */
   private async checkBalance(): Promise<boolean> {
     const now = Date.now();
-    if (now - this._lastBalanceCheckMs < BALANCE_CHECK_INTERVAL_MS && this._lastBalanceSol !== Infinity) {
+    if (
+      now - this._lastBalanceCheckMs < BALANCE_CHECK_INTERVAL_MS &&
+      this._lastBalanceSol !== Infinity
+    ) {
       return this._lastBalanceSol >= LOW_BALANCE_STOP_SOL;
     }
     try {
@@ -588,13 +616,17 @@ export class EpochKeeper {
 
       if (this._lastBalanceSol < LOW_BALANCE_STOP_SOL) {
         this.logger.error(
-          `[keeper] CRITICAL: Balance ${this._lastBalanceSol.toFixed(4)} SOL < ${LOW_BALANCE_STOP_SOL} SOL. Vault quoting STOPPED.`
+          `[keeper] CRITICAL: Balance ${this._lastBalanceSol.toFixed(
+            4
+          )} SOL < ${LOW_BALANCE_STOP_SOL} SOL. Vault quoting STOPPED.`
         );
         return false;
       }
       if (this._lastBalanceSol < LOW_BALANCE_WARN_SOL) {
         this.logger.warn(
-          `[keeper] WARNING: Balance ${this._lastBalanceSol.toFixed(4)} SOL < ${LOW_BALANCE_WARN_SOL} SOL. Fund the keeper wallet.`
+          `[keeper] WARNING: Balance ${this._lastBalanceSol.toFixed(
+            4
+          )} SOL < ${LOW_BALANCE_WARN_SOL} SOL. Fund the keeper wallet.`
         );
       }
       return true;
@@ -631,7 +663,11 @@ export class EpochKeeper {
     });
 
     this.logger.info(
-      `[health] slot=${this._trackedSlot} bal=${this._lastBalanceSol.toFixed(3)}SOL vq=${successVQ}/${totalVQ}(${rate}%) expected=${expectedVQ} clears=${this._stats.clearSuccess} settles=${this._stats.settleSuccess} status=${status} [MEASURED]`
+      `[health] slot=${this._trackedSlot} bal=${this._lastBalanceSol.toFixed(
+        3
+      )}SOL vq=${successVQ}/${totalVQ}(${rate}%) expected=${expectedVQ} clears=${
+        this._stats.clearSuccess
+      } settles=${this._stats.settleSuccess} status=${status} [MEASURED]`
     );
   }
 
@@ -650,7 +686,9 @@ export class EpochKeeper {
     const summaries: BatchSummary[] = [];
 
     const statusNames = ["EMPTY", "OPEN", "CLEARED", "VOID", "SETTLED"];
-    const batchPdas = Array.from({ length: RING_SIZE }, (_, r) => this.getBatchPda(r));
+    const batchPdas = Array.from({ length: RING_SIZE }, (_, r) =>
+      this.getBatchPda(r)
+    );
 
     try {
       const batches = await this.executeWithBackoff(() =>
@@ -690,15 +728,23 @@ export class EpochKeeper {
     staleBatches: number[];
     clearedBatches: number[];
   }> {
-    this.logger.info("[boot] Reconciling on-chain market & ring batch states directly from RPC...");
-    const market = await this.executeWithBackoff(() => (this.program.account as any).market.fetch(this.marketPda));
+    this.logger.info(
+      "[boot] Reconciling on-chain market & ring batch states directly from RPC..."
+    );
+    const market = await this.executeWithBackoff(() =>
+      (this.program.account as any).market.fetch(this.marketPda)
+    );
     const nextBatchToClear = market.nextBatchToClear.toNumber();
     const startSlot = market.startSlot.toNumber();
     const batchSlots = market.params.batchSlots;
     const currentSlot = await this.getCurrentSlot();
 
-    const batchPdas = Array.from({ length: RING_SIZE }, (_, r) => this.getBatchPda(r));
-    const batches = await this.executeWithBackoff(() => (this.program.account as any).batch.fetchMultiple(batchPdas));
+    const batchPdas = Array.from({ length: RING_SIZE }, (_, r) =>
+      this.getBatchPda(r)
+    );
+    const batches = await this.executeWithBackoff(() =>
+      (this.program.account as any).batch.fetchMultiple(batchPdas)
+    );
 
     const openBatches: number[] = [];
     const staleBatches: number[] = [];
@@ -711,18 +757,23 @@ export class EpochKeeper {
       const closeSlot = startSlot + (bId + 1) * batchSlots;
       const maxClearDelay = market.params.maxClearDelaySlots || 20;
 
-      if (b.status === 1) { // OPEN
+      if (b.status === 1) {
+        // OPEN
         if (currentSlot > closeSlot + maxClearDelay) {
           staleBatches.push(bId);
         } else {
           openBatches.push(bId);
         }
-      } else if (b.status === 2) { // CLEARED
+      } else if (b.status === 2) {
+        // CLEARED
         clearedBatches.push(bId);
       }
 
       // Reconcile quoted batches cache: if batch already has orders or passed close slot
-      if (b.status !== 0 && bId <= Math.floor((currentSlot - startSlot) / batchSlots)) {
+      if (
+        b.status !== 0 &&
+        bId <= Math.floor((currentSlot - startSlot) / batchSlots)
+      ) {
         this._quotedBatches.add(bId);
       }
     }
@@ -747,10 +798,10 @@ export class EpochKeeper {
       errStr.includes("0x1778") || // 6008 BatchClosed
       errStr.includes("0x1779") || // 6009 BatchTooFarAhead
       errStr.includes("0x177a") || // 6010 BatchInPast
-      errStr.includes("Custom\":6007") ||
-      errStr.includes("Custom\":6008") ||
-      errStr.includes("Custom\":6009") ||
-      errStr.includes("Custom\":6010") ||
+      errStr.includes('Custom":6007') ||
+      errStr.includes('Custom":6008') ||
+      errStr.includes('Custom":6009') ||
+      errStr.includes('Custom":6010') ||
       errStr.includes("block height exceeded") ||
       errStr.includes("Blockhash not found")
     );
@@ -777,7 +828,13 @@ export class EpochKeeper {
     batchId: number,
     ringIndex: number,
     maxPageUsers: number = 16
-  ): Promise<{ success: boolean; signature?: string; cu?: number; bundled: boolean; error?: string }> {
+  ): Promise<{
+    success: boolean;
+    signature?: string;
+    cu?: number;
+    bundled: boolean;
+    error?: string;
+  }> {
     const batchPda = this.getBatchPda(ringIndex);
     const batch = await (this.program.account as any).batch.fetch(batchPda);
 
@@ -837,8 +894,12 @@ export class EpochKeeper {
         .instruction();
 
       const tx = new Transaction().add(
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: this.priorityFeeMicroLamports }),
-        ComputeBudgetProgram.setComputeUnitLimit({ units: CU_LIMIT_CLEAR_AND_SETTLE }),
+        ComputeBudgetProgram.setComputeUnitPrice({
+          microLamports: this.priorityFeeMicroLamports,
+        }),
+        ComputeBudgetProgram.setComputeUnitLimit({
+          units: CU_LIMIT_CLEAR_AND_SETTLE,
+        }),
         ...postIxs,
         clearIx,
         settleIx
@@ -852,7 +913,10 @@ export class EpochKeeper {
         maxSupportedTransactionVersion: 0,
       });
 
-      const landedSlot = Math.max(txInfo?.slot || this._trackedSlot, submitSlot);
+      const landedSlot = Math.max(
+        txInfo?.slot || this._trackedSlot,
+        submitSlot
+      );
       const cuConsumed = txInfo?.meta?.computeUnitsConsumed || 0;
 
       this._stats.clearSuccess++;
@@ -883,7 +947,10 @@ export class EpochKeeper {
         return { success: true, bundled: true };
       }
 
-      this.logger.warn(`[keeper] clear_and_settle error for batch ${batchId}:`, errStr);
+      this.logger.warn(
+        `[keeper] clear_and_settle error for batch ${batchId}:`,
+        errStr
+      );
       // Fallback: try unbundled clearBatch
       const clearRes = await this.clearBatch(batchId, ringIndex);
       return { ...clearRes, bundled: false };
@@ -926,8 +993,12 @@ export class EpochKeeper {
         .instruction();
 
       const tx = new Transaction().add(
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: this.priorityFeeMicroLamports }),
-        ComputeBudgetProgram.setComputeUnitLimit({ units: CU_LIMIT_CLEAR_STANDALONE }),
+        ComputeBudgetProgram.setComputeUnitPrice({
+          microLamports: this.priorityFeeMicroLamports,
+        }),
+        ComputeBudgetProgram.setComputeUnitLimit({
+          units: CU_LIMIT_CLEAR_STANDALONE,
+        }),
         ...postIxs,
         ix
       );
@@ -940,7 +1011,10 @@ export class EpochKeeper {
         maxSupportedTransactionVersion: 0,
       });
 
-      const landedSlot = Math.max(txInfo?.slot || this._trackedSlot, submitSlot);
+      const landedSlot = Math.max(
+        txInfo?.slot || this._trackedSlot,
+        submitSlot
+      );
       const cuConsumed = txInfo?.meta?.computeUnitsConsumed || 0;
 
       this._stats.clearSuccess++;
@@ -974,7 +1048,10 @@ export class EpochKeeper {
         return { success: true };
       }
 
-      this.logger.warn(`[keeper] clear_batch error for batch ${batchId}:`, errStr);
+      this.logger.warn(
+        `[keeper] clear_batch error for batch ${batchId}:`,
+        errStr
+      );
       return { success: false, error: errStr } as any;
     }
   }
@@ -1041,8 +1118,12 @@ export class EpochKeeper {
           .instruction();
 
         const tx = new Transaction().add(
-          ComputeBudgetProgram.setComputeUnitPrice({ microLamports: this.priorityFeeMicroLamports }),
-          ComputeBudgetProgram.setComputeUnitLimit({ units: CU_LIMIT_SETTLE_STANDALONE }),
+          ComputeBudgetProgram.setComputeUnitPrice({
+            microLamports: this.priorityFeeMicroLamports,
+          }),
+          ComputeBudgetProgram.setComputeUnitLimit({
+            units: CU_LIMIT_SETTLE_STANDALONE,
+          }),
           ix
         );
 
@@ -1054,7 +1135,10 @@ export class EpochKeeper {
           maxSupportedTransactionVersion: 0,
         });
 
-        const landedSlot = Math.max(txInfo?.slot || this._trackedSlot, submitSlot);
+        const landedSlot = Math.max(
+          txInfo?.slot || this._trackedSlot,
+          submitSlot
+        );
         const cuConsumed = txInfo?.meta?.computeUnitsConsumed || 0;
         totalCu += cuConsumed;
         settledPages++;
@@ -1077,7 +1161,10 @@ export class EpochKeeper {
       } catch (err: any) {
         const errStr = this.extractErrStr(err);
 
-        if (this.isExpectedError(errStr) || errStr.includes("BatchNotCleared")) {
+        if (
+          this.isExpectedError(errStr) ||
+          errStr.includes("BatchNotCleared")
+        ) {
           break;
         }
         this.logger.warn(
@@ -1134,8 +1221,9 @@ export class EpochKeeper {
     const chunks =
       unsettledUsers.length === 0
         ? [[]] // still call once with no remaining accounts
-        : Array.from({ length: Math.ceil(unsettledUsers.length / pageSize) }, (_, i) =>
-            unsettledUsers.slice(i * pageSize, (i + 1) * pageSize)
+        : Array.from(
+            { length: Math.ceil(unsettledUsers.length / pageSize) },
+            (_, i) => unsettledUsers.slice(i * pageSize, (i + 1) * pageSize)
           );
 
     for (const chunk of chunks) {
@@ -1157,8 +1245,12 @@ export class EpochKeeper {
           .instruction();
 
         const tx = new Transaction().add(
-          ComputeBudgetProgram.setComputeUnitPrice({ microLamports: this.priorityFeeMicroLamports }),
-          ComputeBudgetProgram.setComputeUnitLimit({ units: CU_LIMIT_EXPIRE_RELEASE }),
+          ComputeBudgetProgram.setComputeUnitPrice({
+            microLamports: this.priorityFeeMicroLamports,
+          }),
+          ComputeBudgetProgram.setComputeUnitLimit({
+            units: CU_LIMIT_EXPIRE_RELEASE,
+          }),
           ix
         );
 
@@ -1169,7 +1261,10 @@ export class EpochKeeper {
           commitment: "confirmed",
           maxSupportedTransactionVersion: 0,
         });
-        const landedSlot = Math.max(txInfo?.slot || this._trackedSlot, submitSlot);
+        const landedSlot = Math.max(
+          txInfo?.slot || this._trackedSlot,
+          submitSlot
+        );
         const cuConsumed = txInfo?.meta?.computeUnitsConsumed || 0;
         totalCu += cuConsumed;
         releasedPages++;
@@ -1213,7 +1308,12 @@ export class EpochKeeper {
    * Uses the locally tracked slot (from slotSubscribe) and targets current + L.
    * Skips if this batch has already been quoted (tracked in _quotedBatches).
    */
-  public async vaultQuote(): Promise<{ success: boolean; signature?: string; cu?: number; error?: string }> {
+  public async vaultQuote(): Promise<{
+    success: boolean;
+    signature?: string;
+    cu?: number;
+    error?: string;
+  }> {
     const currentSlot = await this.getCurrentSlot();
     const market = await this.getMarket();
     if (!market) {
@@ -1261,8 +1361,12 @@ export class EpochKeeper {
         .instruction();
 
       const tx = new Transaction().add(
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: this.priorityFeeMicroLamports }),
-        ComputeBudgetProgram.setComputeUnitLimit({ units: CU_LIMIT_VAULT_QUOTE }),
+        ComputeBudgetProgram.setComputeUnitPrice({
+          microLamports: this.priorityFeeMicroLamports,
+        }),
+        ComputeBudgetProgram.setComputeUnitLimit({
+          units: CU_LIMIT_VAULT_QUOTE,
+        }),
         ix
       );
 
@@ -1274,7 +1378,10 @@ export class EpochKeeper {
         maxSupportedTransactionVersion: 0,
       });
 
-      const landedSlot = Math.max(txInfo?.slot || this._trackedSlot, submitSlot);
+      const landedSlot = Math.max(
+        txInfo?.slot || this._trackedSlot,
+        submitSlot
+      );
       const cuConsumed = txInfo?.meta?.computeUnitsConsumed || 0;
 
       this._stats.vaultQuoteSuccess++;
@@ -1302,7 +1409,11 @@ export class EpochKeeper {
       if (this.isExpectedError(errStr)) {
         this._stats.vaultQuoteExpected++;
         // If RingSlotBusy, the batch already has quotes — mark as quoted
-        if (errStr.includes("RingSlotBusy") || errStr.includes("6007") || errStr.includes("0x1777")) {
+        if (
+          errStr.includes("RingSlotBusy") ||
+          errStr.includes("6007") ||
+          errStr.includes("0x1777")
+        ) {
           this._quotedBatches.add(targetBatch);
         }
         return { success: true };
@@ -1342,17 +1453,36 @@ export class EpochKeeper {
   }> {
     let userAcc: any;
     try {
-      userAcc = await this.executeWithBackoff(() => (this.program.account as any).userAccount.fetch(userPda));
+      userAcc = await this.executeWithBackoff(() =>
+        (this.program.account as any).userAccount.fetch(userPda)
+      );
       if (userAcc.basePosition.toNumber() === 0) {
-        return { success: true, signatures: [], chunksExecuted: 0, remainingLots: 0 };
+        return {
+          success: true,
+          signatures: [],
+          chunksExecuted: 0,
+          remainingLots: 0,
+        };
       }
     } catch {
-      return { success: false, signatures: [], chunksExecuted: 0, remainingLots: 0, error: "User account not found" };
+      return {
+        success: false,
+        signatures: [],
+        chunksExecuted: 0,
+        remainingLots: 0,
+        error: "User account not found",
+      };
     }
 
     const market = await this.getMarket();
     if (!market) {
-      return { success: false, signatures: [], chunksExecuted: 0, remainingLots: 0, error: "Market uninitialized" };
+      return {
+        success: false,
+        signatures: [],
+        chunksExecuted: 0,
+        remainingLots: 0,
+        error: "Market uninitialized",
+      };
     }
 
     const oracleData = await this.oracle.getLatestPrice(
@@ -1365,9 +1495,14 @@ export class EpochKeeper {
     let users = candidateAccounts;
     if (!users) {
       try {
-        users = await this.executeWithBackoff(() => (this.program.account as any).userAccount.all());
+        users = await this.executeWithBackoff(() =>
+          (this.program.account as any).userAccount.all()
+        );
       } catch (err: any) {
-        this.logger.warn("[keeper] Failed to fetch user accounts for ADL:", err?.message || err);
+        this.logger.warn(
+          "[keeper] Failed to fetch user accounts for ADL:",
+          err?.message || err
+        );
         users = [];
       }
     }
@@ -1422,7 +1557,11 @@ export class EpochKeeper {
     }
 
     // Rank candidates descending by score (tie-breaker: pubkey string)
-    candidates.sort((a, b) => b.score - a.score || b.publicKey.toBase58().localeCompare(a.publicKey.toBase58()));
+    candidates.sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.publicKey.toBase58().localeCompare(a.publicKey.toBase58())
+    );
 
     // Chunk remaining accounts into batches of K <= 16 counterparties
     const CHUNK_SIZE = 16;
@@ -1431,7 +1570,9 @@ export class EpochKeeper {
       chunks.push([]);
     } else {
       for (let i = 0; i < candidates.length; i += CHUNK_SIZE) {
-        chunks.push(candidates.slice(i, i + CHUNK_SIZE).map((c) => c.publicKey));
+        chunks.push(
+          candidates.slice(i, i + CHUNK_SIZE).map((c) => c.publicKey)
+        );
       }
     }
 
@@ -1465,7 +1606,9 @@ export class EpochKeeper {
 
         const cuLimit = chunk.length > 0 ? 200_000 : CU_LIMIT_LIQUIDATE;
         const tx = new Transaction().add(
-          ComputeBudgetProgram.setComputeUnitPrice({ microLamports: this.priorityFeeMicroLamports }),
+          ComputeBudgetProgram.setComputeUnitPrice({
+            microLamports: this.priorityFeeMicroLamports,
+          }),
           ComputeBudgetProgram.setComputeUnitLimit({ units: cuLimit }),
           ix
         );
@@ -1488,13 +1631,17 @@ export class EpochKeeper {
         chunksExecuted++;
 
         this.logger.info(
-          `[keeper] Liquidated user ${userPda.toBase58()} chunk ${chunksExecuted} (K=${chunk.length}, wire=${serialized.length}B, sig=${txSig}) [MEASURED]`
+          `[keeper] Liquidated user ${userPda.toBase58()} chunk ${chunksExecuted} (K=${
+            chunk.length
+          }, wire=${serialized.length}B, sig=${txSig}) [MEASURED]`
         );
 
         // Re-query liquidatee after each chunk
         let freshAcc: any = null;
         try {
-          freshAcc = await this.executeWithBackoff(() => (this.program.account as any).userAccount.fetch(userPda));
+          freshAcc = await this.executeWithBackoff(() =>
+            (this.program.account as any).userAccount.fetch(userPda)
+          );
         } catch {
           break;
         }
@@ -1519,14 +1666,33 @@ export class EpochKeeper {
           errStr.includes("PositionFlat") ||
           errStr.includes("Position is flat")
         ) {
-          return { success: true, signatures, chunksExecuted, remainingLots: 0 };
+          return {
+            success: true,
+            signatures,
+            chunksExecuted,
+            remainingLots: 0,
+          };
         }
-        this.logger.warn(`[keeper] liquidateUserWithAdl error on chunk ${chunksExecuted + 1}:`, errStr);
-        return { success: false, signatures, chunksExecuted, remainingLots: currentLots, error: errStr };
+        this.logger.warn(
+          `[keeper] liquidateUserWithAdl error on chunk ${chunksExecuted + 1}:`,
+          errStr
+        );
+        return {
+          success: false,
+          signatures,
+          chunksExecuted,
+          remainingLots: currentLots,
+          error: errStr,
+        };
       }
     }
 
-    return { success: true, signatures, chunksExecuted, remainingLots: currentLots };
+    return {
+      success: true,
+      signatures,
+      chunksExecuted,
+      remainingLots: currentLots,
+    };
   }
 
   /**
@@ -1593,7 +1759,11 @@ export class EpochKeeper {
         );
 
         if (equity < mmrReq) {
-          const res = await this.liquidateUserWithAdl(u.publicKey, u.account.owner, users);
+          const res = await this.liquidateUserWithAdl(
+            u.publicKey,
+            u.account.owner,
+            users
+          );
           if (res.success) {
             liquidatedCount++;
           }
@@ -1626,7 +1796,12 @@ export class EpochKeeper {
           `[keeper] Market account ${this.marketPda.toBase58()} is not yet initialized. Waiting...`
         );
       }
-      return { clearedCount: 0, settledCount: 0, liquidatedCount: 0, currentSlot };
+      return {
+        clearedCount: 0,
+        settledCount: 0,
+        liquidatedCount: 0,
+        currentSlot,
+      };
     }
 
     const summaries = await this.getBatchSummaries();
@@ -1639,11 +1814,18 @@ export class EpochKeeper {
       const maxClearDelay = market.params.maxClearDelaySlots || 20;
       const isStale = currentSlot > b.closeSlot + maxClearDelay;
 
-      if ((b.status === 1 && isStale) || (b.status === 3 && b.settledOrders < b.numOrders)) {
+      if (
+        (b.status === 1 && isStale) ||
+        (b.status === 3 && b.settledOrders < b.numOrders)
+      ) {
         this.logger.info(
           `[keeper] Batch ${b.batchId} stale/void (${b.settledOrders}/${b.numOrders}). Expiring...`
         );
-        const res = await this.expireAndRelease(b.batchId, b.ringIndex, this.config.pageSize || 10);
+        const res = await this.expireAndRelease(
+          b.batchId,
+          b.ringIndex,
+          this.config.pageSize || 10
+        );
         if (res.releasedPages > 0) settledCount += res.releasedPages;
       } else if (b.status === 1 && currentSlot >= b.closeSlot) {
         const res = await this.clearAndSettleBatch(b.batchId, b.ringIndex);
@@ -1668,7 +1850,10 @@ export class EpochKeeper {
       try {
         liquidatedCount = await this.liquidateEligibleUsers();
       } catch (err: any) {
-        this.logger.warn("[keeper] liquidation scan tick error:", err.toString());
+        this.logger.warn(
+          "[keeper] liquidation scan tick error:",
+          err.toString()
+        );
       }
     }
 
@@ -1680,7 +1865,10 @@ export class EpochKeeper {
   /**
    * One vault quoting tick: places Backstop Vault quotes into the target batch.
    */
-  public async vaultQuoteTick(): Promise<{ vaultQuotesCount: number; currentSlot: number }> {
+  public async vaultQuoteTick(): Promise<{
+    vaultQuotesCount: number;
+    currentSlot: number;
+  }> {
     const currentSlot = await this.getCurrentSlot();
     let vaultQuotesCount = 0;
 
@@ -1750,18 +1938,26 @@ export class EpochKeeper {
     const now = Date.now();
     if (now - this._lastCadencePostMs < 10_000) return false;
     try {
-      const postIxs = await this.oracle.postPriceUpdateInstructions(this.wallet);
+      const postIxs = await this.oracle.postPriceUpdateInstructions(
+        this.wallet
+      );
       if (postIxs.length === 0) return false;
 
       const tx = new Transaction().add(
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: this.priorityFeeMicroLamports }),
-        ComputeBudgetProgram.setComputeUnitLimit({ units: CU_LIMIT_ORACLE_CADENCE }),
+        ComputeBudgetProgram.setComputeUnitPrice({
+          microLamports: this.priorityFeeMicroLamports,
+        }),
+        ComputeBudgetProgram.setComputeUnitLimit({
+          units: CU_LIMIT_ORACLE_CADENCE,
+        }),
         ...postIxs
       );
 
       const sig = await this.sendTx(tx);
       this._lastCadencePostMs = now;
-      this.logger.info(`[keeper] Oracle cadence update posted: ${sig} [MEASURED]`);
+      this.logger.info(
+        `[keeper] Oracle cadence update posted: ${sig} [MEASURED]`
+      );
       return true;
     } catch {
       return false;
@@ -1779,7 +1975,9 @@ export class EpochKeeper {
     await this.reconcileBootState();
 
     // Seed initial slot and timestamp
-    this._trackedSlot = await this.executeWithBackoff(() => this.connection.getSlot());
+    this._trackedSlot = await this.executeWithBackoff(() =>
+      this.connection.getSlot()
+    );
     this._lastSlotUpdateTs = Date.now();
 
     // Check initial balance
@@ -1797,7 +1995,11 @@ export class EpochKeeper {
     }
 
     this.logger.info(
-      `Epoch Keeper started on ${this.config.network || "devnet"} (mode=WebSocket slotSubscribe, dual-loop, priorityFee=${this.priorityFeeMicroLamports}uL)`
+      `Epoch Keeper started on ${
+        this.config.network || "devnet"
+      } (mode=WebSocket slotSubscribe, dual-loop, priorityFee=${
+        this.priorityFeeMicroLamports
+      }uL)`
     );
 
     // 1. Subscribe to slot changes over WebSocket — updates _trackedSlot and _lastSlotUpdateTs
@@ -1806,7 +2008,9 @@ export class EpochKeeper {
         this._trackedSlot = slotInfo.slot;
         this._lastSlotUpdateTs = Date.now();
       });
-      this.logger.info(`Subscribed to onSlotChange (subId=${this.slotSubId}) [MEASURED]`);
+      this.logger.info(
+        `Subscribed to onSlotChange (subId=${this.slotSubId}) [MEASURED]`
+      );
     } catch (err) {
       this.logger.warn("Failed to subscribe via WebSocket:", err);
     }
@@ -1815,7 +2019,8 @@ export class EpochKeeper {
     const clearSettleLoop = async () => {
       if (!this.isRunning) return;
       if (this._clearSettleBusy) {
-        if (this.isRunning) this.clearSettleTimeout = setTimeout(clearSettleLoop, 1000);
+        if (this.isRunning)
+          this.clearSettleTimeout = setTimeout(clearSettleLoop, 1000);
         return;
       }
       this._clearSettleBusy = true;
@@ -1836,7 +2041,8 @@ export class EpochKeeper {
     const vaultQuoteLoop = async () => {
       if (!this.isRunning) return;
       if (this._vaultQuoteBusy) {
-        if (this.isRunning) this.vaultQuoteTimeout = setTimeout(vaultQuoteLoop, 2000);
+        if (this.isRunning)
+          this.vaultQuoteTimeout = setTimeout(vaultQuoteLoop, 2000);
         return;
       }
       this._vaultQuoteBusy = true;

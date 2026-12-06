@@ -220,11 +220,13 @@ fn test_h5_oracle_window_boundary_stacking_and_outage_lockout() {
     let slots_elapsed = slot_74 - publish_slot;
     let allowed_single = (15u128 + (slots_elapsed.saturating_sub(2) as u128)).min(100);
     assert_eq!(allowed_single, 87);
-    let move_bps_74 = ((price_74 as i128 - current_price as i128).unsigned_abs() * 10_000) / current_price as u128;
+    let move_bps_74 = ((price_74 as i128 - current_price as i128).unsigned_abs() * 10_000)
+        / current_price as u128;
     assert!(move_bps_74 <= allowed_single);
 
     // Check Layer B at slot 74: slot 74 - anchor_slot(0) = 74 < 75 -> Anchor does NOT expire
-    let anchor_move_74 = ((price_74 as i128 - anchor_price as i128).unsigned_abs() * 10_000) / anchor_price as u128;
+    let anchor_move_74 =
+        ((price_74 as i128 - anchor_price as i128).unsigned_abs() * 10_000) / anchor_price as u128;
     assert_eq!(anchor_move_74, 30);
     assert!(anchor_move_74 <= 30); // VALID
 
@@ -243,14 +245,18 @@ fn test_h5_oracle_window_boundary_stacking_and_outage_lockout() {
     let price_75 = 100_450_450u64; // +15 bps above 100.30
     let slots_elapsed_75 = slot_75 - publish_slot;
     let allowed_single_75 = (15u128 + (slots_elapsed_75.saturating_sub(2) as u128)).min(100);
-    let move_single_75 = ((price_75 as i128 - current_price as i128).unsigned_abs() * 10_000) / current_price as u128;
+    let move_single_75 = ((price_75 as i128 - current_price as i128).unsigned_abs() * 10_000)
+        / current_price as u128;
     assert!(move_single_75 <= allowed_single_75); // Layer A passes for 1-slot move
 
-    let anchor_move_75 = ((price_75 as i128 - anchor_price as i128).unsigned_abs() * 10_000) / anchor_price as u128;
+    let anchor_move_75 =
+        ((price_75 as i128 - anchor_price as i128).unsigned_abs() * 10_000) / anchor_price as u128;
     assert!(anchor_move_75 <= 30); // Layer B passes
 
     // RESULT: Net price movement from slot 73 to 75 (2 slots / 800ms):
-    let total_2_slot_move_bps = ((price_75 as i128 - initial_price as i128).unsigned_abs() * 10_000) / initial_price as u128;
+    let total_2_slot_move_bps = ((price_75 as i128 - initial_price as i128).unsigned_abs()
+        * 10_000)
+        / initial_price as u128;
     assert_eq!(total_2_slot_move_bps, 45); // 45 bps in 2 slots! Exceeds advertised 30 bps per 30s rate.
 
     // --- Scenario B: Outage Lockout / DoS on Real Market Volatility ---
@@ -273,7 +279,8 @@ fn test_h5_oracle_window_boundary_stacking_and_outage_lockout() {
     assert_eq!(allowed_layer_a, 93); // Layer A allows 93 bps!
 
     // But Layer B on-chain rule:
-    let anchor_delta_outage = (real_market_price_after_outage as i128 - new_anchor_price as i128).unsigned_abs();
+    let anchor_delta_outage =
+        (real_market_price_after_outage as i128 - new_anchor_price as i128).unsigned_abs();
     let anchor_move_bps_outage = (anchor_delta_outage * 10_000) / new_anchor_price as u128;
     assert_eq!(anchor_move_bps_outage, 35);
 
@@ -344,7 +351,11 @@ fn test_add1_vault_quote_cancellation_permanently_bricks_ring_slot() {
 
     // 1. Vault places 6 initial quotes: 3 bids and 3 asks
     for i in 0..6 {
-        let side = if i < 3 { OrderSide::BUY } else { OrderSide::SELL };
+        let side = if i < 3 {
+            OrderSide::BUY
+        } else {
+            OrderSide::SELL
+        };
         batch.orders[i] = Order {
             user_pda: vault_user_pda,
             lots: 10,
@@ -400,8 +411,14 @@ fn test_add1_vault_quote_cancellation_permanently_bricks_ring_slot() {
     }
 
     // Notice the counter state:
-    assert_eq!(batch.settled_orders, 0, "settled_orders was NOT incremented on cancellation");
-    assert_eq!(vault_user.active_orders, 6, "active_orders leaked and was NOT decremented");
+    assert_eq!(
+        batch.settled_orders, 0,
+        "settled_orders was NOT incremented on cancellation"
+    );
+    assert_eq!(
+        vault_user.active_orders, 6,
+        "active_orders leaked and was NOT decremented"
+    );
 
     // 3. Batch closes and clears. settle_users settles all remaining active orders:
     // settle_users.rs lines 108-110 explicitly SKIPS CANCELLED orders:

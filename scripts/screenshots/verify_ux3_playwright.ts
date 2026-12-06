@@ -2,11 +2,13 @@ import { chromium } from "playwright";
 import * as path from "path";
 import * as fs from "fs";
 
-const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME_PATH =
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const OUTPUT_DIR = path.resolve(__dirname, "../../research/review/ux3");
 const APP_URL = "http://localhost:3000";
 
-const DUMMY_WALLET = "5w6j7CCsMdifoerTJkwpeLtBTP5f2cFaVEbvwB3bL5Jvc5GVPWYuAhfyAHMDXcapPrpqk8B3G5ReDXGoKPkDmsEN";
+const DUMMY_WALLET =
+  "5w6j7CCsMdifoerTJkwpeLtBTP5f2cFaVEbvwB3bL5Jvc5GVPWYuAhfyAHMDXcapPrpqk8B3G5ReDXGoKPkDmsEN";
 
 interface ConsoleLog {
   type: string;
@@ -14,9 +16,15 @@ interface ConsoleLog {
 }
 
 async function runPlaywrightVerification() {
-  console.log("===============================================================================");
-  console.log("             PLAYWRIGHT UX ROUND 3 AUTOMATED VERIFICATION SUITE               ");
-  console.log("===============================================================================");
+  console.log(
+    "==============================================================================="
+  );
+  console.log(
+    "             PLAYWRIGHT UX ROUND 3 AUTOMATED VERIFICATION SUITE               "
+  );
+  console.log(
+    "==============================================================================="
+  );
 
   if (!fs.existsSync(OUTPUT_DIR)) {
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -39,9 +47,13 @@ async function runPlaywrightVerification() {
   const consoleErrors: ConsoleLog[] = [];
 
   for (const res of resolutions) {
-    console.log(`\n-------------------------------------------------------------------------------`);
+    console.log(
+      `\n-------------------------------------------------------------------------------`
+    );
     console.log(`Testing Viewport: ${res.name} (${res.width} x ${res.height})`);
-    console.log(`-------------------------------------------------------------------------------`);
+    console.log(
+      `-------------------------------------------------------------------------------`
+    );
 
     // ==========================================
     // 1. DISCONNECTED STATE
@@ -75,7 +87,11 @@ async function runPlaywrightVerification() {
 
       // Find wallet button
       const buttons = Array.from(document.querySelectorAll("button"));
-      const walletBtn = buttons.find((b) => b.textContent?.includes("Connect Wallet") || b.textContent?.includes("..."));
+      const walletBtn = buttons.find(
+        (b) =>
+          b.textContent?.includes("Connect Wallet") ||
+          b.textContent?.includes("...")
+      );
       const walletRect = walletBtn ? walletBtn.getBoundingClientRect() : null;
 
       return {
@@ -91,25 +107,35 @@ async function runPlaywrightVerification() {
 
     console.log(`  UX-17 Bounding Box Check (${res.name}):`, overflowCheck);
     if (overflowCheck.hasHorizontalOverflow) {
-      throw new Error(`UX-17 FAILED: Horizontal overflow detected! scrollWidth=${overflowCheck.scrollWidth} > clientWidth=${overflowCheck.clientWidth}`);
+      throw new Error(
+        `UX-17 FAILED: Horizontal overflow detected! scrollWidth=${overflowCheck.scrollWidth} > clientWidth=${overflowCheck.clientWidth}`
+      );
     }
     if (overflowCheck.walletRight > res.width + 1) {
-      throw new Error(`UX-17 FAILED: Wallet button clipped! walletRight=${overflowCheck.walletRight} > viewportWidth=${res.width}`);
+      throw new Error(
+        `UX-17 FAILED: Wallet button clipped! walletRight=${overflowCheck.walletRight} > viewportWidth=${res.width}`
+      );
     }
-    console.log(`  ✓ UX-17 PASSED at ${res.name}: Header has 0px overflow, wallet button locked on right edge.`);
+    console.log(
+      `  ✓ UX-17 PASSED at ${res.name}: Header has 0px overflow, wallet button locked on right edge.`
+    );
 
     // --- Assert UX-20: Dead Control & Faucet Check ---
     const deadControlCheck = await page.evaluate(() => {
       const header = document.querySelector("header");
       const sidebar = document.querySelector("aside");
-      const hasHeaderSearch = header?.textContent?.includes("Search markets") || false;
+      const hasHeaderSearch =
+        header?.textContent?.includes("Search markets") || false;
       const hasHeaderFaucet = header?.textContent?.includes("Faucet") || false;
       const hasSidebarHome = sidebar?.textContent?.includes("Home") || false;
-      const hasSidebarFaucet = sidebar?.textContent?.includes("Faucet") || false;
+      const hasSidebarFaucet =
+        sidebar?.textContent?.includes("Faucet") || false;
 
       // Check single status pill
       const headerText = header?.textContent || "";
-      const hasStatusPill = headerText.includes("Keeper online") || headerText.includes("Keeper offline");
+      const hasStatusPill =
+        headerText.includes("Keeper online") ||
+        headerText.includes("Keeper offline");
 
       return {
         hasHeaderSearch,
@@ -121,19 +147,35 @@ async function runPlaywrightVerification() {
     });
 
     console.log(`  UX-20 Declutter Check (${res.name}):`, deadControlCheck);
-    if (deadControlCheck.hasHeaderSearch || deadControlCheck.hasHeaderFaucet || deadControlCheck.hasSidebarHome || deadControlCheck.hasSidebarFaucet) {
-      throw new Error(`UX-20 FAILED: Found dead/duplicate controls in header or sidebar! ${JSON.stringify(deadControlCheck)}`);
+    if (
+      deadControlCheck.hasHeaderSearch ||
+      deadControlCheck.hasHeaderFaucet ||
+      deadControlCheck.hasSidebarHome ||
+      deadControlCheck.hasSidebarFaucet
+    ) {
+      throw new Error(
+        `UX-20 FAILED: Found dead/duplicate controls in header or sidebar! ${JSON.stringify(
+          deadControlCheck
+        )}`
+      );
     }
     if (!deadControlCheck.hasStatusPill) {
       throw new Error(`UX-20 FAILED: Single status pill missing in header!`);
     }
-    console.log(`  ✓ UX-20 PASSED at ${res.name}: Dead controls eliminated, single status pill confirmed.`);
+    console.log(
+      `  ✓ UX-20 PASSED at ${res.name}: Dead controls eliminated, single status pill confirmed.`
+    );
 
     // --- Assert UX-21: Source Integrity & Empty Batch Book Highlight Check ---
     const sourceCheck = await page.evaluate(() => {
-      const orderBook = document.querySelector(".w-\\[300px\\], .w-\\[320px\\]");
+      const orderBook = document.querySelector(
+        ".w-\\[300px\\], .w-\\[320px\\]"
+      );
       const obText = orderBook?.textContent || "";
-      const isEmptyBook = obText.includes("No orders in current batch") || obText.includes("Batch empty") || obText.includes("No match yet");
+      const isEmptyBook =
+        obText.includes("No orders in current batch") ||
+        obText.includes("Batch empty") ||
+        obText.includes("No match yet");
 
       // Check chart title
       const chart = document.querySelector(".flex-1.flex.flex-col");
@@ -148,12 +190,19 @@ async function runPlaywrightVerification() {
 
     console.log(`  UX-21 Source Integrity Check (${res.name}):`, sourceCheck);
     if (sourceCheck.hasChartEpochTitle) {
-      throw new Error(`UX-21 FAILED: Chart title still labeled reference data as 'Epoch'!`);
+      throw new Error(
+        `UX-21 FAILED: Chart title still labeled reference data as 'Epoch'!`
+      );
     }
-    console.log(`  ✓ UX-21 PASSED at ${res.name}: Reference data accurately labeled, empty on-chain book confirmed.`);
+    console.log(
+      `  ✓ UX-21 PASSED at ${res.name}: Reference data accurately labeled, empty on-chain book confirmed.`
+    );
 
     // Save Disconnected Screenshot
-    const disconnectedPath = path.join(OUTPUT_DIR, `disconnected_${res.name}.png`);
+    const disconnectedPath = path.join(
+      OUTPUT_DIR,
+      `disconnected_${res.name}.png`
+    );
     await page.screenshot({ path: disconnectedPath });
     console.log(`  Saved screenshot: ${disconnectedPath}`);
 
@@ -188,14 +237,19 @@ async function runPlaywrightVerification() {
     }, DUMMY_WALLET);
 
     const connPage = await connContext.newPage();
-    await connPage.goto(APP_URL, { waitUntil: "domcontentloaded", timeout: 15000 });
+    await connPage.goto(APP_URL, {
+      waitUntil: "domcontentloaded",
+      timeout: 15000,
+    });
     await connPage.waitForSelector("header", { timeout: 10000 });
     await connPage.waitForTimeout(1000);
 
     // Click Connect Wallet button if present
     await connPage.evaluate(() => {
       const buttons = Array.from(document.querySelectorAll("button"));
-      const connectBtn = buttons.find((b) => b.textContent?.includes("Connect Wallet"));
+      const connectBtn = buttons.find((b) =>
+        b.textContent?.includes("Connect Wallet")
+      );
       if (connectBtn) connectBtn.click();
     });
     await connPage.waitForTimeout(1000);
@@ -209,7 +263,9 @@ async function runPlaywrightVerification() {
     console.log(`  Verifying Wallet Menu dropdown interactions (UX-18)...`);
     const menuOpened = await connPage.evaluate(() => {
       const buttons = Array.from(document.querySelectorAll("button"));
-      const userBtn = buttons.find((b) => b.textContent?.includes("5w6j") || b.textContent?.includes("..."));
+      const userBtn = buttons.find(
+        (b) => b.textContent?.includes("5w6j") || b.textContent?.includes("...")
+      );
       if (userBtn) {
         userBtn.click();
         return true;
@@ -234,7 +290,10 @@ async function runPlaywrightVerification() {
       console.log(`  UX-18 Wallet Menu Content (${res.name}):`, menuContent);
 
       if (res.name === "1440x900") {
-        const walletMenuPath = path.join(OUTPUT_DIR, `wallet_menu_open_1440x900.png`);
+        const walletMenuPath = path.join(
+          OUTPUT_DIR,
+          `wallet_menu_open_1440x900.png`
+        );
         await connPage.screenshot({ path: walletMenuPath });
         console.log(`  Saved screenshot: ${walletMenuPath}`);
       }
@@ -242,7 +301,10 @@ async function runPlaywrightVerification() {
       // Close menu
       await connPage.evaluate(() => {
         const buttons = Array.from(document.querySelectorAll("button"));
-        const userBtn = buttons.find((b) => b.textContent?.includes("5w6j") || b.textContent?.includes("..."));
+        const userBtn = buttons.find(
+          (b) =>
+            b.textContent?.includes("5w6j") || b.textContent?.includes("...")
+        );
         userBtn?.click();
       });
     }
@@ -254,7 +316,9 @@ async function runPlaywrightVerification() {
     // Switch to Open Orders tab to show the queued batch order
     await connPage.evaluate(() => {
       const buttons = Array.from(document.querySelectorAll("button"));
-      const ordersTab = buttons.find((b) => b.textContent?.includes("Open Orders"));
+      const ordersTab = buttons.find((b) =>
+        b.textContent?.includes("Open Orders")
+      );
       ordersTab?.click();
     });
     await connPage.waitForTimeout(600);
@@ -284,11 +348,16 @@ async function runPlaywrightVerification() {
       console.log(`\n[1440x900] Capturing Market Info tab...`);
       await connPage.evaluate(() => {
         const buttons = Array.from(document.querySelectorAll("button"));
-        const infoBtn = buttons.find((b) => b.textContent?.includes("Market info"));
+        const infoBtn = buttons.find((b) =>
+          b.textContent?.includes("Market info")
+        );
         infoBtn?.click();
       });
       await connPage.waitForTimeout(500);
-      const marketInfoPath = path.join(OUTPUT_DIR, `market_info_tab_1440x900.png`);
+      const marketInfoPath = path.join(
+        OUTPUT_DIR,
+        `market_info_tab_1440x900.png`
+      );
       await connPage.screenshot({ path: marketInfoPath });
       console.log(`  Saved screenshot: ${marketInfoPath}`);
 
@@ -335,19 +404,33 @@ async function runPlaywrightVerification() {
   await browser.close();
 
   // --- Assert UX-19: Console errors audit ---
-  console.log(`\n-------------------------------------------------------------------------------`);
+  console.log(
+    `\n-------------------------------------------------------------------------------`
+  );
   console.log(`UX-19 Console & Hydration Audit Result:`);
-  console.log(`Total console errors recorded across all runs: ${consoleErrors.length}`);
+  console.log(
+    `Total console errors recorded across all runs: ${consoleErrors.length}`
+  );
   if (consoleErrors.length > 0) {
     console.warn("Recorded console errors:", consoleErrors);
   } else {
-    console.log("✓ UX-19 PASSED: Zero console errors, zero hydration mismatches, zero framework error overlays.");
+    console.log(
+      "✓ UX-19 PASSED: Zero console errors, zero hydration mismatches, zero framework error overlays."
+    );
   }
 
-  console.log("\n===============================================================================");
-  console.log("            ALL UX-17..UX-21 SPECIFICATIONS CONFIRMED PASSED                   ");
-  console.log(`            Screenshots saved to: ${OUTPUT_DIR}                               `);
-  console.log("===============================================================================");
+  console.log(
+    "\n==============================================================================="
+  );
+  console.log(
+    "            ALL UX-17..UX-21 SPECIFICATIONS CONFIRMED PASSED                   "
+  );
+  console.log(
+    `            Screenshots saved to: ${OUTPUT_DIR}                               `
+  );
+  console.log(
+    "==============================================================================="
+  );
 }
 
 runPlaywrightVerification().catch((err) => {

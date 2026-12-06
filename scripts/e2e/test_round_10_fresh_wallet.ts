@@ -40,7 +40,10 @@ import {
 import { PythOracleService } from "../../keeper/src/oracle";
 
 function getMintAuthorityPda(programId: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], programId);
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    programId
+  );
 }
 
 interface RunRecord {
@@ -60,14 +63,25 @@ interface RunRecord {
 }
 
 async function main() {
-  console.log("=========================================================================");
-  console.log("   EPOCH PROTOCOL — ROUND 10 FRESH WALLET EXECUTION & TAKER COST AUDIT   ");
-  console.log("   5 Runs @ 0.1 SOL (100 lots) + 5 Runs @ 1.0 SOL (1000 lots) + Double   ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "   EPOCH PROTOCOL — ROUND 10 FRESH WALLET EXECUTION & TAKER COST AUDIT   "
+  );
+  console.log(
+    "   5 Runs @ 0.1 SOL (100 lots) + 5 Runs @ 1.0 SOL (1000 lots) + Double   "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const wsUrl = process.env.EPOCH_WS_URL || "wss://api.devnet.solana.com";
-  const connection = new Connection(rpcUrl, { commitment: "confirmed", wsEndpoint: wsUrl });
+  const connection = new Connection(rpcUrl, {
+    commitment: "confirmed",
+    wsEndpoint: wsUrl,
+  });
 
   // Load deployer/admin keypair
   const adminKeyPath =
@@ -95,7 +109,10 @@ async function main() {
   // 1. Generate FRESH WALLET that never traded
   const freshUser = Keypair.generate();
   const [userPda] = getUserPda(freshUser.publicKey);
-  const userAta = getAssociatedTokenAddressSync(quoteMintPda, freshUser.publicKey);
+  const userAta = getAssociatedTokenAddressSync(
+    quoteMintPda,
+    freshUser.publicKey
+  );
 
   console.log(`[Fresh Wallet] Public Key: ${freshUser.publicKey.toBase58()}`);
   console.log(`[Fresh Wallet] User PDA:   ${userPda.toBase58()}`);
@@ -185,9 +202,17 @@ async function main() {
     orderLots: number,
     isDouble: boolean = false
   ): Promise<RunRecord> {
-    console.log(`-------------------------------------------------------------------------`);
-    console.log(`>>> PHASE [${phase}] RUN ${runNum}: ${orderLots} lots (${(orderLots * 0.001).toFixed(2)} SOL)`);
-    console.log(`-------------------------------------------------------------------------`);
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
+    console.log(
+      `>>> PHASE [${phase}] RUN ${runNum}: ${orderLots} lots (${(
+        orderLots * 0.001
+      ).toFixed(2)} SOL)`
+    );
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
 
     const marketAcc = await (program.account as any).market.fetch(marketPda);
     let placeSig = "";
@@ -204,7 +229,8 @@ async function main() {
         oraclePriceUsd = oraclePriceMicro / 1_000_000;
 
         const currentBatch = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         targetBatch = currentBatch + 3;
         ringIndex = targetBatch % 8;
@@ -299,11 +325,18 @@ async function main() {
         }
 
         const placeTx = new Transaction().add(...ixs);
-        placeSig = await sendAndConfirmTransaction(connection, placeTx, [admin, freshUser], {
-          commitment: "confirmed",
-          skipPreflight: true,
-        });
-        console.log(`✓ Order(s) placed in Batch #${targetBatch}! Tx: ${placeSig}`);
+        placeSig = await sendAndConfirmTransaction(
+          connection,
+          placeTx,
+          [admin, freshUser],
+          {
+            commitment: "confirmed",
+            skipPreflight: true,
+          }
+        );
+        console.log(
+          `✓ Order(s) placed in Batch #${targetBatch}! Tx: ${placeSig}`
+        );
       } catch (err: any) {
         console.log(`Retrying order placement: ${err.message?.slice(0, 70)}`);
         await new Promise((r) => setTimeout(r, 400));
@@ -362,7 +395,9 @@ async function main() {
           commitment: "confirmed",
           skipPreflight: true,
         });
-        console.log(`✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`);
+        console.log(
+          `✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`
+        );
       } catch (err: any) {
         console.log(`Retrying clearance: ${err.message?.slice(0, 70)}`);
         await new Promise((r) => setTimeout(r, 400));
@@ -382,12 +417,22 @@ async function main() {
     const takerCostBps = clearingOffsetBps + feeBps;
 
     console.log(`Run Result:`);
-    console.log(`  Matched Lots:     ${matchedLots} / ${orderLots} (${isFilled ? "FILLED" : "PARTIAL"})`);
-    console.log(`  Clearing Tick:    ${clearingTick} (Offset: +${clearingOffsetBps} bps)`);
+    console.log(
+      `  Matched Lots:     ${matchedLots} / ${orderLots} (${
+        isFilled ? "FILLED" : "PARTIAL"
+      })`
+    );
+    console.log(
+      `  Clearing Tick:    ${clearingTick} (Offset: +${clearingOffsetBps} bps)`
+    );
     console.log(`  Clearing Price:   $${clearingPriceUsd.toFixed(3)}`);
     console.log(`  Protocol Fee:     ${feeBps} bps`);
     console.log(`  Total Taker Cost: ${takerCostBps} bps`);
-    console.log(`  Counterparty:     Backstop Vault (${vaultUserPda.toBase58().slice(0, 8)}...)`);
+    console.log(
+      `  Counterparty:     Backstop Vault (${vaultUserPda
+        .toBase58()
+        .slice(0, 8)}...)`
+    );
 
     const record: RunRecord = {
       phase,
@@ -411,7 +456,8 @@ async function main() {
       try {
         const clearOracle = await oracleService.getLatestPrice();
         const curB = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         const nextTargetBatch = curB + 3;
         const nextRingIndex = nextTargetBatch % 8;
@@ -440,7 +486,7 @@ async function main() {
             ringIndex: nextRingIndex,
             slotId: 0,
             side: 1, // SELL (reduce-only)
-            tick: 0,  // Collar tick for sell
+            tick: 0, // Collar tick for sell
             lots: new anchor.BN(orderLots),
             flags: 1, // REDUCE_ONLY
           })
@@ -498,7 +544,9 @@ async function main() {
 
         await provider.sendAndConfirm(
           new Transaction().add(
-            ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 150_000 }),
+            ComputeBudgetProgram.setComputeUnitPrice({
+              microLamports: 150_000,
+            }),
             ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }),
             flatClearIx,
             flatSettleIx
@@ -517,27 +565,45 @@ async function main() {
   }
 
   // --- Phase 1: 5 Runs @ 0.1 SOL (100 lots) ---
-  console.log("\n=========================================================================");
-  console.log("   PHASE 1: 5 CONSECUTIVE RUNS @ 0.1 SOL (100 LOTS)                      ");
-  console.log("=========================================================================");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "   PHASE 1: 5 CONSECUTIVE RUNS @ 0.1 SOL (100 LOTS)                      "
+  );
+  console.log(
+    "========================================================================="
+  );
   for (let r = 1; r <= 5; r++) {
     const rec = await executeRun("0.1_SOL", r, 100, false);
     records.push(rec);
   }
 
   // --- Phase 2: 5 Runs @ 1.0 SOL (1,000 lots) ---
-  console.log("\n=========================================================================");
-  console.log("   PHASE 2: 5 CONSECUTIVE RUNS @ 1.0 SOL (1,000 LOTS)                    ");
-  console.log("=========================================================================");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "   PHASE 2: 5 CONSECUTIVE RUNS @ 1.0 SOL (1,000 LOTS)                    "
+  );
+  console.log(
+    "========================================================================="
+  );
   for (let r = 1; r <= 5; r++) {
     const rec = await executeRun("1.0_SOL", r, 1000, false);
     records.push(rec);
   }
 
   // --- Phase 3: Double Order Test (2 orders placed in a row in same batch) ---
-  console.log("\n=========================================================================");
-  console.log("   PHASE 3: DOUBLE ORDER TEST (2 ORDERS PLACED TWICE IN A ROW)           ");
-  console.log("=========================================================================");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "   PHASE 3: DOUBLE ORDER TEST (2 ORDERS PLACED TWICE IN A ROW)           "
+  );
+  console.log(
+    "========================================================================="
+  );
   const doubleRec = await executeRun("DOUBLE_ORDER", 1, 200, true);
   records.push(doubleRec);
 
@@ -545,13 +611,19 @@ async function main() {
   const phase1Runs = records.filter((r) => r.phase === "0.1_SOL");
   const phase2Runs = records.filter((r) => r.phase === "1.0_SOL");
 
-  const avgFillRateP1 = phase1Runs.reduce((a, b) => a + b.fillRatePct, 0) / phase1Runs.length;
-  const avgOffsetP1 = phase1Runs.reduce((a, b) => a + b.clearingOffsetBps, 0) / phase1Runs.length;
-  const avgCostP1 = phase1Runs.reduce((a, b) => a + b.takerCostBps, 0) / phase1Runs.length;
+  const avgFillRateP1 =
+    phase1Runs.reduce((a, b) => a + b.fillRatePct, 0) / phase1Runs.length;
+  const avgOffsetP1 =
+    phase1Runs.reduce((a, b) => a + b.clearingOffsetBps, 0) / phase1Runs.length;
+  const avgCostP1 =
+    phase1Runs.reduce((a, b) => a + b.takerCostBps, 0) / phase1Runs.length;
 
-  const avgFillRateP2 = phase2Runs.reduce((a, b) => a + b.fillRatePct, 0) / phase2Runs.length;
-  const avgOffsetP2 = phase2Runs.reduce((a, b) => a + b.clearingOffsetBps, 0) / phase2Runs.length;
-  const avgCostP2 = phase2Runs.reduce((a, b) => a + b.takerCostBps, 0) / phase2Runs.length;
+  const avgFillRateP2 =
+    phase2Runs.reduce((a, b) => a + b.fillRatePct, 0) / phase2Runs.length;
+  const avgOffsetP2 =
+    phase2Runs.reduce((a, b) => a + b.clearingOffsetBps, 0) / phase2Runs.length;
+  const avgCostP2 =
+    phase2Runs.reduce((a, b) => a + b.takerCostBps, 0) / phase2Runs.length;
 
   const summary = {
     tested_at: new Date().toISOString(),
@@ -560,7 +632,8 @@ async function main() {
     fresh_wallet: freshUser.publicKey.toBase58(),
     user_pda: userPda.toBase58(),
     counterparty: `Backstop Vault (${vaultUserPda.toBase58()})`,
-    counterparty_clarification: "All live devnet verification fills were executed against the protocol Backstop Vault ladder.",
+    counterparty_clarification:
+      "All live devnet verification fills were executed against the protocol Backstop Vault ladder.",
     ladder_geometry: {
       tier1: "500 lots @ +12 bps",
       tier2: "1,000 lots @ +18 bps",
@@ -596,17 +669,34 @@ async function main() {
     records,
   };
 
-  const reportPath = path.resolve(__dirname, "../../evidence/round_10_fresh_wallet_report.json");
+  const reportPath = path.resolve(
+    __dirname,
+    "../../evidence/round_10_fresh_wallet_report.json"
+  );
   fs.writeFileSync(reportPath, JSON.stringify(summary, null, 2));
 
-  console.log("\n=========================================================================");
-  console.log("                   ROUND 10 TEST SUMMARY                                 ");
-  console.log("=========================================================================");
-  console.log(`Phase 1 (0.1 SOL): Fill Rate: ${avgFillRateP1}% | Offset: +${avgOffsetP1} bps | Cost: ${avgCostP1} bps`);
-  console.log(`Phase 2 (1.0 SOL): Fill Rate: ${avgFillRateP2}% | Offset: +${avgOffsetP2} bps | Cost: ${avgCostP2} bps`);
-  console.log(`Double Order:      Fill Rate: ${doubleRec.fillRatePct}% | Offset: +${doubleRec.clearingOffsetBps} bps | Cost: ${doubleRec.takerCostBps} bps`);
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "                   ROUND 10 TEST SUMMARY                                 "
+  );
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    `Phase 1 (0.1 SOL): Fill Rate: ${avgFillRateP1}% | Offset: +${avgOffsetP1} bps | Cost: ${avgCostP1} bps`
+  );
+  console.log(
+    `Phase 2 (1.0 SOL): Fill Rate: ${avgFillRateP2}% | Offset: +${avgOffsetP2} bps | Cost: ${avgCostP2} bps`
+  );
+  console.log(
+    `Double Order:      Fill Rate: ${doubleRec.fillRatePct}% | Offset: +${doubleRec.clearingOffsetBps} bps | Cost: ${doubleRec.takerCostBps} bps`
+  );
   console.log(`Report written to: ${reportPath}`);
-  console.log("=========================================================================\n");
+  console.log(
+    "=========================================================================\n"
+  );
 
   process.exit(0);
 }

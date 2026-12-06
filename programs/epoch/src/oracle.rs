@@ -1,5 +1,5 @@
-use anchor_lang::prelude::*;
 use crate::errors::EpochError;
+use anchor_lang::prelude::*;
 
 /// Pyth Solana Receiver Program ID on devnet & mainnet.
 pub const PYTH_RECEIVER_PROGRAM_ID: Pubkey = pubkey!("rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ");
@@ -69,10 +69,7 @@ pub fn parse_and_validate_pyth_price_update(
 
     // 2. Discriminator check
     let data = price_update_info.try_borrow_data()?;
-    require!(
-        data.len() >= 8,
-        EpochError::InvalidOracleAccount
-    );
+    require!(data.len() >= 8, EpochError::InvalidOracleAccount);
     require!(
         data[0..8] == PriceUpdateV2::DISCRIMINATOR,
         EpochError::InvalidOracleAccount
@@ -80,8 +77,8 @@ pub fn parse_and_validate_pyth_price_update(
 
     // 3. Borsh deserialize
     let mut slice: &[u8] = &data[8..];
-    let price_update = PriceUpdateV2::deserialize(&mut slice)
-        .map_err(|_| EpochError::InvalidOracleAccount)?;
+    let price_update =
+        PriceUpdateV2::deserialize(&mut slice).map_err(|_| EpochError::InvalidOracleAccount)?;
 
     // 4. Verification level check (must be Full quorum)
     require!(
@@ -103,16 +100,28 @@ pub fn parse_and_validate_pyth_price_update(
     let exponent = price_update.price_message.exponent;
     let target_exp = exponent + 6;
     let (scaled_price, scaled_conf) = if target_exp >= 0 {
-        let mult = 10u128.checked_pow(target_exp as u32).ok_or(EpochError::MathOverflow)?;
+        let mult = 10u128
+            .checked_pow(target_exp as u32)
+            .ok_or(EpochError::MathOverflow)?;
         (
-            (raw_price as u128).checked_mul(mult).ok_or(EpochError::MathOverflow)?,
-            (price_update.price_message.conf as u128).checked_mul(mult).ok_or(EpochError::MathOverflow)?,
+            (raw_price as u128)
+                .checked_mul(mult)
+                .ok_or(EpochError::MathOverflow)?,
+            (price_update.price_message.conf as u128)
+                .checked_mul(mult)
+                .ok_or(EpochError::MathOverflow)?,
         )
     } else {
-        let div = 10u128.checked_pow((-target_exp) as u32).ok_or(EpochError::MathOverflow)?;
+        let div = 10u128
+            .checked_pow((-target_exp) as u32)
+            .ok_or(EpochError::MathOverflow)?;
         (
-            (raw_price as u128).checked_div(div).ok_or(EpochError::MathOverflow)?,
-            (price_update.price_message.conf as u128).checked_div(div).ok_or(EpochError::MathOverflow)?,
+            (raw_price as u128)
+                .checked_div(div)
+                .ok_or(EpochError::MathOverflow)?,
+            (price_update.price_message.conf as u128)
+                .checked_div(div)
+                .ok_or(EpochError::MathOverflow)?,
         )
     };
 
@@ -141,7 +150,10 @@ pub fn parse_and_validate_authority_price_update(
     );
 
     let (expected_pda, _bump) = Pubkey::find_program_address(
-        &[crate::instructions::post_price::AuthorityPriceUpdate::SEED, market_key.as_ref()],
+        &[
+            crate::instructions::post_price::AuthorityPriceUpdate::SEED,
+            market_key.as_ref(),
+        ],
         &crate::ID,
     );
     require_keys_eq!(
@@ -153,8 +165,9 @@ pub fn parse_and_validate_authority_price_update(
     let data = price_update_info.try_borrow_data()?;
     require!(data.len() >= 8, EpochError::InvalidOracleAccount);
     let mut slice: &[u8] = &data[..];
-    let account = crate::instructions::post_price::AuthorityPriceUpdate::try_deserialize(&mut slice)
-        .map_err(|_| EpochError::InvalidOracleAccount)?;
+    let account =
+        crate::instructions::post_price::AuthorityPriceUpdate::try_deserialize(&mut slice)
+            .map_err(|_| EpochError::InvalidOracleAccount)?;
 
     require!(account.price > 0, EpochError::InvalidOraclePrice);
     require!(account.conf > 0, EpochError::OracleConfidenceTooLow);
@@ -213,7 +226,8 @@ pub fn verify_price_update_strict_with_market(
     max_conf_bps: u16,
     current_timestamp: i64,
 ) -> Result<ParsedPriceUpdate> {
-    let parsed = parse_and_validate_oracle_price_account(price_update_info, expected_feed_id, market_key)?;
+    let parsed =
+        parse_and_validate_oracle_price_account(price_update_info, expected_feed_id, market_key)?;
 
     // Staleness check
     let age = current_timestamp.saturating_sub(parsed.publish_time);

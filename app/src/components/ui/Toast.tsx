@@ -1,7 +1,13 @@
 "use client";
 
 import React, { createContext, useContext, useState, useCallback } from "react";
-import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertTriangle,
+  AlertCircle,
+  Info,
+  X,
+} from "lucide-react";
 
 export type ToastType = "success" | "error" | "warning" | "info";
 
@@ -38,9 +44,20 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const showToast = useCallback(
-    ({ type, title, description, durationMs = 4500 }: Omit<ToastMessage, "id">) => {
+    ({
+      type,
+      title,
+      description,
+      durationMs = 4500,
+    }: Omit<ToastMessage, "id">) => {
       const id = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-      const newToast: ToastMessage = { id, type, title, description, durationMs };
+      const newToast: ToastMessage = {
+        id,
+        type,
+        title,
+        description,
+        durationMs,
+      };
 
       setToasts((prev) => [...prev, newToast]);
 

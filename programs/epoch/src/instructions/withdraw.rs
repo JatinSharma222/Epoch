@@ -63,7 +63,8 @@ pub fn handle_withdraw(ctx: Context<Withdraw>, amount: u64) -> Result<()> {
     require!(user.base_position == 0, EpochError::PositionNotFlat);
 
     // If user position is flat, ensure quarantine flags are cleared (H4-2)
-    user.flags &= !(crate::state::UserFlags::LIQUIDATING | crate::state::UserFlags::LIQUIDATION_LOCKED);
+    user.flags &=
+        !(crate::state::UserFlags::LIQUIDATING | crate::state::UserFlags::LIQUIDATION_LOCKED);
 
     // Withdraw rule 3: Cannot withdraw while quarantined in LIQUIDATING state
     require!(

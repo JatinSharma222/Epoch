@@ -2,7 +2,8 @@ import puppeteer from "puppeteer-core";
 import * as path from "path";
 import * as fs from "fs";
 
-const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME_PATH =
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const OUTPUT_DIR = path.resolve(__dirname, "../../research/review/ux");
 
 async function capture() {
@@ -36,7 +37,11 @@ async function capture() {
 
     // 2. Batches screen
     // Click on Batches tab in sidebar
-    const batchesBtn = await page.waitForSelector('button:has-text("Batches"), [data-tab="batches"]', { timeout: 3000 }).catch(() => null);
+    const batchesBtn = await page
+      .waitForSelector('button:has-text("Batches"), [data-tab="batches"]', {
+        timeout: 3000,
+      })
+      .catch(() => null);
     if (batchesBtn) {
       await batchesBtn.click();
       await new Promise((r) => setTimeout(r, 600));

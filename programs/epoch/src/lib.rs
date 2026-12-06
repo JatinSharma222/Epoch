@@ -74,11 +74,7 @@ pub mod epoch {
     }
 
     /// Clear an expired batch, execute auction, compute clearing price, and allocate fills.
-    pub fn clear_batch(
-        ctx: Context<ClearBatch>,
-        batch_id: u64,
-        ring_index: u8,
-    ) -> Result<()> {
+    pub fn clear_batch(ctx: Context<ClearBatch>, batch_id: u64, ring_index: u8) -> Result<()> {
         handle_clear_batch(ctx, batch_id, ring_index)
     }
 

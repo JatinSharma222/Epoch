@@ -92,7 +92,14 @@ fn serialize_price_update(
 #[test]
 fn test_liquidate_rejects_wrong_owner_oracle() {
     let feed_id = [0x55; 32];
-    let mut data = serialize_price_update(feed_id, 150_0000_0000, 1000, 1_000_000, 105, VerificationLevel::Full);
+    let mut data = serialize_price_update(
+        feed_id,
+        150_0000_0000,
+        1000,
+        1_000_000,
+        105,
+        VerificationLevel::Full,
+    );
     let mut lamports = 1_000_000;
     let wrong_owner = Pubkey::new_unique();
     let account_key = Pubkey::new_unique();
@@ -116,7 +123,14 @@ fn test_liquidate_rejects_wrong_owner_oracle() {
 #[cfg(not(feature = "authority-oracle"))]
 fn test_liquidate_rejects_spoofed_discriminator() {
     let feed_id = [0x55; 32];
-    let mut data = serialize_price_update(feed_id, 150_0000_0000, 1000, 1_000_000, 105, VerificationLevel::Full);
+    let mut data = serialize_price_update(
+        feed_id,
+        150_0000_0000,
+        1000,
+        1_000_000,
+        105,
+        VerificationLevel::Full,
+    );
     data[0] ^= 0xff; // Corrupt discriminator
     let mut lamports = 1_000_000;
     let account_key = Pubkey::new_unique();
@@ -141,7 +155,14 @@ fn test_liquidate_rejects_spoofed_discriminator() {
 fn test_liquidate_rejects_stale_oracle_timestamp() {
     let feed_id = [0x55; 32];
     let publish_time = 1_000_000;
-    let mut data = serialize_price_update(feed_id, 150_0000_0000, 1000, publish_time, 105, VerificationLevel::Full);
+    let mut data = serialize_price_update(
+        feed_id,
+        150_0000_0000,
+        1000,
+        publish_time,
+        105,
+        VerificationLevel::Full,
+    );
     let mut lamports = 1_000_000;
     let account_key = Pubkey::new_unique();
 
@@ -168,18 +189,19 @@ fn test_clear_batch_selection_window_edges() {
     let max_delay = 20u64; // default devnet parameter
 
     // Helper closure modeling clear_batch selection checks
-    let validate_slot = |posted_slot: u64, current_slot: u64| -> std::result::Result<(), EpochError> {
-        if posted_slot < close_slot {
-            return Err(EpochError::OraclePostedBeforeClose);
-        }
-        if max_delay > 0 && posted_slot > close_slot.saturating_add(max_delay) {
-            return Err(EpochError::OraclePostedAfterWindow);
-        }
-        if posted_slot > current_slot {
-            return Err(EpochError::InvalidOracleAccount);
-        }
-        Ok(())
-    };
+    let validate_slot =
+        |posted_slot: u64, current_slot: u64| -> std::result::Result<(), EpochError> {
+            if posted_slot < close_slot {
+                return Err(EpochError::OraclePostedBeforeClose);
+            }
+            if max_delay > 0 && posted_slot > close_slot.saturating_add(max_delay) {
+                return Err(EpochError::OraclePostedAfterWindow);
+            }
+            if posted_slot > current_slot {
+                return Err(EpochError::InvalidOracleAccount);
+            }
+            Ok(())
+        };
 
     let current_slot = 150u64;
 
@@ -338,22 +360,26 @@ fn test_oracle_selection_dual_window_w20_and_w30() {
     let close_slot = 100u64;
     let current_slot = 200u64;
 
-    let validate_window = |posted_slot: u64, max_delay: u64| -> std::result::Result<(), EpochError> {
-        if posted_slot < close_slot {
-            return Err(EpochError::OraclePostedBeforeClose);
-        }
-        if max_delay > 0 && posted_slot > close_slot.saturating_add(max_delay) {
-            return Err(EpochError::OraclePostedAfterWindow);
-        }
-        if posted_slot > current_slot {
-            return Err(EpochError::InvalidOracleAccount);
-        }
-        Ok(())
-    };
+    let validate_window =
+        |posted_slot: u64, max_delay: u64| -> std::result::Result<(), EpochError> {
+            if posted_slot < close_slot {
+                return Err(EpochError::OraclePostedBeforeClose);
+            }
+            if max_delay > 0 && posted_slot > close_slot.saturating_add(max_delay) {
+                return Err(EpochError::OraclePostedAfterWindow);
+            }
+            if posted_slot > current_slot {
+                return Err(EpochError::InvalidOracleAccount);
+            }
+            Ok(())
+        };
 
     // --- Window W = 20 (Baseline devnet configuration) ---
     let default_params = MarketParams::default();
-    assert_eq!(default_params.max_clear_delay_slots, 20, "Baseline config must retain W = 20");
+    assert_eq!(
+        default_params.max_clear_delay_slots, 20,
+        "Baseline config must retain W = 20"
+    );
     let w20 = default_params.max_clear_delay_slots as u64;
 
     // posted at close + 15 -> CLEARS (accepted within W=20)
@@ -392,7 +418,14 @@ fn test_oracle_future_timestamp_strict_rejection() {
     let feed_id = [0x55; 32];
     let future_publish_time = 1_000_100; // 100 seconds in the future
     let current_timestamp = 1_000_000;
-    let mut data = serialize_price_update(feed_id, 150_0000_0000, 1000, future_publish_time, 105, VerificationLevel::Full);
+    let mut data = serialize_price_update(
+        feed_id,
+        150_0000_0000,
+        1000,
+        future_publish_time,
+        105,
+        VerificationLevel::Full,
+    );
     let mut lamports = 1_000_000;
     let account_key = Pubkey::new_unique();
 
@@ -418,7 +451,14 @@ fn test_oracle_uninitialized_zero_timestamp_rejection() {
     let feed_id = [0x55; 32];
     let zero_publish_time = 0; // Uninitialized
     let current_timestamp = 1_000_000;
-    let mut data = serialize_price_update(feed_id, 150_0000_0000, 1000, zero_publish_time, 105, VerificationLevel::Full);
+    let mut data = serialize_price_update(
+        feed_id,
+        150_0000_0000,
+        1000,
+        zero_publish_time,
+        105,
+        VerificationLevel::Full,
+    );
     let mut lamports = 1_000_000;
     let account_key = Pubkey::new_unique();
 
@@ -460,7 +500,10 @@ fn test_unrelated_transactions_do_not_refresh_oracle() {
 
     // 1. New order placement staleness check fails because slots elapsed without clearing
     let is_slot_stale = elapsed_slot.saturating_sub(market.last_oracle_slot) > max_stale_slots;
-    assert!(is_slot_stale, "Elapsed slots without clearing must mark cached oracle stale");
+    assert!(
+        is_slot_stale,
+        "Elapsed slots without clearing must mark cached oracle stale"
+    );
 
     // 2. Deposit curing check fails because both time and slots elapsed
     let mut user = create_quarantined_user(15_000_000, 100);

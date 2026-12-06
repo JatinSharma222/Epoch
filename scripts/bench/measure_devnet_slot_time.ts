@@ -1,6 +1,6 @@
 /**
  * Comprehensive Solana Devnet Slot Time Measurement Suite
- * 
+ *
  * Measures:
  * 1. Both-end block times across multiple 1,000-slot windows.
  * 2. Official validator consensus performance samples (getRecentPerformanceSamples over thousands of slots).
@@ -10,7 +10,8 @@
 
 import { Connection } from "@solana/web3.js";
 
-const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
+const RPC_URL =
+  process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
 
 interface WindowResult {
   window: string;
@@ -24,15 +25,23 @@ interface WindowResult {
 }
 
 async function main() {
-  console.log("===============================================================================");
-  console.log("          SOLANA DEVNET SLOT TIME MEASUREMENT (1,000+ SLOTS AUDIT)             ");
-  console.log("===============================================================================");
+  console.log(
+    "==============================================================================="
+  );
+  console.log(
+    "          SOLANA DEVNET SLOT TIME MEASUREMENT (1,000+ SLOTS AUDIT)             "
+  );
+  console.log(
+    "==============================================================================="
+  );
   console.log(`Connecting to RPC: ${RPC_URL}`);
 
   const connection = new Connection(RPC_URL, "confirmed");
 
   // --- PART 1: Both-End Block Times Over Multiple 1,000-Slot Windows ---
-  console.log("\n[PART 1] Evaluating 3 Distinct 1,000-Slot Historical Windows via getBlockTime...");
+  console.log(
+    "\n[PART 1] Evaluating 3 Distinct 1,000-Slot Historical Windows via getBlockTime..."
+  );
   const finalizedSlot = await connection.getSlot("finalized");
   console.log(`Latest finalized slot: ${finalizedSlot}`);
 
@@ -80,9 +89,19 @@ async function main() {
         totalDurationSec: durationSec,
         meanSlotTimeMs: meanMs,
       });
-      console.log(`  Window ${w + 1} (Slots ${startSlot} -> ${endSlot}, N=${numSlots}):`);
-      console.log(`    Start BlockTime: ${startTime} (${new Date(startTime * 1000).toISOString()})`);
-      console.log(`    End BlockTime:   ${endTime} (${new Date(endTime * 1000).toISOString()})`);
+      console.log(
+        `  Window ${w + 1} (Slots ${startSlot} -> ${endSlot}, N=${numSlots}):`
+      );
+      console.log(
+        `    Start BlockTime: ${startTime} (${new Date(
+          startTime * 1000
+        ).toISOString()})`
+      );
+      console.log(
+        `    End BlockTime:   ${endTime} (${new Date(
+          endTime * 1000
+        ).toISOString()})`
+      );
       console.log(`    Duration:        ${durationSec} s`);
       console.log(`    Mean Slot Time:  ${meanMs.toFixed(2)} ms/slot`);
     }
@@ -91,7 +110,9 @@ async function main() {
   }
 
   // --- PART 2: Validator Performance Samples (Official Consensus History) ---
-  console.log("\n[PART 2] Querying getRecentPerformanceSamples (consensus telemetry)...");
+  console.log(
+    "\n[PART 2] Querying getRecentPerformanceSamples (consensus telemetry)..."
+  );
   const perfSamples = await connection.getRecentPerformanceSamples(60);
   let totalSlots = 0;
   let totalSec = 0;
@@ -112,35 +133,83 @@ async function main() {
   const spreadSample = maxSample - minSample;
 
   const sampleVariance =
-    sampleSlotTimes.reduce((sum, val) => sum + Math.pow(val - overallPerfMean, 2), 0) /
-    sampleSlotTimes.length;
+    sampleSlotTimes.reduce(
+      (sum, val) => sum + Math.pow(val - overallPerfMean, 2),
+      0
+    ) / sampleSlotTimes.length;
   const sampleStdDev = Math.sqrt(sampleVariance);
 
   console.log(`  Total performance sample periods: ${perfSamples.length}`);
-  console.log(`  Total slots evaluated:            ${totalSlots} slots over ${totalSec} seconds`);
-  console.log(`  Consensus Mean:                   ${overallPerfMean.toFixed(2)} ms/slot`);
-  console.log(`  Sample Minimum:                   ${minSample.toFixed(2)} ms/slot`);
-  console.log(`  Sample Maximum:                   ${maxSample.toFixed(2)} ms/slot`);
-  console.log(`  Sample Spread (Max - Min):        ${spreadSample.toFixed(2)} ms/slot`);
-  console.log(`  Standard Deviation:               ±${sampleStdDev.toFixed(2)} ms`);
+  console.log(
+    `  Total slots evaluated:            ${totalSlots} slots over ${totalSec} seconds`
+  );
+  console.log(
+    `  Consensus Mean:                   ${overallPerfMean.toFixed(2)} ms/slot`
+  );
+  console.log(
+    `  Sample Minimum:                   ${minSample.toFixed(2)} ms/slot`
+  );
+  console.log(
+    `  Sample Maximum:                   ${maxSample.toFixed(2)} ms/slot`
+  );
+  console.log(
+    `  Sample Spread (Max - Min):        ${spreadSample.toFixed(2)} ms/slot`
+  );
+  console.log(
+    `  Standard Deviation:               ±${sampleStdDev.toFixed(2)} ms`
+  );
 
   // Stability assessment
-  const windowSpread = Math.max(...windowResults.map((w) => w.meanSlotTimeMs)) -
+  const windowSpread =
+    Math.max(...windowResults.map((w) => w.meanSlotTimeMs)) -
     Math.min(...windowResults.map((w) => w.meanSlotTimeMs));
 
-  console.log("\n===============================================================================");
-  console.log("                     FINAL MEASURED SLOT TIME SUMMARY                          ");
-  console.log("===============================================================================");
+  console.log(
+    "\n==============================================================================="
+  );
+  console.log(
+    "                     FINAL MEASURED SLOT TIME SUMMARY                          "
+  );
+  console.log(
+    "==============================================================================="
+  );
   const grandMean =
-    windowResults.reduce((acc, w) => acc + w.meanSlotTimeMs, 0) / windowResults.length;
-  console.log(`Grand Mean (3,000 slots both-end): ${grandMean.toFixed(2)} ms/slot [MEASURED]`);
-  console.log(`Consensus Telemetry Mean:         ${overallPerfMean.toFixed(2)} ms/slot [MEASURED]`);
-  console.log(`Historical Spread (Windows):       ${windowSpread.toFixed(2)} ms (Stable < 1.5 ms drift across 3k slots)`);
-  console.log(`Validator Sample Spread:           ${spreadSample.toFixed(2)} ms (Min: ${minSample.toFixed(1)} ms, Max: ${maxSample.toFixed(1)} ms)`);
-  console.log(`Standard Deviation:                ±${sampleStdDev.toFixed(2)} ms`);
-  console.log(`Standard Production Slot Time:     ${Math.round(grandMean)} ms (~0.24 s)`);
-  console.log(`Standard Batch Duration (N=2):     ~${(2 * grandMean / 1000).toFixed(2)} s (~${Math.round(2 * grandMean)} ms)`);
-  console.log("===============================================================================");
+    windowResults.reduce((acc, w) => acc + w.meanSlotTimeMs, 0) /
+    windowResults.length;
+  console.log(
+    `Grand Mean (3,000 slots both-end): ${grandMean.toFixed(
+      2
+    )} ms/slot [MEASURED]`
+  );
+  console.log(
+    `Consensus Telemetry Mean:         ${overallPerfMean.toFixed(
+      2
+    )} ms/slot [MEASURED]`
+  );
+  console.log(
+    `Historical Spread (Windows):       ${windowSpread.toFixed(
+      2
+    )} ms (Stable < 1.5 ms drift across 3k slots)`
+  );
+  console.log(
+    `Validator Sample Spread:           ${spreadSample.toFixed(
+      2
+    )} ms (Min: ${minSample.toFixed(1)} ms, Max: ${maxSample.toFixed(1)} ms)`
+  );
+  console.log(
+    `Standard Deviation:                ±${sampleStdDev.toFixed(2)} ms`
+  );
+  console.log(
+    `Standard Production Slot Time:     ${Math.round(grandMean)} ms (~0.24 s)`
+  );
+  console.log(
+    `Standard Batch Duration (N=2):     ~${((2 * grandMean) / 1000).toFixed(
+      2
+    )} s (~${Math.round(2 * grandMean)} ms)`
+  );
+  console.log(
+    "==============================================================================="
+  );
 }
 
 main().catch(console.error);

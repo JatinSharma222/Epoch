@@ -35,7 +35,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+    const inputId =
+      id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
     const sizeContainerStyles = {
       sm: "h-7 text-xs px-2",
@@ -90,7 +91,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               isNumeric ? "font-mono tabular-nums text-right" : ""
             } ${className}`}
             aria-invalid={hasError}
-            aria-describedby={hasError && inputId ? `${inputId}-error` : undefined}
+            aria-describedby={
+              hasError && inputId ? `${inputId}-error` : undefined
+            }
             {...props}
           />
 

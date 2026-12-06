@@ -24,7 +24,9 @@ export class KeeperLogger {
     // 1. Console structured output
     const statusIcon = entry.success ? "✓" : "✗";
     console.log(
-      `[keeper] ${statusIcon} ${entry.kind.toUpperCase()} batch=${entry.batch_id ?? "?"} ` +
+      `[keeper] ${statusIcon} ${entry.kind.toUpperCase()} batch=${
+        entry.batch_id ?? "?"
+      } ` +
         `slot=${entry.submit_slot}->${entry.landed_slot ?? "?"} ` +
         `cu=${entry.cu_consumed ?? "?"} [MEASURED] ` +
         `sig=${entry.signature.slice(0, 16)}...` +
@@ -48,7 +50,10 @@ export class KeeperLogger {
     lastBatchClearedAgeSec?: number;
     details?: string;
   }): void {
-    const healthPath = path.resolve(path.dirname(this.logFilePath), "health.log");
+    const healthPath = path.resolve(
+      path.dirname(this.logFilePath),
+      "health.log"
+    );
     try {
       fs.appendFileSync(healthPath, JSON.stringify(entry) + "\n", "utf-8");
     } catch (err) {

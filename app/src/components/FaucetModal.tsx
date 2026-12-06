@@ -66,8 +66,12 @@ export const FaucetModal: React.FC<FaucetModalProps> = ({
             <Coins className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-sans font-bold text-sm text-content-primary">Devnet Faucet</h3>
-            <p className="text-2xs text-content-muted font-sans">Mint mock USDC collateral for test trading</p>
+            <h3 className="font-sans font-bold text-sm text-content-primary">
+              Devnet Faucet
+            </h3>
+            <p className="text-2xs text-content-muted font-sans">
+              Mint mock USDC collateral for test trading
+            </p>
           </div>
         </div>
 
@@ -97,15 +101,21 @@ export const FaucetModal: React.FC<FaucetModalProps> = ({
           <div className="p-3 rounded bg-surface-card border border-line-default text-[11px] text-content-secondary space-y-1">
             <div className="flex justify-between">
               <span className="text-content-muted">Token:</span>
-              <span className="text-content-primary font-medium">Mock USDC (6 Decimals)</span>
+              <span className="text-content-primary font-medium">
+                Mock USDC (6 Decimals)
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-content-muted">Destination:</span>
-              <span className="text-content-primary font-medium">Your Associated Token Account</span>
+              <span className="text-content-primary font-medium">
+                Your Associated Token Account
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-content-muted">Max per request:</span>
-              <span className="text-trade-emerald font-semibold">$10,000 USDC</span>
+              <span className="text-trade-emerald font-semibold">
+                $10,000 USDC
+              </span>
             </div>
           </div>
 

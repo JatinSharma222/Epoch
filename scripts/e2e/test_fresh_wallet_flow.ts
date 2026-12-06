@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Test Fresh-Wallet First-Time Flow & Fill Reliability (Round 9 Part A)
- * 
+ *
  * Verifies:
  * 1. Fresh wallet that has never traded before.
  * 2. Deposit collateral flow.
@@ -40,7 +40,10 @@ import {
 import { PythOracleService } from "../../keeper/src/oracle";
 
 function getMintAuthorityPda(programId: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], programId);
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    programId
+  );
 }
 
 interface RunResult {
@@ -57,21 +60,40 @@ interface RunResult {
 }
 
 async function main() {
-  console.log("=========================================================================");
-  console.log("   EPOCH PROTOCOL — FRESH WALLET FIRST-TIME FLOW & FILL VERIFICATION     ");
-  console.log("   5 Consecutive Runs: Deposit → Default Order → Fill                    ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "   EPOCH PROTOCOL — FRESH WALLET FIRST-TIME FLOW & FILL VERIFICATION     "
+  );
+  console.log(
+    "   5 Consecutive Runs: Deposit → Default Order → Fill                    "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const wsUrl = process.env.EPOCH_WS_URL || "wss://api.devnet.solana.com";
-  const connection = new Connection(rpcUrl, { commitment: "confirmed", wsEndpoint: wsUrl });
+  const connection = new Connection(rpcUrl, {
+    commitment: "confirmed",
+    wsEndpoint: wsUrl,
+  });
 
   // Load admin/funder keypair
   // Load admin/funder keypair
   const adminKeyPath =
     process.env.ANCHOR_WALLET ||
-    (fs.existsSync(path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"))
-      ? path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-authority-keypair.json")
+    (fs.existsSync(
+      path.join(
+        process.env.HOME || "",
+        ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"
+      )
+    )
+      ? path.join(
+          process.env.HOME || "",
+          ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"
+        )
       : path.join(process.env.HOME || "", ".config/solana/id.json"));
   const adminSecret = JSON.parse(fs.readFileSync(adminKeyPath, "utf-8"));
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
@@ -95,7 +117,10 @@ async function main() {
   // 1. Generate FRESH WALLET that never traded
   const freshUser = Keypair.generate();
   const [userPda] = getUserPda(freshUser.publicKey);
-  const userAta = getAssociatedTokenAddressSync(quoteMintPda, freshUser.publicKey);
+  const userAta = getAssociatedTokenAddressSync(
+    quoteMintPda,
+    freshUser.publicKey
+  );
 
   console.log(`[Fresh Wallet] Public Key: ${freshUser.publicKey.toBase58()}`);
   console.log(`[Fresh Wallet] User PDA:   ${userPda.toBase58()}`);
@@ -186,9 +211,13 @@ async function main() {
   const TOTAL_RUNS = 5;
 
   for (let run = 1; run <= TOTAL_RUNS; run++) {
-    console.log(`-------------------------------------------------------------------------`);
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
     console.log(`>>> EXECUTING RUN ${run} of ${TOTAL_RUNS}`);
-    console.log(`-------------------------------------------------------------------------`);
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
 
     const marketAcc = await (program.account as any).market.fetch(marketPda);
     let placeSig = "";
@@ -206,7 +235,8 @@ async function main() {
         oraclePriceUsd = oraclePriceMicro / 1_000_000;
 
         const currentBatch = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         targetBatch = currentBatch + 3;
         ringIndex = targetBatch % 8;
@@ -255,14 +285,20 @@ async function main() {
           vQuoteIx,
           placeOrderIx
         );
-        placeSig = await sendAndConfirmTransaction(connection, placeTx, [admin, freshUser], {
-          commitment: "confirmed",
-        });
+        placeSig = await sendAndConfirmTransaction(
+          connection,
+          placeTx,
+          [admin, freshUser],
+          {
+            commitment: "confirmed",
+          }
+        );
         console.log(`✓ Order placed in Batch #${targetBatch}! Tx: ${placeSig}`);
       } catch (err: any) {
         console.log(`Retrying order placement:`, err.message);
         try {
-          if (typeof err.getLogs === "function") console.log("GetLogs:", await err.getLogs(connection));
+          if (typeof err.getLogs === "function")
+            console.log("GetLogs:", await err.getLogs(connection));
         } catch {}
         await new Promise((r) => setTimeout(r, 400));
       }
@@ -270,8 +306,11 @@ async function main() {
 
     // Wait for batch to close: close_slot = start_slot + (targetBatch + 1) * batch_slots
     const closeSlot =
-      marketAcc.startSlot.toNumber() + (targetBatch + 1) * marketAcc.params.batchSlots;
-    console.log(`Waiting for Batch #${targetBatch} close at slot ${closeSlot} (current: ${liveSlot})...`);
+      marketAcc.startSlot.toNumber() +
+      (targetBatch + 1) * marketAcc.params.batchSlots;
+    console.log(
+      `Waiting for Batch #${targetBatch} close at slot ${closeSlot} (current: ${liveSlot})...`
+    );
     while (liveSlot < closeSlot + 1) {
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -313,7 +352,9 @@ async function main() {
           commitment: "confirmed",
           skipPreflight: true,
         });
-        console.log(`✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`);
+        console.log(
+          `✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`
+        );
       } catch (err: any) {
         console.log(`Retrying clearance: ${err.message?.slice(0, 70)}`);
         await new Promise((r) => setTimeout(r, 400));
@@ -336,10 +377,18 @@ async function main() {
 
     const isFilled = matchedLots >= orderLots;
     console.log(`Run ${run} Result:`);
-    console.log(`  Matched Lots:    ${matchedLots} / ${orderLots} (${isFilled ? "FILLED" : "PARTIAL/UNFILLED"})`);
+    console.log(
+      `  Matched Lots:    ${matchedLots} / ${orderLots} (${
+        isFilled ? "FILLED" : "PARTIAL/UNFILLED"
+      })`
+    );
     console.log(`  Clearing Price:  $${clearingPriceUsd.toFixed(2)}`);
     console.log(`  Slippage:        +${slippageBps} bps vs Oracle`);
-    console.log(`  Counterparty:    Backstop Vault (${vaultUserPda.toBase58().slice(0, 8)}...)`);
+    console.log(
+      `  Counterparty:    Backstop Vault (${vaultUserPda
+        .toBase58()
+        .slice(0, 8)}...)`
+    );
 
     results.push({
       run,
@@ -360,7 +409,8 @@ async function main() {
       try {
         const clearOracle = await oracleService.getLatestPrice();
         const curB = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         const nextTargetBatch = curB + 3;
         const nextRingIndex = nextTargetBatch % 8;
@@ -389,7 +439,7 @@ async function main() {
             ringIndex: nextRingIndex,
             slotId: 0,
             side: 1, // SELL (reduce-only)
-            tick: 0,  // Collar tick for sell
+            tick: 0, // Collar tick for sell
             lots: new anchor.BN(orderLots),
             flags: 1, // REDUCE_ONLY
           })
@@ -413,7 +463,8 @@ async function main() {
         });
 
         const flattenCloseSlot =
-          marketAcc.startSlot.toNumber() + (nextTargetBatch + 1) * marketAcc.params.batchSlots;
+          marketAcc.startSlot.toNumber() +
+          (nextTargetBatch + 1) * marketAcc.params.batchSlots;
         while (liveSlot < flattenCloseSlot + 1) {
           await new Promise((r) => setTimeout(r, 100));
         }
@@ -463,9 +514,15 @@ async function main() {
   }
 
   // Summary Report
-  console.log("=========================================================================");
-  console.log("                   FRESH WALLET FLOW 5-RUN SUMMARY                       ");
-  console.log("=========================================================================");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "                   FRESH WALLET FLOW 5-RUN SUMMARY                       "
+  );
+  console.log(
+    "========================================================================="
+  );
   const totalFills = results.filter((r) => r.fillRatePct === 100).length;
   const overallFillRate = (totalFills / TOTAL_RUNS) * 100;
   const avgSlippage =
@@ -475,10 +532,15 @@ async function main() {
   console.log(`Filled Runs:      ${totalFills} / ${TOTAL_RUNS}`);
   console.log(`Fill Rate:        ${overallFillRate.toFixed(1)}% [MEASURED]`);
   console.log(`Average Slippage: +${avgSlippage.toFixed(2)} bps [MEASURED]`);
-  console.log(`Counterparty:     Backstop Vault Ladder (Tier 1: 12 bps, Tier 2: 18 bps)`);
+  console.log(
+    `Counterparty:     Backstop Vault Ladder (Tier 1: 12 bps, Tier 2: 18 bps)`
+  );
   await connection.removeSlotChangeListener(slotSub);
 
-  const reportFile = path.resolve(__dirname, "../../evidence/fresh_wallet_flow_report.json");
+  const reportFile = path.resolve(
+    __dirname,
+    "../../evidence/fresh_wallet_flow_report.json"
+  );
   fs.writeFileSync(
     reportFile,
     JSON.stringify(
@@ -506,7 +568,9 @@ async function main() {
     )
   );
   console.log(`Report written to: ${reportFile}`);
-  console.log("=========================================================================");
+  console.log(
+    "========================================================================="
+  );
 }
 
 main().catch((err) => {

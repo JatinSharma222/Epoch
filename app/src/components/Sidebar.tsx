@@ -18,10 +18,7 @@ interface SidebarProps {
   onSelectTab: (tab: "trade" | "batches" | "evidence" | "compare") => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  activeTab,
-  onSelectTab,
-}) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
   // 09 §3.5 rule 9: Sidebar icon-only by default below 1440px
   const [collapsed, setCollapsed] = useState(true);
 
@@ -49,11 +46,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <a
           href="#"
           className="flex items-center gap-2.5 px-2.5 py-1.5 mb-2 hover:opacity-90 transition-opacity"
-          onClick={(e) => { e.preventDefault(); onSelectTab("trade"); }}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelectTab("trade");
+          }}
           title="Epoch Protocol"
         >
           <div className="w-6 h-6 rounded-md bg-[#e54040] flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-            <Image src="/logo.png" alt="Epoch" width={24} height={24} className="object-cover" />
+            <Image
+              src="/logo.png"
+              alt="Epoch"
+              width={24}
+              height={24}
+              className="object-cover"
+            />
           </div>
           {!collapsed && (
             <span className="font-bold text-[15px] text-white tracking-tight">

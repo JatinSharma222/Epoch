@@ -1,7 +1,12 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { clear, clearingPrice, computeMatchedHighlights, TickHighlight } from "../lib/clearingEngine";
+import {
+  clear,
+  clearingPrice,
+  computeMatchedHighlights,
+  TickHighlight,
+} from "../lib/clearingEngine";
 import { BookRow } from "../lib/marketData";
 import { Layers, ExternalLink, BarChart2 } from "lucide-react";
 
@@ -36,7 +41,9 @@ export const OrderBook: React.FC<OrderBookProps> = ({
   onSelectOffset,
   onSelectPrice,
 }) => {
-  const [activeTab, setActiveTab] = useState<"batch_book" | "reference_market">("batch_book");
+  const [activeTab, setActiveTab] = useState<"batch_book" | "reference_market">(
+    "batch_book"
+  );
   const [zoomRange, setZoomRange] = useState<number>(21);
   const [sideDensity, setSideDensity] = useState<SideDensity>("both");
 
@@ -122,7 +129,15 @@ export const OrderBook: React.FC<OrderBookProps> = ({
     }
 
     return rows;
-  }, [clearResult, zoomRange, oraclePrice, bidQty, askQty, highlights, userOrders]);
+  }, [
+    clearResult,
+    zoomRange,
+    oraclePrice,
+    bidQty,
+    askQty,
+    highlights,
+    userOrders,
+  ]);
 
   // Filtered rows based on side density
   const filteredTicks = useMemo(() => {
@@ -211,7 +226,9 @@ export const OrderBook: React.FC<OrderBookProps> = ({
               <span className="w-1.5 h-1.5 rounded-full bg-trade-cyan animate-pulse" />
               <span className="text-content-primary font-medium">
                 {clearResult && clearResult.matched > 0
-                  ? `Would match: ${(clearResult.matched * 0.001).toFixed(2)} SOL`
+                  ? `Would match: ${(clearResult.matched * 0.001).toFixed(
+                      2
+                    )} SOL`
                   : "No match yet"}
               </span>
             </div>
@@ -221,7 +238,9 @@ export const OrderBook: React.FC<OrderBookProps> = ({
                   P* ${indicativePrice.toFixed(3)}
                 </span>
               ) : (
-                <span>{totalBatchLots === 0 ? "Batch empty" : "Bids below asks"}</span>
+                <span>
+                  {totalBatchLots === 0 ? "Batch empty" : "Bids below asks"}
+                </span>
               )}
             </div>
           </div>
@@ -263,16 +282,30 @@ export const OrderBook: React.FC<OrderBookProps> = ({
                 Asks Only
               </button>
             </div>
-            <span className="text-[9px] text-content-muted font-mono tracking-tight">FBA UNIFORM</span>
+            <span className="text-[9px] text-content-muted font-mono tracking-tight">
+              FBA UNIFORM
+            </span>
           </div>
 
           {/* Ladder Column Headers */}
           <div className="grid grid-cols-3 px-3 py-1 text-2xs text-content-muted border-b border-line-default font-sans font-medium">
-            <span className={`text-left ${sideDensity === "asks" ? "text-content-muted" : "text-trade-emerald"}`}>
+            <span
+              className={`text-left ${
+                sideDensity === "asks"
+                  ? "text-content-muted"
+                  : "text-trade-emerald"
+              }`}
+            >
               {sideDensity === "asks" ? "—" : "Bid Sz (SOL)"}
             </span>
             <span className="text-center">Price / Offset</span>
-            <span className={`text-right ${sideDensity === "bids" ? "text-content-muted" : "text-trade-coral"}`}>
+            <span
+              className={`text-right ${
+                sideDensity === "bids"
+                  ? "text-content-muted"
+                  : "text-trade-coral"
+              }`}
+            >
               {sideDensity === "bids" ? "—" : "Ask Sz (SOL)"}
             </span>
           </div>
@@ -289,133 +322,146 @@ export const OrderBook: React.FC<OrderBookProps> = ({
               const bidStatus = row.highlight.bidStatus;
               const askStatus = row.highlight.askStatus;
 
-                // Cumulative depth bar percentage
-                const bidPct = Math.min(100, Math.round((row.bidLots / maxDepthLots) * 100));
-                const askPct = Math.min(100, Math.round((row.askLots / maxDepthLots) * 100));
+              // Cumulative depth bar percentage
+              const bidPct = Math.min(
+                100,
+                Math.round((row.bidLots / maxDepthLots) * 100)
+              );
+              const askPct = Math.min(
+                100,
+                Math.round((row.askLots / maxDepthLots) * 100)
+              );
 
-                return (
-                  <div
-                    key={row.tick}
-                    onClick={() => handleRowClick(row.price, row.offsetBps)}
-                    className={`grid grid-cols-3 px-2 py-0.5 items-center cursor-pointer transition-colors relative ${
-                      isClearing
-                        ? "bg-trade-cyan/10 border-y border-trade-cyan/50 shadow-xs"
-                        : "hover:bg-surface-hover"
-                    }`}
-                  >
-                    {/* Background Cumulative Heatmap Bars */}
-                    {row.bidLots > 0 && sideDensity !== "asks" && (
-                      <div
-                        className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-trade-emerald/15 to-trade-emerald/5 pointer-events-none transition-all duration-150"
-                        style={{ width: `${Math.min(33, bidPct * 0.33)}%` }}
-                      />
-                    )}
-                    {row.askLots > 0 && sideDensity !== "bids" && (
-                      <div
-                        className="absolute right-0 top-0 bottom-0 bg-gradient-to-l from-trade-coral/15 to-trade-coral/5 pointer-events-none transition-all duration-150"
-                        style={{ width: `${Math.min(33, askPct * 0.33)}%` }}
-                      />
-                    )}
+              return (
+                <div
+                  key={row.tick}
+                  onClick={() => handleRowClick(row.price, row.offsetBps)}
+                  className={`grid grid-cols-3 px-2 py-0.5 items-center cursor-pointer transition-colors relative ${
+                    isClearing
+                      ? "bg-trade-cyan/10 border-y border-trade-cyan/50 shadow-xs"
+                      : "hover:bg-surface-hover"
+                  }`}
+                >
+                  {/* Background Cumulative Heatmap Bars */}
+                  {row.bidLots > 0 && sideDensity !== "asks" && (
+                    <div
+                      className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-trade-emerald/15 to-trade-emerald/5 pointer-events-none transition-all duration-150"
+                      style={{ width: `${Math.min(33, bidPct * 0.33)}%` }}
+                    />
+                  )}
+                  {row.askLots > 0 && sideDensity !== "bids" && (
+                    <div
+                      className="absolute right-0 top-0 bottom-0 bg-gradient-to-l from-trade-coral/15 to-trade-coral/5 pointer-events-none transition-all duration-150"
+                      style={{ width: `${Math.min(33, askPct * 0.33)}%` }}
+                    />
+                  )}
 
-                    {/* Left: Bid Cell */}
-                    <div className="flex items-center gap-1 relative z-1">
-                      {row.userBidLots > 0 && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-trade-emerald shrink-0 shadow-xs ring-1 ring-trade-emerald"
-                          title={`Your buy order: ${(row.userBidLots * 0.001).toFixed(2)} SOL`}
-                        />
-                      )}
-                      <div
-                        className={`flex-1 px-1 py-0.5 rounded text-left tabular-nums ${
-                          sideDensity === "asks"
-                            ? "text-content-muted/20"
-                            : bidStatus === "matched"
-                            ? "border border-trade-emerald bg-trade-emerald/15 text-trade-emerald font-semibold"
-                            : bidStatus === "marginal"
-                            ? "border border-dashed border-trade-emerald bg-trade-emerald/10 text-trade-emerald"
-                            : row.bidLots > 0
-                            ? "text-trade-emerald"
-                            : "text-content-muted/30"
-                        }`}
-                      >
-                        {sideDensity === "asks" ? (
-                          "—"
-                        ) : row.bidLots > 0 ? (
-                          <div className="flex items-center justify-between">
-                            <span>{(row.bidLots * 0.001).toFixed(2)}</span>
-                            {bidStatus === "marginal" && (
-                              <span className="text-[9px] font-sans font-bold bg-trade-emerald/30 px-1 rounded ml-1 text-trade-emerald">
-                                {row.highlight.bidMarginalPct.toFixed(0)}%
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          "—"
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Center: Price & Offset */}
-                    <div className="flex flex-col items-center justify-center text-center relative z-1">
+                  {/* Left: Bid Cell */}
+                  <div className="flex items-center gap-1 relative z-1">
+                    {row.userBidLots > 0 && (
                       <span
-                        className={`tabular-nums font-semibold ${
-                          isClearing
-                            ? "text-trade-cyan font-bold"
-                            : row.offsetBps === 0
-                            ? "text-content-primary"
-                            : row.offsetBps > 0
-                            ? "text-trade-emerald/90"
-                            : "text-trade-coral/90"
-                        }`}
-                      >
-                        ${row.price.toFixed(2)}
-                      </span>
-                      <span className="text-[9px] text-content-muted tabular-nums leading-none">
-                        {row.offsetBps >= 0 ? `+${row.offsetBps}` : row.offsetBps} bp
-                      </span>
-                    </div>
-
-                    {/* Right: Ask Cell */}
-                    <div className="flex items-center gap-1 justify-end relative z-1">
-                      <div
-                        className={`flex-1 px-1 py-0.5 rounded text-right tabular-nums ${
-                          sideDensity === "bids"
-                            ? "text-content-muted/20"
-                            : askStatus === "matched"
-                            ? "border border-trade-coral bg-trade-coral/15 text-trade-coral font-semibold"
-                            : askStatus === "marginal"
-                            ? "border border-dashed border-trade-coral bg-trade-coral/10 text-trade-coral"
-                            : row.askLots > 0
-                            ? "text-trade-coral"
-                            : "text-content-muted/30"
-                        }`}
-                      >
-                        {sideDensity === "bids" ? (
-                          "—"
-                        ) : row.askLots > 0 ? (
-                          <div className="flex items-center justify-between">
-                            {askStatus === "marginal" && (
-                              <span className="text-[9px] font-sans font-bold bg-trade-coral/30 px-1 rounded mr-1 text-trade-coral">
-                                {row.highlight.askMarginalPct.toFixed(0)}%
-                              </span>
-                            )}
-                            <span className="ml-auto">{(row.askLots * 0.001).toFixed(2)}</span>
-                          </div>
-                        ) : (
-                          "—"
-                        )}
-                      </div>
-                      {row.userAskLots > 0 && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-trade-coral shrink-0 shadow-xs ring-1 ring-trade-coral"
-                          title={`Your sell order: ${(row.userAskLots * 0.001).toFixed(2)} SOL`}
-                        />
+                        className="w-1.5 h-1.5 rounded-full bg-trade-emerald shrink-0 shadow-xs ring-1 ring-trade-emerald"
+                        title={`Your buy order: ${(
+                          row.userBidLots * 0.001
+                        ).toFixed(2)} SOL`}
+                      />
+                    )}
+                    <div
+                      className={`flex-1 px-1 py-0.5 rounded text-left tabular-nums ${
+                        sideDensity === "asks"
+                          ? "text-content-muted/20"
+                          : bidStatus === "matched"
+                          ? "border border-trade-emerald bg-trade-emerald/15 text-trade-emerald font-semibold"
+                          : bidStatus === "marginal"
+                          ? "border border-dashed border-trade-emerald bg-trade-emerald/10 text-trade-emerald"
+                          : row.bidLots > 0
+                          ? "text-trade-emerald"
+                          : "text-content-muted/30"
+                      }`}
+                    >
+                      {sideDensity === "asks" ? (
+                        "—"
+                      ) : row.bidLots > 0 ? (
+                        <div className="flex items-center justify-between">
+                          <span>{(row.bidLots * 0.001).toFixed(2)}</span>
+                          {bidStatus === "marginal" && (
+                            <span className="text-[9px] font-sans font-bold bg-trade-emerald/30 px-1 rounded ml-1 text-trade-emerald">
+                              {row.highlight.bidMarginalPct.toFixed(0)}%
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        "—"
                       )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  {/* Center: Price & Offset */}
+                  <div className="flex flex-col items-center justify-center text-center relative z-1">
+                    <span
+                      className={`tabular-nums font-semibold ${
+                        isClearing
+                          ? "text-trade-cyan font-bold"
+                          : row.offsetBps === 0
+                          ? "text-content-primary"
+                          : row.offsetBps > 0
+                          ? "text-trade-emerald/90"
+                          : "text-trade-coral/90"
+                      }`}
+                    >
+                      ${row.price.toFixed(2)}
+                    </span>
+                    <span className="text-[9px] text-content-muted tabular-nums leading-none">
+                      {row.offsetBps >= 0 ? `+${row.offsetBps}` : row.offsetBps}{" "}
+                      bp
+                    </span>
+                  </div>
+
+                  {/* Right: Ask Cell */}
+                  <div className="flex items-center gap-1 justify-end relative z-1">
+                    <div
+                      className={`flex-1 px-1 py-0.5 rounded text-right tabular-nums ${
+                        sideDensity === "bids"
+                          ? "text-content-muted/20"
+                          : askStatus === "matched"
+                          ? "border border-trade-coral bg-trade-coral/15 text-trade-coral font-semibold"
+                          : askStatus === "marginal"
+                          ? "border border-dashed border-trade-coral bg-trade-coral/10 text-trade-coral"
+                          : row.askLots > 0
+                          ? "text-trade-coral"
+                          : "text-content-muted/30"
+                      }`}
+                    >
+                      {sideDensity === "bids" ? (
+                        "—"
+                      ) : row.askLots > 0 ? (
+                        <div className="flex items-center justify-between">
+                          {askStatus === "marginal" && (
+                            <span className="text-[9px] font-sans font-bold bg-trade-coral/30 px-1 rounded mr-1 text-trade-coral">
+                              {row.highlight.askMarginalPct.toFixed(0)}%
+                            </span>
+                          )}
+                          <span className="ml-auto">
+                            {(row.askLots * 0.001).toFixed(2)}
+                          </span>
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                    {row.userAskLots > 0 && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-trade-coral shrink-0 shadow-xs ring-1 ring-trade-coral"
+                        title={`Your sell order: ${(
+                          row.userAskLots * 0.001
+                        ).toFixed(2)} SOL`}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
           {/* Footer note: Clearing notation */}
           <div className="px-3 py-1.5 bg-surface-header border-t border-line-default text-[10px] text-content-muted flex items-center justify-between shrink-0">
@@ -458,16 +504,24 @@ export const OrderBook: React.FC<OrderBookProps> = ({
                     onClick={() => handleRowClick(a.price, 0)}
                     className="grid grid-cols-3 px-3 py-0.5 hover:bg-surface-hover cursor-pointer tabular-nums"
                   >
-                    <span className="text-trade-coral font-medium">${a.price.toFixed(2)}</span>
-                    <span className="text-right text-content-primary">{a.lots.toFixed(1)}</span>
-                    <span className="text-right text-content-muted">{a.cumulative.toFixed(1)}</span>
+                    <span className="text-trade-coral font-medium">
+                      ${a.price.toFixed(2)}
+                    </span>
+                    <span className="text-right text-content-primary">
+                      {a.lots.toFixed(1)}
+                    </span>
+                    <span className="text-right text-content-muted">
+                      {a.cumulative.toFixed(1)}
+                    </span>
                   </div>
                 ))}
             </div>
 
             {/* Mid reference price */}
             <div className="py-1 px-3 my-0.5 bg-surface-card border-y border-line-default flex items-center justify-between text-2xs font-bold">
-              <span className="text-content-primary font-mono">${oraclePrice.toFixed(2)}</span>
+              <span className="text-content-primary font-mono">
+                ${oraclePrice.toFixed(2)}
+              </span>
               <span className="text-[10px] text-content-muted font-sans font-normal">
                 Binance Mid
               </span>
@@ -481,9 +535,15 @@ export const OrderBook: React.FC<OrderBookProps> = ({
                   onClick={() => handleRowClick(b.price, 0)}
                   className="grid grid-cols-3 px-3 py-0.5 hover:bg-surface-hover cursor-pointer tabular-nums"
                 >
-                  <span className="text-trade-emerald font-medium">${b.price.toFixed(2)}</span>
-                  <span className="text-right text-content-primary">{b.lots.toFixed(1)}</span>
-                  <span className="text-right text-content-muted">{b.cumulative.toFixed(1)}</span>
+                  <span className="text-trade-emerald font-medium">
+                    ${b.price.toFixed(2)}
+                  </span>
+                  <span className="text-right text-content-primary">
+                    {b.lots.toFixed(1)}
+                  </span>
+                  <span className="text-right text-content-muted">
+                    {b.cumulative.toFixed(1)}
+                  </span>
                 </div>
               ))}
             </div>

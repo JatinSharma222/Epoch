@@ -38,7 +38,8 @@ import {
 } from "../../app/src/lib/constants";
 import { PythOracleService } from "../../keeper/src/oracle";
 
-const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME_PATH =
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const OUTPUT_DIR = path.resolve(__dirname, "../../research/review/walkthrough");
 
 interface WalkthroughStep {
@@ -57,10 +58,18 @@ async function main() {
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
   }
 
-  console.log("=================================================================");
-  console.log("   Epoch Protocol — Connected-Wallet UI Devnet Walkthrough       ");
-  console.log("   Deposit → Limit Order → Fill → Position → Close → Withdraw    ");
-  console.log("=================================================================\n");
+  console.log(
+    "================================================================="
+  );
+  console.log(
+    "   Epoch Protocol — Connected-Wallet UI Devnet Walkthrough       "
+  );
+  console.log(
+    "   Deposit → Limit Order → Fill → Position → Close → Withdraw    "
+  );
+  console.log(
+    "=================================================================\n"
+  );
 
   const rpcUrl =
     process.env.EPOCH_RPC_URL ||
@@ -80,7 +89,10 @@ async function main() {
   };
 
   const adminSecret = JSON.parse(
-    fs.readFileSync(path.join(process.env.HOME || "", ".config/solana/id.json"), "utf-8")
+    fs.readFileSync(
+      path.join(process.env.HOME || "", ".config/solana/id.json"),
+      "utf-8"
+    )
   );
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
 
@@ -98,9 +110,13 @@ async function main() {
   console.log("Walkthrough User Address:  ", user.publicKey.toBase58());
   console.log("Counterparty Trader 1:     ", trader1.publicKey.toBase58());
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
 
   const [marketPda] = getMarketPda();
@@ -146,7 +162,9 @@ async function main() {
   }
 
   // Ensure user has mock USDC tokens from faucet
-  const userAtaBal = await connection.getTokenAccountBalance(userAta).catch(() => null);
+  const userAtaBal = await connection
+    .getTokenAccountBalance(userAta)
+    .catch(() => null);
   if (!userAtaBal || BigInt(userAtaBal.value.amount) < 1_000_000_000n) {
     console.log("Fauceting 2,000 mock USDC to user ATA...");
     const faucetTx = new Transaction().add(
@@ -197,37 +215,44 @@ async function main() {
   const userPubStr = user.publicKey.toBase58();
   const userBytes = Array.from(user.publicKey.toBytes());
 
-  await page.evaluateOnNewDocument((userPubkeyStr, pubkeyBytes) => {
-    (window as any).isPhantomInstalled = true;
+  await page.evaluateOnNewDocument(
+    (userPubkeyStr, pubkeyBytes) => {
+      (window as any).isPhantomInstalled = true;
 
-    const mockWallet = {
-      isPhantom: true,
-      isConnected: true,
-      publicKey: {
-        toBase58: () => userPubkeyStr,
-        toString: () => userPubkeyStr,
-        toBytes: () => new Uint8Array(pubkeyBytes),
-      },
-      connect: async () => ({
+      const mockWallet = {
+        isPhantom: true,
+        isConnected: true,
         publicKey: {
           toBase58: () => userPubkeyStr,
           toString: () => userPubkeyStr,
           toBytes: () => new Uint8Array(pubkeyBytes),
         },
-      }),
-      disconnect: async () => {},
-      signTransaction: async (tx: any) => tx,
-      signAllTransactions: async (txs: any[]) => txs,
-      on: (evt: string, fn: any) => {},
-      off: (evt: string, fn: any) => {},
-    };
+        connect: async () => ({
+          publicKey: {
+            toBase58: () => userPubkeyStr,
+            toString: () => userPubkeyStr,
+            toBytes: () => new Uint8Array(pubkeyBytes),
+          },
+        }),
+        disconnect: async () => {},
+        signTransaction: async (tx: any) => tx,
+        signAllTransactions: async (txs: any[]) => txs,
+        on: (evt: string, fn: any) => {},
+        off: (evt: string, fn: any) => {},
+      };
 
-    (window as any).solana = mockWallet;
-    (window as any).phantom = { solana: mockWallet };
-    localStorage.setItem("walletName", JSON.stringify("Phantom"));
-  }, userPubStr, userBytes);
+      (window as any).solana = mockWallet;
+      (window as any).phantom = { solana: mockWallet };
+      localStorage.setItem("walletName", JSON.stringify("Phantom"));
+    },
+    userPubStr,
+    userBytes
+  );
 
-  await page.goto("http://localhost:3000", { waitUntil: "domcontentloaded", timeout: 15000 });
+  await page.goto("http://localhost:3000", {
+    waitUntil: "domcontentloaded",
+    timeout: 15000,
+  });
   await new Promise((r) => setTimeout(r, 2500));
 
   const steps: WalkthroughStep[] = [];
@@ -259,14 +284,18 @@ async function main() {
 
   // Open Deposit Modal in UI to show the dialog
   await page.evaluate(() => {
-    const btn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Deposit");
+    const btn = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Deposit"
+    );
     btn?.click();
   });
   await new Promise((r) => setTimeout(r, 600));
 
   // Type 500 in deposit input
   await page.evaluate(() => {
-    const input = document.querySelector(".fixed input[type='number']") as HTMLInputElement;
+    const input = document.querySelector(
+      ".fixed input[type='number']"
+    ) as HTMLInputElement;
     if (input) {
       input.value = "500";
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -289,8 +318,10 @@ async function main() {
 
   // Close modal in UI
   await page.evaluate(() => {
-    const closeBtn = Array.from(document.querySelectorAll(".fixed button")).find((b) =>
-      b.textContent?.includes("Cancel") || b.innerHTML.includes("svg")
+    const closeBtn = Array.from(
+      document.querySelectorAll(".fixed button")
+    ).find(
+      (b) => b.textContent?.includes("Cancel") || b.innerHTML.includes("svg")
     );
     (closeBtn as HTMLElement)?.click();
   });
@@ -310,7 +341,10 @@ async function main() {
     try {
       const oracleData = await oracleService.getLatestPrice();
       const currentSlot = liveSlot;
-      const currentBatch = Math.floor((currentSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots);
+      const currentBatch = Math.floor(
+        (currentSlot - marketAcc.startSlot.toNumber()) /
+          marketAcc.params.batchSlots
+      );
       targetBatch = currentBatch + marketAcc.params.lookahead;
       ringIndex = targetBatch % 8;
       [targetBatchPda] = getBatchPda(ringIndex);
@@ -362,9 +396,14 @@ async function main() {
         skipPreflight: true,
         commitment: "confirmed",
       });
-      console.log(`✓ Market buy order confirmed for Batch #${targetBatch}! Tx: ${placeSig}`);
+      console.log(
+        `✓ Market buy order confirmed for Batch #${targetBatch}! Tx: ${placeSig}`
+      );
     } catch (err: any) {
-      console.warn("Retrying place order due to timing:", err.message?.slice(0, 80));
+      console.warn(
+        "Retrying place order due to timing:",
+        err.message?.slice(0, 80)
+      );
       await new Promise((r) => setTimeout(r, 400));
     }
   }
@@ -377,7 +416,10 @@ async function main() {
     marketBtn?.click();
 
     const inputs = Array.from(document.querySelectorAll("input"));
-    const qInput = inputs.find((i) => i.placeholder === "0.00" || i.step === "0.01" || i.type === "number");
+    const qInput = inputs.find(
+      (i) =>
+        i.placeholder === "0.00" || i.step === "0.01" || i.type === "number"
+    );
     if (qInput) {
       qInput.value = "0.10";
       qInput.dispatchEvent(new Event("input", { bubbles: true }));
@@ -401,8 +443,12 @@ async function main() {
   // ===========================================================================
   // STEP 3 & 4: CLEAR BATCH & POSITION FILL
   // ===========================================================================
-  console.log("\n--- STEP 3 & 4: BATCH CROSSING, SETTLEMENT & POSITION CREATION ---");
-  const closeSlot = marketAcc.startSlot.toNumber() + (targetBatch + 1) * marketAcc.params.batchSlots;
+  console.log(
+    "\n--- STEP 3 & 4: BATCH CROSSING, SETTLEMENT & POSITION CREATION ---"
+  );
+  const closeSlot =
+    marketAcc.startSlot.toNumber() +
+    (targetBatch + 1) * marketAcc.params.batchSlots;
   await waitForSlot(closeSlot + 1);
 
   const clearOracle = await oracleService.getLatestPrice();
@@ -439,11 +485,17 @@ async function main() {
     settleIx
   );
   const clearSig = await provider.sendAndConfirm(clearSettleTx, [admin]);
-  console.log(`✓ Bundled clear+settle confirmed for Batch #${targetBatch}! Tx: ${clearSig}`);
+  console.log(
+    `✓ Bundled clear+settle confirmed for Batch #${targetBatch}! Tx: ${clearSig}`
+  );
 
   const postUser = await (program.account as any).userAccount.fetch(userPda);
-  console.log(`✓ User base position on-chain: ${postUser.basePosition.toNumber()} lots`);
-  console.log(`✓ User quote position on-chain: ${postUser.quotePosition.toString()} micro-USDC`);
+  console.log(
+    `✓ User base position on-chain: ${postUser.basePosition.toNumber()} lots`
+  );
+  console.log(
+    `✓ User quote position on-chain: ${postUser.quotePosition.toString()} micro-USDC`
+  );
 
   // Navigate to Batch Log in UI
   await page.evaluate(() => {
@@ -463,7 +515,10 @@ async function main() {
     explorerUrl: `https://explorer.solana.com/tx/${clearSig}?cluster=devnet`,
     screenshotPath: ss3Path,
     status: "SUCCESS",
-    details: { batchId: targetBatch, filledLots: postUser.basePosition.toNumber() },
+    details: {
+      batchId: targetBatch,
+      filledLots: postUser.basePosition.toNumber(),
+    },
   });
 
   // Switch back to Trade view and select Positions tab in bottom ledger
@@ -499,7 +554,9 @@ async function main() {
   // ===========================================================================
   // STEP 5: CLOSE POSITION (MARKET SELL 100 lots REDUCE_ONLY)
   // ===========================================================================
-  console.log("\n--- STEP 5: CLOSE POSITION (MARKET SELL 100 LOTS REDUCE_ONLY) ---");
+  console.log(
+    "\n--- STEP 5: CLOSE POSITION (MARKET SELL 100 LOTS REDUCE_ONLY) ---"
+  );
   let closePlaceSig = "";
   let closeBatchId = 0;
   let closeRingIdx = 0;
@@ -511,8 +568,10 @@ async function main() {
       const closeOracle = await oracleService.getLatestPrice();
       const closeCurrentSlot = liveSlot;
       closeBatchId =
-        Math.floor((closeCurrentSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots) +
-        marketAcc.params.lookahead;
+        Math.floor(
+          (closeCurrentSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
+        ) + marketAcc.params.lookahead;
       closeRingIdx = closeBatchId % 8;
       [closeBatchPda] = getBatchPda(closeRingIdx);
 
@@ -534,7 +593,9 @@ async function main() {
         })
         .instruction();
 
-      const userToClose = await (program.account as any).userAccount.fetch(userPda);
+      const userToClose = await (program.account as any).userAccount.fetch(
+        userPda
+      );
       const closeLots = Math.abs(userToClose.basePosition.toNumber()) || 100;
       const closeSide = userToClose.basePosition.toNumber() >= 0 ? 1 : 0;
       const closeTick = closeSide === 1 ? 0 : 100;
@@ -564,20 +625,30 @@ async function main() {
         vCloseQuoteIx,
         closeOrderIx
       );
-      closePlaceSig = await provider.sendAndConfirm(closePlaceTx, [admin, user], {
-        skipPreflight: true,
-        commitment: "confirmed",
-      });
-      console.log(`✓ Position close order placed in Batch #${closeBatchId}! Tx: ${closePlaceSig}`);
+      closePlaceSig = await provider.sendAndConfirm(
+        closePlaceTx,
+        [admin, user],
+        {
+          skipPreflight: true,
+          commitment: "confirmed",
+        }
+      );
+      console.log(
+        `✓ Position close order placed in Batch #${closeBatchId}! Tx: ${closePlaceSig}`
+      );
     } catch (err: any) {
-      console.warn("Retrying close order due to timing:", err.message?.slice(0, 80));
+      console.warn(
+        "Retrying close order due to timing:",
+        err.message?.slice(0, 80)
+      );
       await new Promise((r) => setTimeout(r, 400));
     }
   }
 
   // Wait for close batch to close and settle
   const closeBatchCloseSlot =
-    marketAcc.startSlot.toNumber() + (closeBatchId + 1) * marketAcc.params.batchSlots;
+    marketAcc.startSlot.toNumber() +
+    (closeBatchId + 1) * marketAcc.params.batchSlots;
   await waitForSlot(closeBatchCloseSlot + 1);
 
   const finalClearOracle = await oracleService.getLatestPrice();
@@ -614,10 +685,14 @@ async function main() {
     finalSettleIx
   );
   const finalSig = await provider.sendAndConfirm(finalTx, [admin]);
-  console.log(`✓ Close clearance confirmed for Batch #${closeBatchId}! Tx: ${finalSig}`);
+  console.log(
+    `✓ Close clearance confirmed for Batch #${closeBatchId}! Tx: ${finalSig}`
+  );
 
   const flatUser = await (program.account as any).userAccount.fetch(userPda);
-  console.log(`✓ User base position after close: ${flatUser.basePosition.toNumber()} lots (FLAT)`);
+  console.log(
+    `✓ User base position after close: ${flatUser.basePosition.toNumber()} lots (FLAT)`
+  );
 
   // Wait for UI to poll on-chain state
   await new Promise((r) => setTimeout(r, 2500));
@@ -639,9 +714,19 @@ async function main() {
   // STEP 6: WITHDRAW (490 USDC)
   // ===========================================================================
   console.log("\n--- STEP 6: WITHDRAW COLLATERAL ---");
-  const userPreWithdraw = await (program.account as any).userAccount.fetch(userPda);
-  console.log(`✓ User active orders: ${userPreWithdraw.activeOrders}, pending buy: ${userPreWithdraw.pendingBuyLots.toString()}, pending sell: ${userPreWithdraw.pendingSellLots.toString()}`);
-  console.log(`✓ User available collateral: ${userPreWithdraw.collateral.toNumber() / 1e6} USDC`);
+  const userPreWithdraw = await (program.account as any).userAccount.fetch(
+    userPda
+  );
+  console.log(
+    `✓ User active orders: ${
+      userPreWithdraw.activeOrders
+    }, pending buy: ${userPreWithdraw.pendingBuyLots.toString()}, pending sell: ${userPreWithdraw.pendingSellLots.toString()}`
+  );
+  console.log(
+    `✓ User available collateral: ${
+      userPreWithdraw.collateral.toNumber() / 1e6
+    } USDC`
+  );
   const withdrawAmountMicro = new anchor.BN(
     Math.min(userPreWithdraw.collateral.toNumber(), 490_000_000)
   );
@@ -668,15 +753,21 @@ async function main() {
 
   // Open Withdraw Modal in UI
   await page.evaluate(() => {
-    const btn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Withdraw");
+    const btn = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Withdraw"
+    );
     btn?.click();
   });
   await new Promise((r) => setTimeout(r, 600));
 
   await page.evaluate(() => {
-    const tab = Array.from(document.querySelectorAll(".fixed button")).find((b) => b.textContent?.includes("Withdraw Collateral"));
+    const tab = Array.from(document.querySelectorAll(".fixed button")).find(
+      (b) => b.textContent?.includes("Withdraw Collateral")
+    );
     (tab as HTMLElement)?.click();
-    const input = document.querySelector(".fixed input[type='number']") as HTMLInputElement;
+    const input = document.querySelector(
+      ".fixed input[type='number']"
+    ) as HTMLInputElement;
     if (input) {
       input.value = "490";
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -699,8 +790,10 @@ async function main() {
 
   // Close modal
   await page.evaluate(() => {
-    const closeBtn = Array.from(document.querySelectorAll(".fixed button")).find((b) =>
-      b.textContent?.includes("Cancel") || b.innerHTML.includes("svg")
+    const closeBtn = Array.from(
+      document.querySelectorAll(".fixed button")
+    ).find(
+      (b) => b.textContent?.includes("Cancel") || b.innerHTML.includes("svg")
     );
     (closeBtn as HTMLElement)?.click();
   });
@@ -710,7 +803,9 @@ async function main() {
   const reportPath = path.join(OUTPUT_DIR, "WALKTHROUGH_REPORT.json");
   fs.writeFileSync(reportPath, JSON.stringify(steps, null, 2));
 
-  console.log("\n=================== WALKTHROUGH COMPLETED ===================");
+  console.log(
+    "\n=================== WALKTHROUGH COMPLETED ==================="
+  );
   console.log(`Walkthrough report saved to: ${reportPath}`);
   steps.forEach((s) => {
     console.log(`Step ${s.step}: [${s.status}] ${s.name}`);

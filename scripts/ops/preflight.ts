@@ -34,11 +34,20 @@ interface CheckResult {
 }
 
 async function runPreflight(): Promise<boolean> {
-  console.log("=========================================================================");
-  console.log("              EPOCH PROTOCOL — PRE-FLIGHT SYSTEM HEALTH CHECK            ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "              EPOCH PROTOCOL — PRE-FLIGHT SYSTEM HEALTH CHECK            "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
-  const rpcUrl = process.env.EPOCH_RPC_URL || process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
+  const rpcUrl =
+    process.env.EPOCH_RPC_URL ||
+    process.env.NEXT_PUBLIC_RPC_URL ||
+    "https://api.devnet.solana.com";
   console.log(`Connecting to RPC: ${rpcUrl}`);
   const connection = new Connection(rpcUrl, "confirmed");
 
@@ -76,8 +85,16 @@ async function runPreflight(): Promise<boolean> {
     const adminKeyPath =
       process.env.ANCHOR_WALLET ||
       process.env.EPOCH_AUTHORITY_KEYPAIR ||
-      (fs.existsSync(path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"))
-        ? path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-authority-keypair.json")
+      (fs.existsSync(
+        path.join(
+          process.env.HOME || "",
+          ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"
+        )
+      )
+        ? path.join(
+            process.env.HOME || "",
+            ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"
+          )
         : path.join(process.env.HOME || "", ".config/solana/id.json"));
     let adminSol = 0;
     if (fs.existsSync(adminKeyPath)) {
@@ -89,8 +106,16 @@ async function runPreflight(): Promise<boolean> {
 
     const keeperKeyPath =
       process.env.EPOCH_KEEPER_KEYPAIR ||
-      (fs.existsSync(path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json"))
-        ? path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json")
+      (fs.existsSync(
+        path.join(
+          process.env.HOME || "",
+          ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json"
+        )
+      )
+        ? path.join(
+            process.env.HOME || "",
+            ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json"
+          )
         : path.resolve(__dirname, "../../keeper/keeper-keypair.json"));
     let keeperSol = 0;
     let keeperKeypair: Keypair | null = null;
@@ -105,7 +130,9 @@ async function runPreflight(): Promise<boolean> {
     recordCheck(
       "Wallet Balances",
       passes,
-      `Admin: ${adminSol.toFixed(2)} SOL (min 0.50), Keeper: ${keeperSol.toFixed(2)} SOL (min 0.10)`
+      `Admin: ${adminSol.toFixed(
+        2
+      )} SOL (min 0.50), Keeper: ${keeperSol.toFixed(2)} SOL (min 0.10)`
     );
   } catch (err: any) {
     recordCheck("Wallet Balances", false, err.message);
@@ -117,7 +144,9 @@ async function runPreflight(): Promise<boolean> {
     signTransaction: async (tx: any) => tx,
     signAllTransactions: async (txs: any) => txs,
   };
-  const provider = new AnchorProvider(connection, dummyWallet as any, { commitment: "confirmed" });
+  const provider = new AnchorProvider(connection, dummyWallet as any, {
+    commitment: "confirmed",
+  });
   const program = new Program(epochIdl as any, provider);
   const [marketPda] = getMarketPda();
 
@@ -125,7 +154,11 @@ async function runPreflight(): Promise<boolean> {
   try {
     marketAcc = await (program.account as any).market.fetch(marketPda);
   } catch (err: any) {
-    recordCheck("Market Account", false, `Failed fetching market: ${err.message}`);
+    recordCheck(
+      "Market Account",
+      false,
+      `Failed fetching market: ${err.message}`
+    );
   }
 
   // 3. Oracle Freshness Check
@@ -139,22 +172,38 @@ async function runPreflight(): Promise<boolean> {
     // If on-chain price is older than max age, and keeper key is available, refresh it
     const keeperKeyPath =
       process.env.EPOCH_KEEPER_KEYPAIR ||
-      (fs.existsSync(path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json"))
-        ? path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json")
+      (fs.existsSync(
+        path.join(
+          process.env.HOME || "",
+          ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json"
+        )
+      )
+        ? path.join(
+            process.env.HOME || "",
+            ".config/solana/epoch-v1-keys/epoch-keeper-keypair.json"
+          )
         : path.resolve(__dirname, "../../keeper/keeper-keypair.json"));
     if (ageSec > maxOracleAgeSecs && fs.existsSync(keeperKeyPath)) {
       try {
-        const keeperSecret = JSON.parse(fs.readFileSync(keeperKeyPath, "utf-8"));
+        const keeperSecret = JSON.parse(
+          fs.readFileSync(keeperKeyPath, "utf-8")
+        );
         const keeperKp = Keypair.fromSecretKey(Uint8Array.from(keeperSecret));
         const keeperWallet = new Wallet(keeperKp);
-        const postIxs = await oracleService.postPriceUpdateInstructions(keeperWallet);
+        const postIxs = await oracleService.postPriceUpdateInstructions(
+          keeperWallet
+        );
         if (postIxs.length > 0) {
-          const { blockhash } = await connection.getLatestBlockhash("confirmed");
+          const { blockhash } = await connection.getLatestBlockhash(
+            "confirmed"
+          );
           const tx = new Transaction().add(...postIxs);
           tx.recentBlockhash = blockhash;
           tx.feePayer = keeperKp.publicKey;
           tx.sign(keeperKp);
-          await connection.sendRawTransaction(tx.serialize(), { skipPreflight: true });
+          await connection.sendRawTransaction(tx.serialize(), {
+            skipPreflight: true,
+          });
           await new Promise((r) => setTimeout(r, 2000));
           oracleData = await oracleService.getLatestPrice();
           nowSec = Math.floor(Date.now() / 1000);
@@ -171,10 +220,16 @@ async function runPreflight(): Promise<boolean> {
     recordCheck(
       "Oracle Freshness",
       passes,
-      `Price: $${priceUsd.toFixed(2)} | Conf: ±$${confUsd.toFixed(3)} | Age: ${ageSec}s | Slot: ${oracleData.postedSlot.toNumber()} (protocol threshold <= ${maxOracleAgeSecs}s)`
+      `Price: $${priceUsd.toFixed(2)} | Conf: ±$${confUsd.toFixed(
+        3
+      )} | Age: ${ageSec}s | Slot: ${oracleData.postedSlot.toNumber()} (protocol threshold <= ${maxOracleAgeSecs}s)`
     );
   } catch (err: any) {
-    recordCheck("Oracle Freshness", false, `Oracle fetch error: ${err.message}`);
+    recordCheck(
+      "Oracle Freshness",
+      false,
+      `Oracle fetch error: ${err.message}`
+    );
   }
 
   // 4. Keeper Liveness Check (age of last cleared batch)
@@ -191,7 +246,8 @@ async function runPreflight(): Promise<boolean> {
         batchAcc.status === 2 ||
         batchAcc.status === 4 ||
         (typeof batchAcc.status === "object" &&
-          (batchAcc.status.cleared !== undefined || batchAcc.status.settled !== undefined));
+          (batchAcc.status.cleared !== undefined ||
+            batchAcc.status.settled !== undefined));
       if (isClearedOrSettled) {
         const postedSlot = batchAcc.oraclePostedSlot.toNumber();
         if (postedSlot > latestClearedSlot) {
@@ -205,7 +261,10 @@ async function runPreflight(): Promise<boolean> {
       const slotDelta = Math.max(0, liveSlot - latestClearedSlot);
       const measuredSlotTimeSec = 0.23867; // [MEASURED] devnet slot time
       const ageSec = Math.round(slotDelta * measuredSlotTimeSec);
-      const thresholdSec = parseInt(process.env.KEEPER_MAX_AGE_SECS || "86400", 10);
+      const thresholdSec = parseInt(
+        process.env.KEEPER_MAX_AGE_SECS || "86400",
+        10
+      );
       const ageHours = (ageSec / 3600).toFixed(1);
       const passes = ageSec <= thresholdSec;
       recordCheck(
@@ -225,7 +284,11 @@ async function runPreflight(): Promise<boolean> {
       );
     }
   } catch (err: any) {
-    recordCheck("Keeper Liveness", false, `Liveness check error: ${err.message}`);
+    recordCheck(
+      "Keeper Liveness",
+      false,
+      `Liveness check error: ${err.message}`
+    );
   }
 
   // 5. Vault Quoting Check
@@ -234,32 +297,49 @@ async function runPreflight(): Promise<boolean> {
     const isActive = vp.isActive === 1;
     const offsets = vp.quoteOffsetBps;
     const lots = vp.quoteLots.map((l: any) => l.toNumber());
-    const totalDepthSol = lots.reduce((a: number, b: number) => a + b, 0) * 0.001;
+    const totalDepthSol =
+      lots.reduce((a: number, b: number) => a + b, 0) * 0.001;
     const passes = isActive && offsets.length === 3 && totalDepthSol >= 3.5;
     recordCheck(
       "Vault Quoting",
       passes,
-      `Active: ${isActive ? "YES" : "NO"} | Depth: ${totalDepthSol.toFixed(1)} SOL/side | Offsets: [±${offsets.join(", ±")} bps]`
+      `Active: ${isActive ? "YES" : "NO"} | Depth: ${totalDepthSol.toFixed(
+        1
+      )} SOL/side | Offsets: [±${offsets.join(", ±")} bps]`
     );
   } catch (err: any) {
-    recordCheck("Vault Quoting", false, `Vault quoting check error: ${err.message}`);
+    recordCheck(
+      "Vault Quoting",
+      false,
+      `Vault quoting check error: ${err.message}`
+    );
   }
 
   // 6. Vault Inventory Within Limits Check
   try {
     const [vaultAuthorityPda] = getVaultAuthorityPda();
     const [vaultUserPda] = getUserPda(vaultAuthorityPda);
-    const vaultUserAcc = await (program.account as any).userAccount.fetch(vaultUserPda);
+    const vaultUserAcc = await (program.account as any).userAccount.fetch(
+      vaultUserPda
+    );
     const basePosition = vaultUserAcc.basePosition.toNumber();
     const maxInventoryLots = marketAcc.vaultParams.maxInventoryLots.toNumber();
     const withinLimits = Math.abs(basePosition) < maxInventoryLots;
     recordCheck(
       "Vault Inventory",
       withinLimits,
-      `${basePosition} lots (${(basePosition * 0.001).toFixed(3)} SOL) | Limit: ${maxInventoryLots} lots (${(maxInventoryLots * 0.001).toFixed(1)} SOL)`
+      `${basePosition} lots (${(basePosition * 0.001).toFixed(
+        3
+      )} SOL) | Limit: ${maxInventoryLots} lots (${(
+        maxInventoryLots * 0.001
+      ).toFixed(1)} SOL)`
     );
   } catch (err: any) {
-    recordCheck("Vault Inventory", false, `Inventory check error: ${err.message}`);
+    recordCheck(
+      "Vault Inventory",
+      false,
+      `Inventory check error: ${err.message}`
+    );
   }
 
   // 7. Ring Health Check
@@ -279,19 +359,37 @@ async function runPreflight(): Promise<boolean> {
       `${healthyCount} / 8 ring buffer accounts healthy & deserializable`
     );
   } catch (err: any) {
-    recordCheck("Ring Health", false, `Ring health check error: ${err.message}`);
+    recordCheck(
+      "Ring Health",
+      false,
+      `Ring health check error: ${err.message}`
+    );
   }
 
   // Summary
-  console.log("\n=========================================================================");
-  console.log("                        PRE-FLIGHT SUMMARY                               ");
-  console.log("=========================================================================");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "                        PRE-FLIGHT SUMMARY                               "
+  );
+  console.log(
+    "========================================================================="
+  );
   const allPassed = results.every((r) => r.passed);
   const passedCount = results.filter((r) => r.passed).length;
   console.log(`Total Checks:  ${results.length}`);
   console.log(`Passed Checks: ${passedCount} / ${results.length}`);
-  console.log(`Overall Health: ${allPassed ? "\x1b[32mALL CHECKS PASSED [READY FOR DEMO]\x1b[0m" : "\x1b[31mFAILURES DETECTED\x1b[0m"}`);
-  console.log("=========================================================================\n");
+  console.log(
+    `Overall Health: ${
+      allPassed
+        ? "\x1b[32mALL CHECKS PASSED [READY FOR DEMO]\x1b[0m"
+        : "\x1b[31mFAILURES DETECTED\x1b[0m"
+    }`
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
   return allPassed;
 }

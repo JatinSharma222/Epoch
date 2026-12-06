@@ -19,9 +19,7 @@
 
 use anchor_lang::prelude::Pubkey;
 use epoch::errors::EpochError;
-use epoch::instructions::post_price::{
-    process_price_update, AuthorityPriceUpdate,
-};
+use epoch::instructions::post_price::{process_price_update, AuthorityPriceUpdate};
 
 fn create_initial_oracle(price: u64, slot: u64, time: i64) -> AuthorityPriceUpdate {
     let mut oracle = AuthorityPriceUpdate {
@@ -60,14 +58,9 @@ fn test_h5_cumulative_movement_bounded_across_repeated_outage_cycles() {
         current_time += 60;
 
         let pump_target = oracle.price + (oracle.price * 50) / 100; // +50% shock
-        let accepted = process_price_update(
-            &mut oracle,
-            pump_target,
-            50_000,
-            current_time,
-            current_slot,
-        )
-        .expect("Post-outage price update should succeed with clamping");
+        let accepted =
+            process_price_update(&mut oracle, pump_target, 50_000, current_time, current_slot)
+                .expect("Post-outage price update should succeed with clamping");
 
         // Single-cycle move is bounded by Tier 2 anchor deviation (<= 30 bps)
         let cycle_delta = accepted.abs_diff(oracle.anchor_price);
@@ -116,7 +109,8 @@ fn test_h5_repeated_window_resets_require_both_slots_and_time() {
     // Next update 1 slot later: attempts another jump
     let price_2 = process_price_update(&mut oracle, target, 50_000, 1061, 111).unwrap();
     // Window has NOT reset (window_slots = 11 < 150), so directional drift remains capped at 60 bps
-    let drift_from_start = (price_2.abs_diff(initial_price) as u128 * 10_000) / (initial_price as u128);
+    let drift_from_start =
+        (price_2.abs_diff(initial_price) as u128 * 10_000) / (initial_price as u128);
     assert!(
         drift_from_start <= 60,
         "Directional drift {} must not exceed 60 bps from window start",
@@ -196,11 +190,17 @@ fn test_h5_extreme_values_and_no_overflow() {
     // Extreme jump target
     let target = extreme_high + 10_000_000_000;
     let res = process_price_update(&mut oracle, target, u64::MAX / 1000, 1060, 250);
-    assert!(res.is_ok(), "Must handle extreme price values without overflow");
+    assert!(
+        res.is_ok(),
+        "Must handle extreme price values without overflow"
+    );
 
     // Extreme slot gap: 10,000,000 slots
     let res_gap = process_price_update(&mut oracle, extreme_high, 50_000, 10_000_000, 10_000_250);
-    assert!(res_gap.is_ok(), "Must handle massive slot gaps without overflow");
+    assert!(
+        res_gap.is_ok(),
+        "Must handle massive slot gaps without overflow"
+    );
 
     // Extreme small price: 1 micro-cent
     let mut oracle_small = create_initial_oracle(1, 100, 1000);
@@ -247,13 +247,15 @@ fn test_h5_ema_anchor_cannot_be_manipulated_by_outage_resets() {
     .unwrap();
 
     // Clamped price can move at most 30 bps from anchor
-    let price_delta_bps = ((clamped_price - initial_price) as u128 * 10_000) / initial_price as u128;
+    let price_delta_bps =
+        ((clamped_price - initial_price) as u128 * 10_000) / initial_price as u128;
     assert!(price_delta_bps <= 30);
 
     // Verify EMA anchor:
     // Even after a 1,000-slot outage, compute_continuous_ema bounds alpha <= 75%,
     // keeping anchor tightly bound to pre-outage history!
-    let anchor_delta_bps = ((oracle.anchor_price - initial_price) as u128 * 10_000) / initial_price as u128;
+    let anchor_delta_bps =
+        ((oracle.anchor_price - initial_price) as u128 * 10_000) / initial_price as u128;
     assert!(
         anchor_delta_bps <= 25,
         "Anchor moved {} bps, exceeding bounded smoothing ceiling",
@@ -285,14 +287,12 @@ fn test_h5_oscillation_adversarial_security_analysis() {
             initial_price - (initial_price * 15) / 10_000 // -15 bps
         };
 
-        let res = process_price_update(
-            &mut oracle,
-            target,
-            50_000,
-            current_time,
-            current_slot,
+        let res = process_price_update(&mut oracle, target, 50_000, current_time, current_slot);
+        assert!(
+            res.is_ok(),
+            "Alternating update #{} must succeed without locking",
+            i
         );
-        assert!(res.is_ok(), "Alternating update #{} must succeed without locking", i);
 
         let final_price = res.unwrap();
 
@@ -306,8 +306,8 @@ fn test_h5_oscillation_adversarial_security_analysis() {
         );
 
         // 2. Net directional displacement from window start is ALWAYS <= 60 bps
-        let net_disp_bps = (final_price.abs_diff(initial_price) as u128 * 10_000)
-            / (initial_price as u128);
+        let net_disp_bps =
+            (final_price.abs_diff(initial_price) as u128 * 10_000) / (initial_price as u128);
         assert!(
             net_disp_bps <= 60,
             "Net displacement {} bps must not exceed Tier 3 limit (60 bps)",
@@ -338,7 +338,11 @@ fn test_h5_repeated_resets_and_prolonged_outages_unbypassable_proof() {
     .unwrap();
     // Slots elapsed is only 5; single-move allowance is only (15 + 3) = 18 bps!
     let move_bps1 = ((res1 - initial_price) as u128 * 10_000) / initial_price as u128;
-    assert!(move_bps1 <= 18, "Advancing only time without slots must NOT reset window (move was {} bps)", move_bps1);
+    assert!(
+        move_bps1 <= 18,
+        "Advancing only time without slots must NOT reset window (move was {} bps)",
+        move_bps1
+    );
 
     // Adversary Attempt 2: Advancing 500 slots WITHOUT advancing time (fast local replay)
     // Rolling window MUST NOT reset!
@@ -351,8 +355,13 @@ fn test_h5_repeated_resets_and_prolonged_outages_unbypassable_proof() {
     )
     .unwrap();
     // Anchor deviation constraint (<= 30 bps) still strictly applies!
-    let move_bps2 = (res2.abs_diff(oracle.anchor_price) as u128 * 10_000) / oracle.anchor_price as u128;
-    assert!(move_bps2 <= 30, "Advancing only slots without time must NOT bypass anchor constraint (dev was {} bps)", move_bps2);
+    let move_bps2 =
+        (res2.abs_diff(oracle.anchor_price) as u128 * 10_000) / oracle.anchor_price as u128;
+    assert!(
+        move_bps2 <= 30,
+        "Advancing only slots without time must NOT bypass anchor constraint (dev was {} bps)",
+        move_bps2
+    );
 }
 
 #[test]
@@ -367,7 +376,10 @@ fn test_h5_high_leverage_boundary_liquidation_and_clamping() {
     let _pos_a_base: i64 = 100;
     let pos_a_equity_start: i64 = 515_000;
     let mmr_req_start = (500u128 * 100 * initial_price as u128) / 1000 / 10_000; // 500,000
-    assert!(pos_a_equity_start > mmr_req_start as i64, "Position A initially solvent");
+    assert!(
+        pos_a_equity_start > mmr_req_start as i64,
+        "Position A initially solvent"
+    );
 
     // Legitimate small market move: -20 bps (drops price from $100.00 to $99.80 after 7 slots)
     let market_drop_price = 99_800_000u64;
@@ -379,14 +391,20 @@ fn test_h5_high_leverage_boundary_liquidation_and_clamping() {
         107, // 7 slots elapsed -> allowance is 15 + (7-2) = 20 bps
     )
     .unwrap();
-    assert_eq!(accepted_price, 99_800_000, "20 bps legitimate move is accepted after 7 slots");
+    assert_eq!(
+        accepted_price, 99_800_000,
+        "20 bps legitimate move is accepted after 7 slots"
+    );
 
     // Reassess Position A under the new price:
     // Loss = 100 lots * $0.20 / 1000 = $0.02 (20,000 micro-USDC)
     // New equity = $0.515 - $0.02 = $0.495 (495,000 micro-USDC)
     let pos_a_equity_end = pos_a_equity_start - 20_000;
     let mmr_req_end = (500u128 * 100 * accepted_price as u128) / 1000 / 10_000;
-    assert!(pos_a_equity_end < mmr_req_end as i64, "Position A legitimately crosses into liquidation");
+    assert!(
+        pos_a_equity_end < mmr_req_end as i64,
+        "Position A legitimately crosses into liquidation"
+    );
 
     // Position B: Moderately leveraged (10x) position with normal buffer
     // Base position: 100 lots long. Equity = $1.00 (10.0% margin, 500 bps buffer above MMR).
@@ -404,7 +422,8 @@ fn test_h5_high_leverage_boundary_liquidation_and_clamping() {
     .unwrap();
 
     // The governor clamps the single-update move to 15 bps from 99.80 (drops to $99.65):
-    let actual_move_bps = ((accepted_price - clamped_price) as u128 * 10_000) / accepted_price as u128;
+    let actual_move_bps =
+        ((accepted_price - clamped_price) as u128 * 10_000) / accepted_price as u128;
     assert!(actual_move_bps <= 15, "Flash crash clamped to <= 15 bps");
 
     // Reassess Position B under the clamped price ($99.65):
@@ -412,7 +431,10 @@ fn test_h5_high_leverage_boundary_liquidation_and_clamping() {
     // Position B equity = $1.00 - $0.0015 = $0.9985 >> MMR ($0.50)!
     let pos_b_equity_end = pos_b_equity_start - 1_500;
     let mmr_b_end = (500u128 * 100 * clamped_price as u128) / 1000 / 10_000;
-    assert!(pos_b_equity_end > mmr_b_end as i64, "Position B protected from false liquidation by governor clamping");
+    assert!(
+        pos_b_equity_end > mmr_b_end as i64,
+        "Position B protected from false liquidation by governor clamping"
+    );
 }
 
 #[test]
@@ -430,17 +452,13 @@ fn test_h5_long_sequence_repeated_outages_and_resets_gradual_drift_bound() {
         current_time += 60;
 
         let pump_target = oracle.price * 2; // +100% target
-        let accepted = process_price_update(
-            &mut oracle,
-            pump_target,
-            50_000,
-            current_time,
-            current_slot,
-        )
-        .expect("Update succeeds with clamping");
+        let accepted =
+            process_price_update(&mut oracle, pump_target, 50_000, current_time, current_slot)
+                .expect("Update succeeds with clamping");
 
         // Per-cycle move from the EMA anchor is strictly <= 30 bps
-        let step_bps = (accepted.abs_diff(oracle.anchor_price) as u128 * 10_000) / (oracle.anchor_price as u128);
+        let step_bps = (accepted.abs_diff(oracle.anchor_price) as u128 * 10_000)
+            / (oracle.anchor_price as u128);
         assert!(
             step_bps <= 30,
             "Cycle #{}: Step move {} bps exceeds anchor deviation bound of 30 bps",
@@ -453,7 +471,8 @@ fn test_h5_long_sequence_repeated_outages_and_resets_gradual_drift_bound() {
     // With tau = 75 slots, anchor tracks at alpha = 1 - e^-2 ≈ 86.5% of the 30 bps per cycle (~26 bps/cycle).
     // After 30 cycles, maximum possible price drift is bounded by:
     // 30 cycles * 30 bps = 900 bps (and actual continuous EMA drift is ~780 bps).
-    let total_drift_bps = ((oracle.price - initial_price) as u128 * 10_000) / (initial_price as u128);
+    let total_drift_bps =
+        ((oracle.price - initial_price) as u128 * 10_000) / (initial_price as u128);
     assert!(
         total_drift_bps <= 900,
         "Total drift across 30 minutes was {} bps, exceeding strict 900 bps theoretical ceiling",
@@ -567,24 +586,21 @@ fn test_h5_repeated_outages_velocity_rate_bound_formal_proof() {
         current_time += 60;
 
         let pump_target = oracle.price * 2;
-        let accepted = process_price_update(
-            &mut oracle,
-            pump_target,
-            50_000,
-            current_time,
-            current_slot,
-        )
-        .expect("Update succeeds with rate clamping");
+        let accepted =
+            process_price_update(&mut oracle, pump_target, 50_000, current_time, current_slot)
+                .expect("Update succeeds with rate clamping");
 
         // Per-cycle instantaneous step is bounded by Tier 2 anchor deviation <= 30 bps
-        let step_bps = (accepted.abs_diff(oracle.anchor_price) as u128 * 10_000) / (oracle.anchor_price as u128);
+        let step_bps = (accepted.abs_diff(oracle.anchor_price) as u128 * 10_000)
+            / (oracle.anchor_price as u128);
         assert!(step_bps <= 30, "Per-cycle step <= 30 bps");
     }
 
     let elapsed_minutes = (current_time - 1000) / 60;
     assert_eq!(elapsed_minutes, 50);
 
-    let cumulative_drift_bps = ((oracle.price - initial_price) as u128 * 10_000) / (initial_price as u128);
+    let cumulative_drift_bps =
+        ((oracle.price - initial_price) as u128 * 10_000) / (initial_price as u128);
 
     // Verify:
     // Average velocity is strictly <= 30 bps/minute
@@ -633,9 +649,9 @@ fn test_h5_2_oscillation_attack_unprofitable_against_backstop_ladder() {
     //   Delta PnL = 15 bps - 34 bps = -19 bps (Guaranteed loss of 19 bps per cycle).
 
     let max_single_step_move_bps = 15u64; // Tier 1 step clamp
-    let ladder_offset_bps = 12u64;        // Tier 1 backstop offset
+    let ladder_offset_bps = 12u64; // Tier 1 backstop offset
     let bid_ask_spread_bps = 2 * ladder_offset_bps; // 24 bps
-    let taker_fee_bps = 5u64;             // 5 bps taker fee
+    let taker_fee_bps = 5u64; // 5 bps taker fee
     let round_trip_fee_bps = 2 * taker_fee_bps; // 10 bps
 
     let total_friction_bps = bid_ask_spread_bps + round_trip_fee_bps; // 34 bps
@@ -647,8 +663,14 @@ fn test_h5_2_oscillation_attack_unprofitable_against_backstop_ladder() {
     );
 
     let net_payoff_bps = (max_single_step_move_bps as i64) - (total_friction_bps as i64);
-    assert_eq!(net_payoff_bps, -19, "Arbitrageur loses exactly 19 bps per attempted oscillation round-trip");
-    assert!(net_payoff_bps < 0, "Oscillation attack is strictly negative-EV");
+    assert_eq!(
+        net_payoff_bps, -19,
+        "Arbitrageur loses exactly 19 bps per attempted oscillation round-trip"
+    );
+    assert!(
+        net_payoff_bps < 0,
+        "Oscillation attack is strictly negative-EV"
+    );
 
     // Even if an attacker attempts an inter-window oscillation at the maximum Tier 2 anchor cap (30 bps):
     // Higher tier ladders widen proportionately:
@@ -666,6 +688,8 @@ fn test_h5_2_oscillation_attack_unprofitable_against_backstop_ladder() {
         max_anchor_dev_bps
     );
     let tier2_net_payoff_bps = (max_anchor_dev_bps as i64) - (tier2_total_friction as i64);
-    assert_eq!(tier2_net_payoff_bps, -30, "Tier 2 oscillation attack loses 30 bps per round-trip");
+    assert_eq!(
+        tier2_net_payoff_bps, -30,
+        "Tier 2 oscillation attack loses 30 bps per round-trip"
+    );
 }
-

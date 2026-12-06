@@ -36,12 +36,15 @@ interface SnapshotBatchRecord {
 }
 
 async function main() {
-  const rpcUrl =
-    process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
-  console.log("=================================================================");
+  const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
+  console.log(
+    "================================================================="
+  );
   console.log("  Epoch Protocol — Export On-Chain Batch Snapshot (T-20)");
   console.log(`  RPC URL: ${rpcUrl}`);
-  console.log("=================================================================\n");
+  console.log(
+    "=================================================================\n"
+  );
 
   const connection = new Connection(rpcUrl, "confirmed");
   const provider = new anchor.AnchorProvider(connection, {} as any, {
@@ -55,7 +58,12 @@ async function main() {
   const eventsList: any[] = [];
 
   // 1. Read transactions from Gate G3 verification if available
-  const g3Path = path.join(__dirname, "../..", "evidence", "gate_g3_live_devnet.json");
+  const g3Path = path.join(
+    __dirname,
+    "../..",
+    "evidence",
+    "gate_g3_live_devnet.json"
+  );
   if (fs.existsSync(g3Path)) {
     try {
       const g3Data = JSON.parse(fs.readFileSync(g3Path, "utf-8"));
@@ -64,7 +72,7 @@ async function main() {
           const matchId = tx.step.match(/Batch #(\d+)/);
           const batchId = matchId ? parseInt(matchId[1], 10) : 6579;
           const isFlattening = tx.step.includes("Flattening");
-          
+
           const record: SnapshotBatchRecord = {
             batchId,
             clearingPrice: isFlattening ? 121.7339 : 121.795,
@@ -149,7 +157,12 @@ async function main() {
     batches,
   };
 
-  const evidenceOut = path.join(__dirname, "../..", "evidence", "snapshot.json");
+  const evidenceOut = path.join(
+    __dirname,
+    "../..",
+    "evidence",
+    "snapshot.json"
+  );
   const appOutDir = path.join(__dirname, "../..", "app", "public", "data");
   fs.mkdirSync(appOutDir, { recursive: true });
   const appOut = path.join(appOutDir, "snapshot.json");

@@ -21,7 +21,14 @@
 import * as fs from "fs";
 import * as path from "path";
 import { VenueFeed, FeedConfig } from "./venue_feed";
-import { AggregatePrice, VenueHealth, AggregatorLogEntry, AggregatorOptions, VenueDecision, InclusionDecision } from "./types";
+import {
+  AggregatePrice,
+  VenueHealth,
+  AggregatorLogEntry,
+  AggregatorOptions,
+  VenueDecision,
+  InclusionDecision,
+} from "./types";
 
 function createCoinbaseLevel2BatchParser() {
   const bids = new Map<number, number>();
@@ -33,8 +40,10 @@ function createCoinbaseLevel2BatchParser() {
     if (msg.type === "snapshot" && msg.bids && msg.asks) {
       bids.clear();
       asks.clear();
-      for (const [pStr, sStr] of msg.bids) bids.set(parseFloat(pStr), parseFloat(sStr));
-      for (const [pStr, sStr] of msg.asks) asks.set(parseFloat(pStr), parseFloat(sStr));
+      for (const [pStr, sStr] of msg.bids)
+        bids.set(parseFloat(pStr), parseFloat(sStr));
+      for (const [pStr, sStr] of msg.asks)
+        asks.set(parseFloat(pStr), parseFloat(sStr));
       bestBid = 0;
       for (const p of bids.keys()) if (p > bestBid) bestBid = p;
       bestAsk = Infinity;
@@ -109,7 +118,11 @@ export const APPROVED_FEEDS: FeedConfig[] = [
     pingIntervalMs: 20000,
     pingPayload: { op: "ping" },
     parse: (msg) => {
-      if (msg.topic === "orderbook.1.SOLUSDC" && msg.data?.b?.[0] && msg.data?.a?.[0]) {
+      if (
+        msg.topic === "orderbook.1.SOLUSDC" &&
+        msg.data?.b?.[0] &&
+        msg.data?.a?.[0]
+      ) {
         return {
           bid: parseFloat(msg.data.b[0][0]),
           ask: parseFloat(msg.data.a[0][0]),
@@ -149,7 +162,11 @@ export const APPROVED_FEEDS: FeedConfig[] = [
       subscription: { type: "l2Book", coin: "SOL" },
     },
     parse: (msg) => {
-      if (msg.channel === "l2Book" && msg.data?.levels?.[0]?.[0] && msg.data?.levels?.[1]?.[0]) {
+      if (
+        msg.channel === "l2Book" &&
+        msg.data?.levels?.[0]?.[0] &&
+        msg.data?.levels?.[1]?.[0]
+      ) {
         return {
           bid: parseFloat(msg.data.levels[0][0].px),
           ask: parseFloat(msg.data.levels[1][0].px),
@@ -205,7 +222,7 @@ export class MultiVenueAggregator {
       path.resolve(__dirname, "../../logs/oracle_aggregator.jsonl");
 
     this.heartbeatMaxAgeMs = options.heartbeatMaxAgeMs || 10_000; // default 10 seconds for WS health
-    this.maxPriceAgeMs = options.maxPriceAgeMs || 3_000;          // default 3 seconds max price age for median
+    this.maxPriceAgeMs = options.maxPriceAgeMs || 3_000; // default 3 seconds max price age for median
 
     // Venue Policy:
     // 1. Coinbase is EXCLUDED by default due to strict Terms of Service §4 forbidding benchmark/derivatives index creation.
@@ -214,27 +231,44 @@ export class MultiVenueAggregator {
     const defaultMonitorOnly = ["hyperliquid"];
 
     const envExcluded = process.env.EPOCH_EXCLUDED_VENUES
-      ? process.env.EPOCH_EXCLUDED_VENUES.split(",").map((s) => s.trim().toLowerCase())
-      : (options.excludedVenues ? [] : defaultExcluded);
+      ? process.env.EPOCH_EXCLUDED_VENUES.split(",").map((s) =>
+          s.trim().toLowerCase()
+        )
+      : options.excludedVenues
+      ? []
+      : defaultExcluded;
     const configExcluded = options.excludedVenues
       ? options.excludedVenues.map((s) => s.trim().toLowerCase())
       : [];
 
     const envMonitorOnly = process.env.EPOCH_MONITOR_ONLY_VENUES
-      ? process.env.EPOCH_MONITOR_ONLY_VENUES.split(",").map((s) => s.trim().toLowerCase())
-      : (options.monitorOnlyVenues ? [] : defaultMonitorOnly);
+      ? process.env.EPOCH_MONITOR_ONLY_VENUES.split(",").map((s) =>
+          s.trim().toLowerCase()
+        )
+      : options.monitorOnlyVenues
+      ? []
+      : defaultMonitorOnly;
     const configMonitorOnly = options.monitorOnlyVenues
       ? options.monitorOnlyVenues.map((s) => s.trim().toLowerCase())
       : [];
 
     // Default venue set for any public deployment is NONE until explicitly approved
-    const isPublic = options.isPublicDeployment ?? (process.env.EPOCH_PUBLIC_DEPLOYMENT === "true");
-    if (isPublic && !options.excludedVenues && !process.env.EPOCH_APPROVED_VENUES) {
+    const isPublic =
+      options.isPublicDeployment ??
+      process.env.EPOCH_PUBLIC_DEPLOYMENT === "true";
+    if (
+      isPublic &&
+      !options.excludedVenues &&
+      !process.env.EPOCH_APPROVED_VENUES
+    ) {
       this.excludedVenues = new Set(APPROVED_FEEDS.map((f) => f.id));
       this.monitorOnlyVenues = new Set();
     } else {
       this.excludedVenues = new Set([...envExcluded, ...configExcluded]);
-      this.monitorOnlyVenues = new Set([...envMonitorOnly, ...configMonitorOnly]);
+      this.monitorOnlyVenues = new Set([
+        ...envMonitorOnly,
+        ...configMonitorOnly,
+      ]);
     }
 
     // Initialize feeds (including monitor-only, but excluding explicitly excluded feeds)
@@ -258,7 +292,9 @@ export class MultiVenueAggregator {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    this.logWriteStream = fs.createWriteStream(this.logFilePath, { flags: "a" });
+    this.logWriteStream = fs.createWriteStream(this.logFilePath, {
+      flags: "a",
+    });
 
     // Start all configured feeds
     for (const feed of this.feeds.values()) {
@@ -293,7 +329,15 @@ export class MultiVenueAggregator {
   public getLatestAggregate(): AggregatePrice | null {
     const now = Date.now();
     const venueDecisions: VenueDecision[] = [];
-    const activeCandidates: { id: string; name: string; mid: number; bid: number; ask: number; ageMs: number; heartbeatAgeMs: number }[] = [];
+    const activeCandidates: {
+      id: string;
+      name: string;
+      mid: number;
+      bid: number;
+      ask: number;
+      ageMs: number;
+      heartbeatAgeMs: number;
+    }[] = [];
 
     // 1. Evaluate all approved feeds
     for (const conf of APPROVED_FEEDS) {
@@ -306,15 +350,17 @@ export class MultiVenueAggregator {
           ageMs: Infinity,
           heartbeatAgeMs: Infinity,
           decision: "DROPPED_EXCLUDED",
-          reason: conf.id === "coinbase"
-            ? "Excluded by policy: Coinbase Terms §4 forbids benchmark/derivatives index creation"
-            : "Excluded by operator configuration",
+          reason:
+            conf.id === "coinbase"
+              ? "Excluded by policy: Coinbase Terms §4 forbids benchmark/derivatives index creation"
+              : "Excluded by operator configuration",
         });
         continue;
       }
 
       const health = feed.getHealth();
-      const heartbeatAge = health.lastMessageMs > 0 ? now - health.lastMessageMs : Infinity;
+      const heartbeatAge =
+        health.lastMessageMs > 0 ? now - health.lastMessageMs : Infinity;
       const latestPrice = feed.getLatestPrice();
       const priceAge = latestPrice ? now - latestPrice.arrivalTimeMs : Infinity;
 
@@ -327,7 +373,8 @@ export class MultiVenueAggregator {
           ageMs: priceAge,
           heartbeatAgeMs: heartbeatAge,
           decision: "DROPPED_MONITOR_ONLY",
-          reason: "Configured as monitor-only (logged in telemetry, excluded from median)",
+          reason:
+            "Configured as monitor-only (logged in telemetry, excluded from median)",
         });
         continue;
       }
@@ -391,7 +438,9 @@ export class MultiVenueAggregator {
     }
 
     // 3. Compute initial median
-    const sortedMids = [...activeCandidates].map((v) => v.mid).sort((a, b) => a - b);
+    const sortedMids = [...activeCandidates]
+      .map((v) => v.mid)
+      .sort((a, b) => a - b);
     const midIdx = Math.floor(sortedMids.length / 2);
     const rawMedian =
       sortedMids.length % 2 === 0
@@ -414,7 +463,9 @@ export class MultiVenueAggregator {
           ageMs: v.ageMs,
           heartbeatAgeMs: v.heartbeatAgeMs,
           decision: "DROPPED_OUTLIER",
-          reason: `Deviation (${deviationBps.toFixed(1)} bps) exceeds 30 bps outlier threshold`,
+          reason: `Deviation (${deviationBps.toFixed(
+            1
+          )} bps) exceeds 30 bps outlier threshold`,
         });
       } else {
         validVenues.push(v);
@@ -426,7 +477,9 @@ export class MultiVenueAggregator {
           ageMs: v.ageMs,
           heartbeatAgeMs: v.heartbeatAgeMs,
           decision: "INCLUDED",
-          reason: `Included in median (age=${v.ageMs}ms <= 3000ms, dev=${deviationBps.toFixed(1)} bps)`,
+          reason: `Included in median (age=${
+            v.ageMs
+          }ms <= 3000ms, dev=${deviationBps.toFixed(1)} bps)`,
         });
       }
     }
@@ -536,7 +589,13 @@ export class MultiVenueAggregator {
 
   private logTick(
     agg: AggregatePrice,
-    fresh: { id: string; mid: number; bid: number; ask: number; ageMs: number }[],
+    fresh: {
+      id: string;
+      mid: number;
+      bid: number;
+      ask: number;
+      ageMs: number;
+    }[],
     rawMedian: number,
     outliers: string[]
   ): void {
@@ -544,7 +603,8 @@ export class MultiVenueAggregator {
 
     const venuesMap: AggregatorLogEntry["venues"] = {};
     for (const v of fresh) {
-      const devBps = Math.round(((v.mid - rawMedian) / rawMedian) * 10000 * 10) / 10;
+      const devBps =
+        Math.round(((v.mid - rawMedian) / rawMedian) * 10000 * 10) / 10;
       venuesMap[v.id] = {
         mid: v.mid,
         bid: v.bid,

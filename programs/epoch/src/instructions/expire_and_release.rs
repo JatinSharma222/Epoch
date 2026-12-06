@@ -174,22 +174,26 @@ pub fn handle_expire_and_release<'info>(
 
             // Release user pending lots & active order count using checked arithmetic
             if side == OrderSide::BUY {
-                user.pending_buy_lots = user.pending_buy_lots
+                user.pending_buy_lots = user
+                    .pending_buy_lots
                     .checked_sub(lots)
                     .ok_or(EpochError::MathOverflow)?;
             } else {
-                user.pending_sell_lots = user.pending_sell_lots
+                user.pending_sell_lots = user
+                    .pending_sell_lots
                     .checked_sub(lots)
                     .ok_or(EpochError::MathOverflow)?;
             }
-            user.active_orders = user.active_orders
+            user.active_orders = user
+                .active_orders
                 .checked_sub(1)
                 .ok_or(EpochError::MathOverflow)?;
 
             // In an expired/void batch, no fills occur:
             order.filled_lots = 0;
             order.status = OrderStatus::SETTLED;
-            batch.settled_orders = batch.settled_orders
+            batch.settled_orders = batch
+                .settled_orders
                 .checked_add(1)
                 .ok_or(EpochError::MathOverflow)?;
             user_released_orders += 1;

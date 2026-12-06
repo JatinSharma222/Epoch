@@ -1,5 +1,11 @@
 import * as anchor from "@coral-xyz/anchor";
-import { Connection, Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+} from "@solana/web3.js";
 import {
   TOKEN_PROGRAM_ID,
   getAssociatedTokenAddressSync,
@@ -21,12 +27,19 @@ async function main() {
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const connection = new Connection(rpcUrl, "confirmed");
 
-  const keyPath = process.env.ANCHOR_WALLET || path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-authority-keypair.json");
+  const keyPath =
+    process.env.ANCHOR_WALLET ||
+    path.join(
+      process.env.HOME || "",
+      ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"
+    );
   const secret = JSON.parse(fs.readFileSync(keyPath, "utf-8"));
   const payer = Keypair.fromSecretKey(Uint8Array.from(secret));
 
   const wallet = new anchor.Wallet(payer);
-  const provider = new anchor.AnchorProvider(connection, wallet, { commitment: "confirmed" });
+  const provider = new anchor.AnchorProvider(connection, wallet, {
+    commitment: "confirmed",
+  });
   const program = new anchor.Program(epochIdl as any, provider);
 
   const [marketPda] = getMarketPda();
@@ -34,8 +47,14 @@ async function main() {
   const [collateralVaultPda] = getCollateralVaultPda();
   const [vaultAuthorityPda] = getVaultAuthorityPda();
   const [vaultUserPda] = getVaultUserPda();
-  const [mintAuthorityPda] = PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], PROGRAM_ID);
-  const [faucetRecordPda] = PublicKey.findProgramAddressSync([Buffer.from("faucet"), payer.publicKey.toBuffer()], PROGRAM_ID);
+  const [mintAuthorityPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    PROGRAM_ID
+  );
+  const [faucetRecordPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("faucet"), payer.publicKey.toBuffer()],
+    PROGRAM_ID
+  );
 
   const payerAta = getAssociatedTokenAddressSync(quoteMintPda, payer.publicKey);
 
@@ -48,7 +67,12 @@ async function main() {
   const ataInfo = await connection.getAccountInfo(payerAta);
   if (!ataInfo) {
     const tx = new Transaction().add(
-      createAssociatedTokenAccountInstruction(payer.publicKey, payerAta, payer.publicKey, quoteMintPda)
+      createAssociatedTokenAccountInstruction(
+        payer.publicKey,
+        payerAta,
+        payer.publicKey,
+        quoteMintPda
+      )
     );
     await provider.sendAndConfirm(tx);
     console.log(`Created ATA: ${payerAta.toBase58()}`);

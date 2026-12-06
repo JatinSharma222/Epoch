@@ -16,8 +16,10 @@ export function parseOrderError(err: any): string {
     if (err.message) errStr += err.message + " ";
     if (err.transactionMessage) errStr += err.transactionMessage + " ";
     if (Array.isArray(err.logs)) errStr += err.logs.join(" ") + " ";
-    if (Array.isArray(err.transactionLogs)) errStr += err.transactionLogs.join(" ") + " ";
-    if (err.toString && typeof err.toString === "function") errStr += err.toString() + " ";
+    if (Array.isArray(err.transactionLogs))
+      errStr += err.transactionLogs.join(" ") + " ";
+    if (err.toString && typeof err.toString === "function")
+      errStr += err.toString() + " ";
   }
 
   // 1. Specific Epoch program errors (checked by code and name)
@@ -86,7 +88,9 @@ export function parseOrderError(err: any): string {
   }
 
   if (
-    errStr.includes("Attempt to debit an account but found no record of a prior credit") ||
+    errStr.includes(
+      "Attempt to debit an account but found no record of a prior credit"
+    ) ||
     errStr.includes("insufficient lamports")
   ) {
     return "Insufficient SOL for transaction fees. Use faucet to fund your wallet.";

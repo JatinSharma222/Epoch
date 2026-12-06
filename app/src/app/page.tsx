@@ -26,7 +26,12 @@ import { ComparisonView } from "../components/ComparisonView";
 import { FaucetModal } from "../components/FaucetModal";
 import { DepositWithdrawModal } from "../components/DepositWithdrawModal";
 import { ReferencePriceStrip } from "../components/ReferencePriceStrip";
-import { fetchSolStats, fetchLiveDepth, MarketStats, BookRow } from "../lib/marketData";
+import {
+  fetchSolStats,
+  fetchLiveDepth,
+  MarketStats,
+  BookRow,
+} from "../lib/marketData";
 import { parseOrderError } from "../lib/errors";
 import { computeLiquidationPrice } from "../lib/clearingEngine";
 
@@ -36,7 +41,9 @@ export default function Home() {
   const { publicKey, connected } = walletContext;
 
   // Navigation State
-  const [activeTab, setActiveTab] = useState<"trade" | "batches" | "evidence" | "compare">("trade");
+  const [activeTab, setActiveTab] = useState<
+    "trade" | "batches" | "evidence" | "compare"
+  >("trade");
 
   // Modals
   const [isFaucetOpen, setIsFaucetOpen] = useState(false);
@@ -50,11 +57,11 @@ export default function Home() {
   }>({ isOpen: false, side: "BUY" });
 
   // Live Market State
-  const [markPrice, setMarkPrice] = useState<number>(119.60);
+  const [markPrice, setMarkPrice] = useState<number>(119.6);
   const [marketStats, setMarketStats] = useState<MarketStats | null>(null);
   const [dynamicBids, setDynamicBids] = useState<BookRow[]>([]);
   const [dynamicAsks, setDynamicAsks] = useState<BookRow[]>([]);
-  const [selectedPrice, setSelectedPrice] = useState<number>(119.60);
+  const [selectedPrice, setSelectedPrice] = useState<number>(119.6);
   const [selectedOffsetBps, setSelectedOffsetBps] = useState<number>(0);
   const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false);
   const [orderError, setOrderError] = useState<string | null>(null);
@@ -110,7 +117,9 @@ export default function Home() {
   >([]);
 
   // Keeper liveness tracking (Item 7: >15s without clearing triggers offline alarm)
-  const [lastClearedBatchTs, setLastClearedBatchTs] = useState<number>(Date.now());
+  const [lastClearedBatchTs, setLastClearedBatchTs] = useState<number>(
+    Date.now()
+  );
   const [now, setNow] = useState<number>(Date.now());
   const [isDevnetOutage, setIsDevnetOutage] = useState<boolean>(false);
 
@@ -119,11 +128,16 @@ export default function Home() {
     return () => clearInterval(timer);
   }, []);
 
-  const lastClearedAgeSec = Math.max(0, Math.floor((now - lastClearedBatchTs) / 1000));
+  const lastClearedAgeSec = Math.max(
+    0,
+    Math.floor((now - lastClearedBatchTs) / 1000)
+  );
   const isKeeperOffline = lastClearedAgeSec > 15;
 
   // Vault Inventory Tracking (Round 11 Requirement 2)
-  const [vaultInventoryNotice, setVaultInventoryNotice] = useState<string | null>(null);
+  const [vaultInventoryNotice, setVaultInventoryNotice] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
     let mounted = true;
@@ -136,7 +150,9 @@ export default function Home() {
           signTransaction: async (tx: any) => tx,
           signAllTransactions: async (txs: any) => txs,
         };
-        const provider = new AnchorProvider(connection, dummyWallet as any, { commitment: "confirmed" });
+        const provider = new AnchorProvider(connection, dummyWallet as any, {
+          commitment: "confirmed",
+        });
         const program = new Program(epochIdl as any, provider);
         const [marketAcc, vaultUserAcc] = await Promise.all([
           (program.account as any).market.fetch(marketPda),
@@ -147,11 +163,19 @@ export default function Home() {
         const maxLots = marketAcc.vaultParams.maxInventoryLots.toNumber();
         if (basePos >= maxLots) {
           setVaultInventoryNotice(
-            `Backstop Vault at max LONG inventory (+${(basePos * 0.001).toFixed(1)} / ${(maxLots * 0.001).toFixed(1)} SOL). Bid quoting halted. Market sells will expire unfilled until rebalanced.`
+            `Backstop Vault at max LONG inventory (+${(basePos * 0.001).toFixed(
+              1
+            )} / ${(maxLots * 0.001).toFixed(
+              1
+            )} SOL). Bid quoting halted. Market sells will expire unfilled until rebalanced.`
           );
         } else if (basePos <= -maxLots) {
           setVaultInventoryNotice(
-            `Backstop Vault at max SHORT inventory (${(basePos * 0.001).toFixed(1)} / -${(maxLots * 0.001).toFixed(1)} SOL). Ask quoting halted. Market buys will expire unfilled until rebalanced.`
+            `Backstop Vault at max SHORT inventory (${(basePos * 0.001).toFixed(
+              1
+            )} / -${(maxLots * 0.001).toFixed(
+              1
+            )} SOL). Ask quoting halted. Market buys will expire unfilled until rebalanced.`
           );
         } else {
           setVaultInventoryNotice(null);
@@ -224,9 +248,13 @@ export default function Home() {
           signTransaction: async () => {},
           signAllTransactions: async () => {},
         };
-        const provider = new AnchorProvider(connection, dummyWallet as any, { commitment: "confirmed" });
+        const provider = new AnchorProvider(connection, dummyWallet as any, {
+          commitment: "confirmed",
+        });
         const program = new Program(epochIdl as any, provider);
-        const marketAcc = await (program.account as any).market.fetch(marketPda);
+        const marketAcc = await (program.account as any).market.fetch(
+          marketPda
+        );
         if (mounted && marketAcc) {
           if (marketAcc.startSlot) {
             setStartSlot(marketAcc.startSlot.toNumber());
@@ -284,11 +312,16 @@ export default function Home() {
             signTransaction: async (tx: any) => tx,
             signAllTransactions: async (txs: any) => txs,
           };
-          const provider = new AnchorProvider(connection, dummyWallet as any, { commitment: "confirmed" });
+          const provider = new AnchorProvider(connection, dummyWallet as any, {
+            commitment: "confirmed",
+          });
           const program = new Program(epochIdl as any, provider);
           const batchAcc = await (program.account as any).batch.fetch(batchPda);
           if (mounted && batchAcc) {
-            if (batchAcc.batchId && batchAcc.batchId.toNumber() === currentBatchId) {
+            if (
+              batchAcc.batchId &&
+              batchAcc.batchId.toNumber() === currentBatchId
+            ) {
               const bArr = batchAcc.bidQty.map((x: any) => x.toNumber());
               const aArr = batchAcc.askQty.map((x: any) => x.toNumber());
               setBidQty(bArr);
@@ -359,9 +392,13 @@ export default function Home() {
             signTransaction: async (tx: any) => tx,
             signAllTransactions: async (txs: any) => txs,
           };
-          const provider = new AnchorProvider(connection, dummyWallet as any, { commitment: "confirmed" });
+          const provider = new AnchorProvider(connection, dummyWallet as any, {
+            commitment: "confirmed",
+          });
           const program = new Program(epochIdl as any, provider);
-          const userAcc = await (program.account as any).userAccount.fetch(userPda);
+          const userAcc = await (program.account as any).userAccount.fetch(
+            userPda
+          );
           if (mounted && userAcc) {
             setCollateral(userAcc.collateral.toNumber() / 1_000_000);
             setQuotePosition(userAcc.quotePosition.toNumber() / 1_000_000);
@@ -369,9 +406,15 @@ export default function Home() {
             if (basePos !== 0) {
               const collateralMicro = userAcc.collateral.toNumber();
               const quotePosMicro = userAcc.quotePosition.toNumber();
-              const liqPriceMicro = computeLiquidationPrice(collateralMicro, quotePosMicro, basePos, 0, 500);
-              const currentMark = markPrice || 119.80;
-              const notionalUsd = (Math.abs(basePos) * 0.001) * currentMark;
+              const liqPriceMicro = computeLiquidationPrice(
+                collateralMicro,
+                quotePosMicro,
+                basePos,
+                0,
+                500
+              );
+              const currentMark = markPrice || 119.8;
+              const notionalUsd = Math.abs(basePos) * 0.001 * currentMark;
               const equityUsd = (collateralMicro + quotePosMicro) / 1_000_000;
               const marginRatio = notionalUsd > 0 ? equityUsd / notionalUsd : 0;
 
@@ -404,7 +447,10 @@ export default function Home() {
 
   // Support Playwright automated testing of connected/funded states
   useEffect(() => {
-    if (typeof window !== "undefined" && (window as any).__EPOCH_TEST_WALLET__) {
+    if (
+      typeof window !== "undefined" &&
+      (window as any).__EPOCH_TEST_WALLET__
+    ) {
       setSolBalance(2.812);
       setCollateral(50.0);
       setQuotePosition(0);
@@ -450,11 +496,9 @@ export default function Home() {
   const getAnchorProgram = () => {
     if (!connected || !publicKey || !walletContext) return null;
     try {
-      const provider = new AnchorProvider(
-        connection,
-        walletContext as any,
-        { commitment: "confirmed" }
-      );
+      const provider = new AnchorProvider(connection, walletContext as any, {
+        commitment: "confirmed",
+      });
       return new Program(epochIdl as any, provider);
     } catch {
       return null;
@@ -573,7 +617,9 @@ export default function Home() {
     }
 
     const orderMargin = price * lots * 0.001 * 0.1 * numBatches;
-    setCollateral((prev) => Math.max(0, parseFloat((prev - orderMargin).toFixed(2))));
+    setCollateral((prev) =>
+      Math.max(0, parseFloat((prev - orderMargin).toFixed(2)))
+    );
 
     const newOrders: Array<{
       batchId: number;
@@ -619,7 +665,9 @@ export default function Home() {
       }
     }
 
-    const order = activeOrders.find((o) => o.batchId === batchId && o.slotId === slotId);
+    const order = activeOrders.find(
+      (o) => o.batchId === batchId && o.slotId === slotId
+    );
     if (order) {
       const orderMargin = markPrice * order.lots * 0.001 * 0.1;
       setCollateral((prev) => parseFloat((prev + orderMargin).toFixed(2)));
@@ -694,7 +742,9 @@ export default function Home() {
     if (isDevnetOutage) return;
     // Guardrail G-07: Prohibit withdrawal when either a non-zero position or active orders exist
     if ((position && position.sizeLots !== 0) || activeOrders.length > 0) {
-      console.warn("Withdrawal blocked by Guardrail G-07: position not flat or active orders exist");
+      console.warn(
+        "Withdrawal blocked by Guardrail G-07: position not flat or active orders exist"
+      );
       return;
     }
     const program = getAnchorProgram();
@@ -732,7 +782,9 @@ export default function Home() {
     (acc, b) => acc + b.matchedLots * 0.001 * b.clearingPrice,
     0
   );
-  const epochOpenInterestSol = position ? Math.abs(position.sizeLots * 0.001) : 0;
+  const epochOpenInterestSol = position
+    ? Math.abs(position.sizeLots * 0.001)
+    : 0;
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-surface-canvas text-content-primary">
@@ -763,7 +815,9 @@ export default function Home() {
       {/* 2. Main Workspace Layout (Frozen if RPC outage per Guardrail G-09) */}
       <div
         className={`flex-1 flex overflow-hidden ${
-          isDevnetOutage ? "opacity-60 pointer-events-none filter grayscale-[30%]" : ""
+          isDevnetOutage
+            ? "opacity-60 pointer-events-none filter grayscale-[30%]"
+            : ""
         }`}
       >
         {/* Dynamic Center Viewport */}
@@ -807,7 +861,9 @@ export default function Home() {
                 askQty={askQty}
                 userPositionLots={position?.sizeLots || 0}
                 onPlaceOrder={handlePlaceOrder}
-                onOpenDeposit={() => setDepositWithdrawModal({ isOpen: true, mode: "deposit" })}
+                onOpenDeposit={() =>
+                  setDepositWithdrawModal({ isOpen: true, mode: "deposit" })
+                }
                 orderError={orderError}
                 onClearOrderError={() => setOrderError(null)}
               />
@@ -820,8 +876,12 @@ export default function Home() {
               position={position}
               activeOrders={activeOrders}
               recentBatches={recentBatches}
-              onOpenDeposit={() => setDepositWithdrawModal({ isOpen: true, mode: "deposit" })}
-              onOpenWithdraw={() => setDepositWithdrawModal({ isOpen: true, mode: "withdraw" })}
+              onOpenDeposit={() =>
+                setDepositWithdrawModal({ isOpen: true, mode: "deposit" })
+              }
+              onOpenWithdraw={() =>
+                setDepositWithdrawModal({ isOpen: true, mode: "withdraw" })
+              }
               onOpenFaucet={() => setIsFaucetOpen(true)}
               onCancelOrder={handleCancelOrder}
               onMarketClosePosition={() => {
@@ -842,7 +902,9 @@ export default function Home() {
               <button
                 type="button"
                 data-testid="mobile-buy-button"
-                onClick={() => setMobileOrderDrawer({ isOpen: true, side: "BUY" })}
+                onClick={() =>
+                  setMobileOrderDrawer({ isOpen: true, side: "BUY" })
+                }
                 className="flex-1 py-2.5 px-3 rounded-lg bg-trade-emerald hover:bg-trade-emerald/90 text-black font-bold text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 font-sans"
               >
                 <span className="w-2 h-2 rounded-full bg-black/40" />
@@ -851,7 +913,9 @@ export default function Home() {
               <button
                 type="button"
                 data-testid="mobile-sell-button"
-                onClick={() => setMobileOrderDrawer({ isOpen: true, side: "SELL" })}
+                onClick={() =>
+                  setMobileOrderDrawer({ isOpen: true, side: "SELL" })
+                }
                 className="flex-1 py-2.5 px-3 rounded-lg bg-trade-coral hover:bg-trade-coral/90 text-white font-bold text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 font-sans"
               >
                 <span className="w-2 h-2 rounded-full bg-white/40" />
@@ -866,7 +930,8 @@ export default function Home() {
           <div
             className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs select-none animate-scale-in"
             onClick={(e) => {
-              if (e.target === e.currentTarget) setMobileOrderDrawer({ isOpen: false, side: "BUY" });
+              if (e.target === e.currentTarget)
+                setMobileOrderDrawer({ isOpen: false, side: "BUY" });
             }}
             role="presentation"
           >
@@ -899,7 +964,9 @@ export default function Home() {
                 onClearOrderError={() => setOrderError(null)}
                 initialSide={mobileOrderDrawer.side}
                 isMobileSheet={true}
-                onCloseMobile={() => setMobileOrderDrawer({ isOpen: false, side: "BUY" })}
+                onCloseMobile={() =>
+                  setMobileOrderDrawer({ isOpen: false, side: "BUY" })
+                }
               />
             </div>
           </div>
@@ -922,9 +989,14 @@ export default function Home() {
       <DepositWithdrawModal
         isOpen={depositWithdrawModal.isOpen}
         mode={depositWithdrawModal.mode}
-        onClose={() => setDepositWithdrawModal({ isOpen: false, mode: "deposit" })}
+        onClose={() =>
+          setDepositWithdrawModal({ isOpen: false, mode: "deposit" })
+        }
         collateralBalance={collateral}
-        isPositionFlat={(position ? position.sizeLots === 0 : true) && activeOrders.length === 0}
+        isPositionFlat={
+          (position ? position.sizeLots === 0 : true) &&
+          activeOrders.length === 0
+        }
         onDeposit={handleDeposit}
         onWithdraw={handleWithdraw}
       />

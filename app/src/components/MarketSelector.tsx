@@ -13,17 +13,83 @@ interface MarketItem {
 }
 
 const MARKETS: MarketItem[] = [
-  { symbol: "SOL-PERP", name: "Solana", icon: "/icons/sol.svg", leverage: "10x", status: "active" },
-  { symbol: "BTC-PERP", name: "Bitcoin", icon: "/icons/btc.svg", leverage: "20x", status: "soon" },
-  { symbol: "ETH-PERP", name: "Ethereum", icon: "/icons/eth.svg", leverage: "20x", status: "soon" },
-  { symbol: "JUP-PERP", name: "Jupiter", icon: "/icons/jup.svg", leverage: "10x", status: "soon" },
-  { symbol: "PYTH-PERP", name: "Pyth Network", icon: "/icons/pyth.svg", leverage: "10x", status: "soon" },
-  { symbol: "JTO-PERP", name: "Jito", icon: "/icons/jto.svg", leverage: "10x", status: "soon" },
-  { symbol: "TIA-PERP", name: "Celestia", icon: "/icons/tia.svg", leverage: "10x", status: "soon" },
-  { symbol: "SUI-PERP", name: "Sui", icon: "/icons/sui.svg", leverage: "10x", status: "soon" },
-  { symbol: "INJ-PERP", name: "Injective", icon: "/icons/inj.svg", leverage: "10x", status: "soon" },
-  { symbol: "NEAR-PERP", name: "Near Protocol", icon: "/icons/near.svg", leverage: "10x", status: "soon" },
-  { symbol: "RENDER-PERP", name: "Render", icon: "/icons/render.svg", leverage: "10x", status: "soon" },
+  {
+    symbol: "SOL-PERP",
+    name: "Solana",
+    icon: "/icons/sol.svg",
+    leverage: "10x",
+    status: "active",
+  },
+  {
+    symbol: "BTC-PERP",
+    name: "Bitcoin",
+    icon: "/icons/btc.svg",
+    leverage: "20x",
+    status: "soon",
+  },
+  {
+    symbol: "ETH-PERP",
+    name: "Ethereum",
+    icon: "/icons/eth.svg",
+    leverage: "20x",
+    status: "soon",
+  },
+  {
+    symbol: "JUP-PERP",
+    name: "Jupiter",
+    icon: "/icons/jup.svg",
+    leverage: "10x",
+    status: "soon",
+  },
+  {
+    symbol: "PYTH-PERP",
+    name: "Pyth Network",
+    icon: "/icons/pyth.svg",
+    leverage: "10x",
+    status: "soon",
+  },
+  {
+    symbol: "JTO-PERP",
+    name: "Jito",
+    icon: "/icons/jto.svg",
+    leverage: "10x",
+    status: "soon",
+  },
+  {
+    symbol: "TIA-PERP",
+    name: "Celestia",
+    icon: "/icons/tia.svg",
+    leverage: "10x",
+    status: "soon",
+  },
+  {
+    symbol: "SUI-PERP",
+    name: "Sui",
+    icon: "/icons/sui.svg",
+    leverage: "10x",
+    status: "soon",
+  },
+  {
+    symbol: "INJ-PERP",
+    name: "Injective",
+    icon: "/icons/inj.svg",
+    leverage: "10x",
+    status: "soon",
+  },
+  {
+    symbol: "NEAR-PERP",
+    name: "Near Protocol",
+    icon: "/icons/near.svg",
+    leverage: "10x",
+    status: "soon",
+  },
+  {
+    symbol: "RENDER-PERP",
+    name: "Render",
+    icon: "/icons/render.svg",
+    leverage: "10x",
+    status: "soon",
+  },
 ];
 
 export const MarketSelector: React.FC = () => {
@@ -34,7 +100,10 @@ export const MarketSelector: React.FC = () => {
   // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
@@ -72,7 +141,9 @@ export const MarketSelector: React.FC = () => {
           />
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="font-bold text-[14px] text-white tracking-tight">SOL-PERP</span>
+          <span className="font-bold text-[14px] text-white tracking-tight">
+            SOL-PERP
+          </span>
           <span className="text-[10px] font-mono px-1 py-[1px] rounded bg-[#181d24] text-[#848e9c] font-medium border bp-border">
             10x
           </span>

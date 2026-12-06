@@ -40,7 +40,10 @@ export const WalletMenu: React.FC<WalletMenuProps> = ({
 
   useEffect(() => {
     setMounted(true);
-    if (typeof window !== "undefined" && (window as any).__EPOCH_TEST_WALLET__) {
+    if (
+      typeof window !== "undefined" &&
+      (window as any).__EPOCH_TEST_WALLET__
+    ) {
       setTestWallet((window as any).__EPOCH_TEST_WALLET__);
     }
   }, []);
@@ -48,7 +51,10 @@ export const WalletMenu: React.FC<WalletMenuProps> = ({
   // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
@@ -85,7 +91,9 @@ export const WalletMenu: React.FC<WalletMenuProps> = ({
         className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md bg-trade-cyan hover:bg-[#00D8E6] text-black font-semibold text-xs transition-all flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-trade-cyan"
       >
         <Wallet className="w-3.5 h-3.5 text-black shrink-0" />
-        <span className="hidden sm:inline">{connecting ? "Connecting..." : "Connect Wallet"}</span>
+        <span className="hidden sm:inline">
+          {connecting ? "Connecting..." : "Connect Wallet"}
+        </span>
         <span className="sm:hidden">{connecting ? "..." : "Connect"}</span>
       </button>
     );

@@ -11,9 +11,15 @@
 
 import { MultiVenueAggregator } from "../../keeper/src/aggregator";
 
-console.log("=========================================================================================");
-console.log("             TEST SUITE: MULTI-VENUE ORACLE AGGREGATOR LOGIC & INVARIANTS                ");
-console.log("=========================================================================================\n");
+console.log(
+  "========================================================================================="
+);
+console.log(
+  "             TEST SUITE: MULTI-VENUE ORACLE AGGREGATOR LOGIC & INVARIANTS                "
+);
+console.log(
+  "=========================================================================================\n"
+);
 
 let passed = 0;
 let total = 0;
@@ -64,8 +70,8 @@ class TestableAggregator extends MultiVenueAggregator {
 const agg = new TestableAggregator({
   logFilePath: "/dev/null",
   heartbeatMaxAgeMs: 2000,
-  excludedVenues: [],      // allow all venues for unit testing mathematical logic
-  monitorOnlyVenues: [],   // allow all venues for unit testing mathematical logic
+  excludedVenues: [], // allow all venues for unit testing mathematical logic
+  monitorOnlyVenues: [], // allow all venues for unit testing mathematical logic
   maxPriceAgeMs: 2000,
 });
 
@@ -74,12 +80,18 @@ agg.clearAll();
 agg.injectVenueTick("coinbase", 100.0, 100.02);
 agg.injectVenueTick("kraken", 100.0, 100.02);
 let result = agg.getLatestAggregate();
-assert(result === null, "Quorum check: 2 sources returns null (minimum 3 required)");
+assert(
+  result === null,
+  "Quorum check: 2 sources returns null (minimum 3 required)"
+);
 
 // Test 2: Quorum passed (3 sources returns valid median)
 agg.injectVenueTick("bybit", 100.0, 100.02);
 result = agg.getLatestAggregate();
-assert(result !== null && result.venuesUsed === 3, "Quorum check: 3 sources returns valid median");
+assert(
+  result !== null && result.venuesUsed === 3,
+  "Quorum check: 3 sources returns valid median"
+);
 
 // Test 3: Freshness filter (stale source > 2000ms is dropped)
 agg.clearAll();
@@ -87,16 +99,19 @@ agg.injectVenueTick("coinbase", 100.0, 100.02, 100);
 agg.injectVenueTick("kraken", 100.0, 100.02, 100);
 agg.injectVenueTick("bybit", 100.0, 100.02, 2500); // 2.5s old (STALE)
 result = agg.getLatestAggregate();
-assert(result === null, "Freshness filter: 2.5s old source dropped, leaving 2 fresh sources -> null");
+assert(
+  result === null,
+  "Freshness filter: 2.5s old source dropped, leaving 2 fresh sources -> null"
+);
 
 // Test 4: Outlier rejection (> 30 bps from median)
 agg.clearAll();
-agg.injectVenueTick("coinbase", 100.00, 100.02);   // mid = 100.01
-agg.injectVenueTick("kraken", 100.01, 100.03);     // mid = 100.02
-agg.injectVenueTick("bybit", 100.00, 100.02);      // mid = 100.01
-agg.injectVenueTick("backpack", 100.02, 100.04);   // mid = 100.03
-agg.injectVenueTick("hyperliquid", 100.50, 100.52); // mid = 100.51 (+50 bps rogue outlier!)
-agg.injectVenueTick("binance", 100.01, 100.03);    // mid = 100.02
+agg.injectVenueTick("coinbase", 100.0, 100.02); // mid = 100.01
+agg.injectVenueTick("kraken", 100.01, 100.03); // mid = 100.02
+agg.injectVenueTick("bybit", 100.0, 100.02); // mid = 100.01
+agg.injectVenueTick("backpack", 100.02, 100.04); // mid = 100.03
+agg.injectVenueTick("hyperliquid", 100.5, 100.52); // mid = 100.51 (+50 bps rogue outlier!)
+agg.injectVenueTick("binance", 100.01, 100.03); // mid = 100.02
 
 result = agg.getLatestAggregate();
 assert(result !== null, "Aggregator computes successfully with 6 feeds");
@@ -115,9 +130,9 @@ assert(
 
 // Test 5: Confidence scaling on wide spread (> 10 bps)
 agg.clearAll();
-agg.injectVenueTick("coinbase", 100.00, 100.02); // 100.01
-agg.injectVenueTick("kraken", 100.12, 100.14);   // 100.13 (+12 bps spread, within 30 bps)
-agg.injectVenueTick("bybit", 100.06, 100.08);    // 100.07
+agg.injectVenueTick("coinbase", 100.0, 100.02); // 100.01
+agg.injectVenueTick("kraken", 100.12, 100.14); // 100.13 (+12 bps spread, within 30 bps)
+agg.injectVenueTick("bybit", 100.06, 100.08); // 100.07
 result = agg.getLatestAggregate();
 assert(
   result !== null && result.isLowConfidence === true,
@@ -129,7 +144,9 @@ assert(
 );
 
 // Test 6: Memory leak verification (100,000 tick simulation)
-console.log("\nSimulating 100,000 consecutive aggregate ticks for memory profiling...");
+console.log(
+  "\nSimulating 100,000 consecutive aggregate ticks for memory profiling..."
+);
 const memStart = process.memoryUsage().heapUsed;
 for (let i = 0; i < 100_000; i++) {
   const p = 100 + (i % 10) * 0.01;
@@ -147,8 +164,15 @@ if (typeof (global as any).gc === "function") {
 const memEnd = process.memoryUsage().heapUsed;
 const memDeltaMb = Math.round(((memEnd - memStart) / 1024 / 1024) * 10) / 10;
 console.log(`Heap usage delta after 100,000 updates: ${memDeltaMb} MB`);
-assert(memDeltaMb < 15.0, "Zero memory leak invariant: heap growth < 15MB over 100k cycles (O(1) memory)");
+assert(
+  memDeltaMb < 15.0,
+  "Zero memory leak invariant: heap growth < 15MB over 100k cycles (O(1) memory)"
+);
 
-console.log("\n=========================================================================================");
+console.log(
+  "\n========================================================================================="
+);
 console.log(`ALL ${passed}/${total} AGGREGATOR INVARIANT TESTS PASSED`);
-console.log("=========================================================================================\n");
+console.log(
+  "=========================================================================================\n"
+);

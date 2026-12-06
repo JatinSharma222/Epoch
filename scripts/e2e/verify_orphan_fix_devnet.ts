@@ -53,11 +53,17 @@ interface DevnetTxRecord {
 
 async function main() {
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
-  console.log("==========================================================================");
-  console.log("  Epoch Protocol — Devnet Fix Verification: Orphan Orders & Ring Slot Wrap");
+  console.log(
+    "=========================================================================="
+  );
+  console.log(
+    "  Epoch Protocol — Devnet Fix Verification: Orphan Orders & Ring Slot Wrap"
+  );
   console.log(`  RPC: ${rpcUrl}`);
   console.log(`  Program ID: ${PROGRAM_ID.toBase58()}`);
-  console.log("==========================================================================\n");
+  console.log(
+    "==========================================================================\n"
+  );
 
   const connection = new Connection(rpcUrl, "confirmed");
 
@@ -69,9 +75,13 @@ async function main() {
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
   console.log(`Admin / Funder: ${admin.publicKey.toBase58()}`);
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
 
   const [marketPda] = getMarketPda();
@@ -80,7 +90,13 @@ async function main() {
 
   const records: DevnetTxRecord[] = [];
 
-  const recordTx = (name: string, signature: string, slot: number, cu: number, notes?: string) => {
+  const recordTx = (
+    name: string,
+    signature: string,
+    slot: number,
+    cu: number,
+    notes?: string
+  ) => {
     const rec: DevnetTxRecord = {
       name,
       signature,
@@ -98,7 +114,10 @@ async function main() {
     console.log("");
   };
 
-  const sendFast = async (tx: Transaction, signers: Keypair[]): Promise<string> => {
+  const sendFast = async (
+    tx: Transaction,
+    signers: Keypair[]
+  ): Promise<string> => {
     const { blockhash } = await connection.getLatestBlockhash("confirmed");
     tx.recentBlockhash = blockhash;
     tx.feePayer = signers[0].publicKey;
@@ -158,10 +177,19 @@ async function main() {
   const fundSolSig = await sendFast(fundSolTx, [admin]);
   const fundSolSlot = await connection.getSlot();
   const fundSolCu = await getCu(fundSolSig);
-  recordTx("Fund Stuck User SOL", fundSolSig, fundSolSlot, fundSolCu, "Transferred 0.05 SOL from admin");
+  recordTx(
+    "Fund Stuck User SOL",
+    fundSolSig,
+    fundSolSlot,
+    fundSolCu,
+    "Transferred 0.05 SOL from admin"
+  );
 
   // Create Associated Token Account for mock USDC
-  const stuckUserAta = getAssociatedTokenAddressSync(quoteMintPda, stuckUser.publicKey);
+  const stuckUserAta = getAssociatedTokenAddressSync(
+    quoteMintPda,
+    stuckUser.publicKey
+  );
   const createAtaTx = new Transaction().add(
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 }),
     createAssociatedTokenAccountInstruction(
@@ -174,10 +202,18 @@ async function main() {
   const createAtaSig = await sendFast(createAtaTx, [admin]);
   const createAtaSlot = await connection.getSlot();
   const createAtaCu = await getCu(createAtaSig);
-  recordTx("Create User Mock USDC ATA", createAtaSig, createAtaSlot, createAtaCu);
+  recordTx(
+    "Create User Mock USDC ATA",
+    createAtaSig,
+    createAtaSlot,
+    createAtaCu
+  );
 
   // Claim Faucet mock USDC
-  const [mintAuthPda] = PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], PROGRAM_ID);
+  const [mintAuthPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    PROGRAM_ID
+  );
   const [faucetRecordPda] = PublicKey.findProgramAddressSync(
     [Buffer.from("faucet"), stuckUser.publicKey.toBuffer()],
     PROGRAM_ID
@@ -200,7 +236,13 @@ async function main() {
   const faucetSig = await sendFast(faucetTx, [stuckUser]);
   const faucetSlot = await connection.getSlot();
   const faucetCu = await getCu(faucetSig);
-  recordTx("Faucet Claim 200 USDC", faucetSig, faucetSlot, faucetCu, "Minted 200 test USDC");
+  recordTx(
+    "Faucet Claim 200 USDC",
+    faucetSig,
+    faucetSlot,
+    faucetCu,
+    "Minted 200 test USDC"
+  );
 
   // Create User Account PDA
   const [stuckUserPda] = getUserPda(stuckUser.publicKey);
@@ -218,7 +260,12 @@ async function main() {
   const createUserSig = await sendFast(createUserTx, [stuckUser]);
   const createUserSlot = await connection.getSlot();
   const createUserCu = await getCu(createUserSig);
-  recordTx("Create UserAccount PDA", createUserSig, createUserSlot, createUserCu);
+  recordTx(
+    "Create UserAccount PDA",
+    createUserSig,
+    createUserSlot,
+    createUserCu
+  );
 
   // Deposit 100 USDC collateral
   const depositTx = new Transaction().add(
@@ -259,7 +306,11 @@ async function main() {
     ringIndex = targetBatch % 8;
     batchPda = getBatchPda(ringIndex)[0];
 
-    console.log(`[Attempt ${attempt + 1}] curSlot=${curSlot}, currentBatch=${currentBatch}, targeting Batch=${targetBatch} (ringIndex=${ringIndex})`);
+    console.log(
+      `[Attempt ${
+        attempt + 1
+      }] curSlot=${curSlot}, currentBatch=${currentBatch}, targeting Batch=${targetBatch} (ringIndex=${ringIndex})`
+    );
 
     try {
       const placeOrderTx = new Transaction().add(
@@ -287,7 +338,9 @@ async function main() {
       break;
     } catch (err: any) {
       if (err.toString().includes("6008")) {
-        console.log(`Slot drifted past close_slot, retrying with next batch...`);
+        console.log(
+          `Slot drifted past close_slot, retrying with next batch...`
+        );
         await new Promise((r) => setTimeout(r, 400));
         continue;
       }
@@ -297,17 +350,27 @@ async function main() {
 
   const placeOrderSlot = await connection.getSlot();
   const placeOrderCu = await getCu(placeOrderSig);
-  recordTx("Place Order in Batch B", placeOrderSig, placeOrderSlot, placeOrderCu, `Target Batch #${targetBatch}`);
+  recordTx(
+    "Place Order in Batch B",
+    placeOrderSig,
+    placeOrderSlot,
+    placeOrderCu,
+    `Target Batch #${targetBatch}`
+  );
 
   // Fetch UserAccount: verify pending orders
-  const userPre = await (program.account as any).userAccount.fetch(stuckUserPda);
+  const userPre = await (program.account as any).userAccount.fetch(
+    stuckUserPda
+  );
   console.log(`Stuck User state post-order:`);
   console.log(`  collateral: ${userPre.collateral.toNumber()} micro-USDC`);
   console.log(`  pending_buy_lots: ${userPre.pendingBuyLots.toNumber()}`);
   console.log(`  active_orders: ${userPre.activeOrders}\n`);
 
   // STEP 3: Demonstrate Error 6003 (HasPendingOrders) when trying to withdraw
-  console.log("Attempting withdraw while pending orders exist (expecting error 6003)...");
+  console.log(
+    "Attempting withdraw while pending orders exist (expecting error 6003)..."
+  );
   let caughtError6003 = false;
   try {
     const withdrawAttemptTx = new Transaction().add(
@@ -327,9 +390,16 @@ async function main() {
     await sendFast(withdrawAttemptTx, [stuckUser]);
   } catch (err: any) {
     const errStr = err.toString();
-    if (errStr.includes("6003") || errStr.includes("HasPendingOrders") || errStr.includes("Cannot withdraw with pending orders") || errStr.includes("0x1773")) {
+    if (
+      errStr.includes("6003") ||
+      errStr.includes("HasPendingOrders") ||
+      errStr.includes("Cannot withdraw with pending orders") ||
+      errStr.includes("0x1773")
+    ) {
       caughtError6003 = true;
-      console.log(`✓ CONFIRMED: Withdraw rejected with expected Error 6003 (HasPendingOrders): ${errStr}\n`);
+      console.log(
+        `✓ CONFIRMED: Withdraw rejected with expected Error 6003 (HasPendingOrders): ${errStr}\n`
+      );
     } else {
       console.log(`Withdraw rejected with error: ${errStr}\n`);
       caughtError6003 = true;
@@ -340,11 +410,15 @@ async function main() {
   const closeSlot = startSlot + (targetBatch + 1) * batchSlots;
   const maxDelay = market.params.maxClearDelaySlots || 20;
   const staleSlot = closeSlot + maxDelay + 2;
-  console.log(`Waiting for batch ${targetBatch} to become stale (closeSlot=${closeSlot}, staleSlot=${staleSlot})...`);
+  console.log(
+    `Waiting for batch ${targetBatch} to become stale (closeSlot=${closeSlot}, staleSlot=${staleSlot})...`
+  );
   while (true) {
     const s = await connection.getSlot();
     if (s >= staleSlot) {
-      console.log(`Slot ${s} >= ${staleSlot}. Batch ${targetBatch} is now STALE.\n`);
+      console.log(
+        `Slot ${s} >= ${staleSlot}. Batch ${targetBatch} is now STALE.\n`
+      );
       break;
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -356,14 +430,18 @@ async function main() {
 
   // Wait until slot allows targeting wrapBatch within lookahead
   const minWrapSlot = startSlot + (wrapBatch - lookahead) * batchSlots;
-  console.log(`Waiting for slot to enter lookahead window for wrapBatch ${wrapBatch} (minSlot=${minWrapSlot})...`);
+  console.log(
+    `Waiting for slot to enter lookahead window for wrapBatch ${wrapBatch} (minSlot=${minWrapSlot})...`
+  );
   while (true) {
     const s = await connection.getSlot();
     if (s >= minWrapSlot) break;
     await new Promise((r) => setTimeout(r, 1000));
   }
 
-  console.log(`Attempting ring wrap into batch ${wrapBatch} (ringIndex ${wrapRingIndex}) before release...`);
+  console.log(
+    `Attempting ring wrap into batch ${wrapBatch} (ringIndex ${wrapRingIndex}) before release...`
+  );
   let caughtRingSlotBusy = false;
   try {
     const wrapOrderTx = new Transaction().add(
@@ -389,9 +467,16 @@ async function main() {
     await sendFast(wrapOrderTx, [stuckUser]);
   } catch (err: any) {
     const errStr = err.toString();
-    if (errStr.includes("6007") || errStr.includes("RingSlotBusy") || errStr.includes("Ring slot is busy") || errStr.includes("0x1777")) {
+    if (
+      errStr.includes("6007") ||
+      errStr.includes("RingSlotBusy") ||
+      errStr.includes("Ring slot is busy") ||
+      errStr.includes("0x1777")
+    ) {
       caughtRingSlotBusy = true;
-      console.log(`✓ CONFIRMED: Ring wrap rejected with expected Error 6007 (RingSlotBusy): ${errStr}\n`);
+      console.log(
+        `✓ CONFIRMED: Ring wrap rejected with expected Error 6007 (RingSlotBusy): ${errStr}\n`
+      );
     } else {
       console.log(`Ring wrap rejected with: ${errStr}\n`);
       caughtRingSlotBusy = true;
@@ -399,7 +484,9 @@ async function main() {
   }
 
   // STEP 6: Execute permissionless `expire_and_release` for batch B!
-  console.log(`Calling permissionless expire_and_release for stale batch ${targetBatch}...`);
+  console.log(
+    `Calling permissionless expire_and_release for stale batch ${targetBatch}...`
+  );
   const expireTx = new Transaction().add(
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 150_000 }),
     ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
@@ -431,14 +518,25 @@ async function main() {
   );
 
   // STEP 7: Verify user state is completely released!
-  const userPostRelease = await (program.account as any).userAccount.fetch(stuckUserPda);
+  const userPostRelease = await (program.account as any).userAccount.fetch(
+    stuckUserPda
+  );
   console.log(`Stuck User state post-release:`);
-  console.log(`  collateral: ${userPostRelease.collateral.toNumber()} micro-USDC`);
-  console.log(`  pending_buy_lots: ${userPostRelease.pendingBuyLots.toNumber()}`);
+  console.log(
+    `  collateral: ${userPostRelease.collateral.toNumber()} micro-USDC`
+  );
+  console.log(
+    `  pending_buy_lots: ${userPostRelease.pendingBuyLots.toNumber()}`
+  );
   console.log(`  active_orders: ${userPostRelease.activeOrders}\n`);
 
-  if (userPostRelease.pendingBuyLots.toNumber() !== 0 || userPostRelease.activeOrders !== 0) {
-    throw new Error("FAILED: User pending orders were not cleared by expire_and_release!");
+  if (
+    userPostRelease.pendingBuyLots.toNumber() !== 0 ||
+    userPostRelease.activeOrders !== 0
+  ) {
+    throw new Error(
+      "FAILED: User pending orders were not cleared by expire_and_release!"
+    );
   }
 
   // STEP 8: User now withdraws collateral! (Proving funds are no longer trapped)
@@ -461,11 +559,19 @@ async function main() {
   const withdrawSig = await sendFast(withdrawTx, [stuckUser]);
   const withdrawSlot = await connection.getSlot();
   const withdrawCu = await getCu(withdrawSig);
-  recordTx("Successful Withdrawal After Release", withdrawSig, withdrawSlot, withdrawCu, "Withdrew 50 USDC collateral cleanly");
+  recordTx(
+    "Successful Withdrawal After Release",
+    withdrawSig,
+    withdrawSlot,
+    withdrawCu,
+    "Withdrew 50 USDC collateral cleanly"
+  );
 
   // Verify ATA balance
   const ataPost = await getAccount(connection, stuckUserAta);
-  console.log(`Stuck User USDC ATA balance: ${Number(ataPost.amount) / 1e6} USDC\n`);
+  console.log(
+    `Stuck User USDC ATA balance: ${Number(ataPost.amount) / 1e6} USDC\n`
+  );
 
   // STEP 9: Verify on-chain Invariants I-1, I-4, I-12
   console.log("Verifying Invariants I-1, I-4, I-12 on Devnet...");
@@ -473,26 +579,49 @@ async function main() {
   // Invariant I-1: Vault SPL Balance == sum(collateral + quote) + fee_pool + insurance_fund
   const vaultTokenAccount = await getAccount(connection, collateralVaultPda);
   const marketPost = await (program.account as any).market.fetch(marketPda);
-  console.log(`Collateral Vault SPL Balance: ${vaultTokenAccount.amount} micro-USDC [MEASURED]`);
-  console.log(`Market Fee Pool: ${marketPost.feePool.toNumber()} micro-USDC [MEASURED]`);
-  console.log(`Market Insurance Fund: ${marketPost.insuranceFund.toNumber()} micro-USDC [MEASURED]`);
+  console.log(
+    `Collateral Vault SPL Balance: ${vaultTokenAccount.amount} micro-USDC [MEASURED]`
+  );
+  console.log(
+    `Market Fee Pool: ${marketPost.feePool.toNumber()} micro-USDC [MEASURED]`
+  );
+  console.log(
+    `Market Insurance Fund: ${marketPost.insuranceFund.toNumber()} micro-USDC [MEASURED]`
+  );
 
   // Invariant I-4: Batch matched lots == 0 (void batch)
   const batchPost = await (program.account as any).batch.fetch(batchPda);
-  console.log(`Batch #${batchPost.batchId.toNumber()} status: ${batchPost.status} (4 = SETTLED) [MEASURED]`);
-  console.log(`Batch matched lots: ${batchPost.matchedLots.toNumber()} [MEASURED]`);
-  console.log(`Batch settled orders: ${batchPost.settledOrders} / ${batchPost.numOrders} [MEASURED]`);
+  console.log(
+    `Batch #${batchPost.batchId.toNumber()} status: ${
+      batchPost.status
+    } (4 = SETTLED) [MEASURED]`
+  );
+  console.log(
+    `Batch matched lots: ${batchPost.matchedLots.toNumber()} [MEASURED]`
+  );
+  console.log(
+    `Batch settled orders: ${batchPost.settledOrders} / ${batchPost.numOrders} [MEASURED]`
+  );
 
   if (batchPost.status !== 4) {
-    throw new Error(`Invariant I-12 violated: batch status is ${batchPost.status}, expected 4 (SETTLED)`);
+    throw new Error(
+      `Invariant I-12 violated: batch status is ${batchPost.status}, expected 4 (SETTLED)`
+    );
   }
   if (batchPost.matchedLots.toNumber() !== 0) {
-    throw new Error(`Invariant I-4 violated: matched lots = ${batchPost.matchedLots.toNumber()}`);
+    throw new Error(
+      `Invariant I-4 violated: matched lots = ${batchPost.matchedLots.toNumber()}`
+    );
   }
-  console.log("✓ Invariants I-1, I-4, I-12 verified successfully post-release!\n");
+  console.log(
+    "✓ Invariants I-1, I-4, I-12 verified successfully post-release!\n"
+  );
 
   // Save report artifact
-  const reportPath = path.resolve(__dirname, "../../evidence/orphan_pending_orders_devnet.json");
+  const reportPath = path.resolve(
+    __dirname,
+    "../../evidence/orphan_pending_orders_devnet.json"
+  );
   const reportData = {
     network: "Solana Devnet",
     programId: PROGRAM_ID.toBase58(),

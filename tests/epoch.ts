@@ -112,9 +112,10 @@ describe("Epoch Program Integration Tests", () => {
   ): number => {
     const c = Math.floor((kTicks - 1) / 2);
     const offset = (tick - c) * tickBps;
-    const raw = offset >= 0
-      ? Math.floor((oraclePrice * (10000 + offset)) / 10000)
-      : Math.floor((oraclePrice * (10000 - Math.abs(offset))) / 10000);
+    const raw =
+      offset >= 0
+        ? Math.floor((oraclePrice * (10000 + offset)) / 10000)
+        : Math.floor((oraclePrice * (10000 - Math.abs(offset))) / 10000);
     const rem = raw % priceTick;
     const half = priceTick / 2;
     if (rem > half) {
@@ -124,7 +125,9 @@ describe("Epoch Program Integration Tests", () => {
     } else {
       const down = raw - rem;
       const up = down + priceTick;
-      return Math.abs(oraclePrice - down) <= Math.abs(oraclePrice - up) ? down : up;
+      return Math.abs(oraclePrice - down) <= Math.abs(oraclePrice - up)
+        ? down
+        : up;
     }
   };
 
@@ -186,7 +189,11 @@ describe("Epoch Program Integration Tests", () => {
     it("Initializes the Market, mock USDC mint, and collateral vault", async () => {
       const oracleAuthKeypair = Keypair.generate();
       await program.methods
-        .initializeMarket(defaultMarketArgs, dummyOracleFeedId, oracleAuthKeypair.publicKey)
+        .initializeMarket(
+          defaultMarketArgs,
+          dummyOracleFeedId,
+          oracleAuthKeypair.publicKey
+        )
         .accounts({
           market: marketPda,
           mintAuthority: mintAuthorityPda,
@@ -200,9 +207,15 @@ describe("Epoch Program Integration Tests", () => {
         .rpc();
 
       const marketAccount = await program.account.market.fetch(marketPda);
-      expect(marketAccount.admin.toBase58()).to.equal(admin.publicKey.toBase58());
-      expect(marketAccount.oracleAuthority.toBase58()).to.equal(oracleAuthKeypair.publicKey.toBase58());
-      expect(marketAccount.quoteMint.toBase58()).to.equal(quoteMintPda.toBase58());
+      expect(marketAccount.admin.toBase58()).to.equal(
+        admin.publicKey.toBase58()
+      );
+      expect(marketAccount.oracleAuthority.toBase58()).to.equal(
+        oracleAuthKeypair.publicKey.toBase58()
+      );
+      expect(marketAccount.quoteMint.toBase58()).to.equal(
+        quoteMintPda.toBase58()
+      );
       expect(marketAccount.collateralVault.toBase58()).to.equal(
         collateralVaultPda.toBase58()
       );
@@ -345,7 +358,9 @@ describe("Epoch Program Integration Tests", () => {
         .rpc();
 
       const userAccount = await program.account.userAccount.fetch(userPda);
-      expect(userAccount.owner.toBase58()).to.equal(testUser.publicKey.toBase58());
+      expect(userAccount.owner.toBase58()).to.equal(
+        testUser.publicKey.toBase58()
+      );
       expect(userAccount.collateral.toNumber()).to.equal(0);
       expect(userAccount.basePosition.toNumber()).to.equal(0);
 
@@ -382,11 +397,16 @@ describe("Epoch Program Integration Tests", () => {
       const userAccount = await program.account.userAccount.fetch(userPda);
       expect(userAccount.collateral.toNumber()).to.equal(500_000_000);
 
-      const vaultInfo = await getAccount(provider.connection, collateralVaultPda);
+      const vaultInfo = await getAccount(
+        provider.connection,
+        collateralVaultPda
+      );
       expect(Number(vaultInfo.amount)).to.equal(500_000_000);
 
       // Invariant I-1: vault_balance == user.collateral
-      expect(Number(vaultInfo.amount)).to.equal(userAccount.collateral.toNumber());
+      expect(Number(vaultInfo.amount)).to.equal(
+        userAccount.collateral.toNumber()
+      );
     });
 
     it("Withdraws $200 USDC collateral and verifies Invariant I-1", async () => {
@@ -408,9 +428,14 @@ describe("Epoch Program Integration Tests", () => {
       const userAccount = await program.account.userAccount.fetch(userPda);
       expect(userAccount.collateral.toNumber()).to.equal(300_000_000);
 
-      const vaultInfo = await getAccount(provider.connection, collateralVaultPda);
+      const vaultInfo = await getAccount(
+        provider.connection,
+        collateralVaultPda
+      );
       expect(Number(vaultInfo.amount)).to.equal(300_000_000);
-      expect(Number(vaultInfo.amount)).to.equal(userAccount.collateral.toNumber());
+      expect(Number(vaultInfo.amount)).to.equal(
+        userAccount.collateral.toNumber()
+      );
     });
 
     it("Rejects withdrawal exceeding available collateral", async () => {
@@ -505,7 +530,7 @@ describe("Epoch Program Integration Tests", () => {
       // 10 lots at tick 55 (offset +5 bps), slot_id = 0
       const orderArgs = {
         targetBatch: targetBatch,
-        ringIndex: (targetBatch.toNumber() % 8),
+        ringIndex: targetBatch.toNumber() % 8,
         slotId: 0,
         side: 0, // BUY
         tick: 55,
@@ -543,7 +568,7 @@ describe("Epoch Program Integration Tests", () => {
       // Replace slot_id = 0 with 15 lots at tick 60
       const orderArgs = {
         targetBatch: targetBatch,
-        ringIndex: (targetBatch.toNumber() % 8),
+        ringIndex: targetBatch.toNumber() % 8,
         slotId: 0,
         side: 0, // BUY
         tick: 60,
@@ -583,7 +608,7 @@ describe("Epoch Program Integration Tests", () => {
       // 12 lots at tick 45 (offset -5 bps), slot_id = 1
       const orderArgs = {
         targetBatch: targetBatch,
-        ringIndex: (targetBatch.toNumber() % 8),
+        ringIndex: targetBatch.toNumber() % 8,
         slotId: 1,
         side: 1, // SELL
         tick: 45,
@@ -671,7 +696,7 @@ describe("Epoch Program Integration Tests", () => {
       const targetBatchPda = getBatchPda(targetBatch.toNumber() % 8);
       const orderArgs = {
         targetBatch: targetBatch,
-        ringIndex: (targetBatch.toNumber() % 8),
+        ringIndex: targetBatch.toNumber() % 8,
         slotId: 0,
         side: 0,
         tick: 50,
@@ -700,7 +725,7 @@ describe("Epoch Program Integration Tests", () => {
       const targetBatchPda = getBatchPda(targetBatch.toNumber() % 8);
       const orderArgs = {
         targetBatch: targetBatch,
-        ringIndex: (targetBatch.toNumber() % 8),
+        ringIndex: targetBatch.toNumber() % 8,
         slotId: 2,
         side: 0,
         tick: 101, // invalid tick
@@ -729,7 +754,7 @@ describe("Epoch Program Integration Tests", () => {
       const targetBatchPda = getBatchPda(targetBatch.toNumber() % 8);
       const orderArgs = {
         targetBatch: targetBatch,
-        ringIndex: (targetBatch.toNumber() % 8),
+        ringIndex: targetBatch.toNumber() % 8,
         slotId: 8, // invalid slot id
         side: 0,
         tick: 50,
@@ -758,7 +783,7 @@ describe("Epoch Program Integration Tests", () => {
       const targetBatchPda = getBatchPda(targetBatch.toNumber() % 8);
       const orderArgs = {
         targetBatch: targetBatch,
-        ringIndex: (targetBatch.toNumber() % 8),
+        ringIndex: targetBatch.toNumber() % 8,
         slotId: 2,
         side: 0,
         tick: 50,
@@ -790,7 +815,7 @@ describe("Epoch Program Integration Tests", () => {
 
       const orderArgs = {
         targetBatch: farBatch,
-        ringIndex: (farBatch.toNumber() % 8),
+        ringIndex: farBatch.toNumber() % 8,
         slotId: 2,
         side: 0,
         tick: 50,
@@ -983,14 +1008,24 @@ describe("Epoch Program Integration Tests", () => {
         }
         const lookahead = market.params.lookahead;
         if (target > currentBatch + lookahead) {
-          const slotsNeeded = (target - (currentBatch + lookahead)) * market.params.batchSlots;
+          const slotsNeeded =
+            (target - (currentBatch + lookahead)) * market.params.batchSlots;
           await advanceSlots(slotsNeeded);
         }
         const targetBatchId = new anchor.BN(target);
         const batchPda = getBatchPda(ringIndex);
 
         // Group orders by user for parallel placement within the lookahead window
-        const userOrders: Map<number, Array<{ i: number; slotId: number; side: number; tick: number; lots: anchor.BN }>> = new Map();
+        const userOrders: Map<
+          number,
+          Array<{
+            i: number;
+            slotId: number;
+            side: number;
+            tick: number;
+            lots: anchor.BN;
+          }>
+        > = new Map();
         for (let i = 0; i < load; i++) {
           const userIdx = i % NUM_USERS;
           const slotId = Math.floor(i / NUM_USERS);
@@ -1061,7 +1096,8 @@ describe("Epoch Program Integration Tests", () => {
 
             // Remaining orders for this user bundled in one transaction
             const batchOrders = orders.filter(
-              (o) => !((o.i === 0 && load === 10) || (o.i === 127 && load === 128))
+              (o) =>
+                !((o.i === 0 && load === 10) || (o.i === 127 && load === 128))
             );
             if (batchOrders.length > 0) {
               const tx = new anchor.web3.Transaction();
@@ -1108,7 +1144,10 @@ describe("Epoch Program Integration Tests", () => {
             })
             .rpc();
         } catch (err) {
-          console.error(`clearBatch failed at load=${load}, targetBatch=${targetBatchId.toNumber()}, ringIndex=${ringIndex}:`, err);
+          console.error(
+            `clearBatch failed at load=${load}, targetBatch=${targetBatchId.toNumber()}, ringIndex=${ringIndex}:`,
+            err
+          );
           throw err;
         }
 
@@ -1135,7 +1174,11 @@ describe("Epoch Program Integration Tests", () => {
         expect(clearCu).to.be.lessThanOrEqual(600000);
 
         // Settle the batch so that users' active_orders and ring slots are cleanly released
-        const distinctUserIndices = Array.from(new Set(Array.from({ length: Math.min(load, NUM_USERS) }, (_, i) => i)));
+        const distinctUserIndices = Array.from(
+          new Set(
+            Array.from({ length: Math.min(load, NUM_USERS) }, (_, i) => i)
+          )
+        );
         for (let c = 0; c < distinctUserIndices.length; c += 4) {
           const chunk = distinctUserIndices.slice(c, c + 4);
           await program.methods
@@ -1152,7 +1195,9 @@ describe("Epoch Program Integration Tests", () => {
               }))
             )
             .preInstructions([
-              anchor.web3.ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
+              anchor.web3.ComputeBudgetProgram.setComputeUnitLimit({
+                units: 1_000_000,
+              }),
             ])
             .rpc();
         }
@@ -1276,7 +1321,11 @@ describe("Epoch Program Integration Tests", () => {
       // Find an unused or settled ring slot
       for (let r = 0; r < 8; r++) {
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.numOrders === 0 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.numOrders === 0 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           t8RingIndex = r;
           break;
         }
@@ -1297,7 +1346,14 @@ describe("Epoch Program Integration Tests", () => {
         const candidate = currentBatch + delta;
         const r = candidate % 8;
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.batchId.toNumber() === candidate || b.numOrders === 0 || b.status === 0 || b.status === 3 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.batchId.toNumber() === candidate ||
+          b.numOrders === 0 ||
+          b.status === 0 ||
+          b.status === 3 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           target = candidate;
           targetRingIndex = r;
           break;
@@ -1382,7 +1438,10 @@ describe("Epoch Program Integration Tests", () => {
       const batchAfter = await program.account.batch.fetch(batchPda);
       expect(batchAfter.status).to.equal(2); // CLEARED
       expect(batchAfter.clearingTick).to.equal(51); // i* = tick 51 (+1 bp offset)
-      const expectedPriceT8 = computeExpectedClearingPrice(batchAfter.oraclePrice.toNumber(), 51);
+      const expectedPriceT8 = computeExpectedClearingPrice(
+        batchAfter.oraclePrice.toNumber(),
+        51
+      );
       expect(batchAfter.clearingPrice.toNumber()).to.equal(expectedPriceT8);
       expect(batchAfter.matchedLots.toNumber()).to.equal(30); // Q* = 30
       expect(batchAfter.bidMarginalTick).to.equal(53); // t_b = 53
@@ -1430,7 +1489,12 @@ describe("Epoch Program Integration Tests", () => {
       for (let r = 0; r < 8; r++) {
         if (r === t8RingIndex) continue;
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.numOrders === 0 || b.status === 3 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.numOrders === 0 ||
+          b.status === 3 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           staleRing = r;
           break;
         }
@@ -1450,7 +1514,14 @@ describe("Epoch Program Integration Tests", () => {
         const r = candidate % 8;
         if (r === t8RingIndex) continue;
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.batchId.toNumber() === candidate || b.numOrders === 0 || b.status === 0 || b.status === 3 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.batchId.toNumber() === candidate ||
+          b.numOrders === 0 ||
+          b.status === 0 ||
+          b.status === 3 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           target = candidate;
           chosenStaleRing = r;
           break;
@@ -1568,7 +1639,12 @@ describe("Epoch Program Integration Tests", () => {
       let ringIndex = -1;
       for (let r = 0; r < 8; r++) {
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.status === 0 || b.status === 4 || b.numOrders === 0 || b.settledOrders >= b.numOrders) {
+        if (
+          b.status === 0 ||
+          b.status === 4 ||
+          b.numOrders === 0 ||
+          b.settledOrders >= b.numOrders
+        ) {
           ringIndex = r;
           break;
         }
@@ -1583,13 +1659,17 @@ describe("Epoch Program Integration Tests", () => {
       );
 
       const existingBatch = await program.account.batch.fetch(batchPda);
-      let target = Math.max(currentBatch + 1, existingBatch.batchId.toNumber() + 1);
+      let target = Math.max(
+        currentBatch + 1,
+        existingBatch.batchId.toNumber() + 1
+      );
       while (target % 8 !== ringIndex) {
         target++;
       }
       const lookahead = market.params.lookahead;
       if (target > currentBatch + lookahead) {
-        const slotsNeeded = (target - (currentBatch + lookahead)) * market.params.batchSlots;
+        const slotsNeeded =
+          (target - (currentBatch + lookahead)) * market.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       const targetBatchId = new anchor.BN(target);
@@ -1700,13 +1780,25 @@ describe("Epoch Program Integration Tests", () => {
         (slot - market.startSlot.toNumber()) / market.params.batchSlots
       );
 
-      let target = Math.max(currentBatch + 1, market.nextBatchToClear.toNumber());
+      let target = Math.max(
+        currentBatch + 1,
+        market.nextBatchToClear.toNumber()
+      );
       let chosenRing = -1;
       for (let delta = 1; delta <= market.params.lookahead; delta++) {
-        const candidate = Math.max(currentBatch + delta, market.nextBatchToClear.toNumber());
+        const candidate = Math.max(
+          currentBatch + delta,
+          market.nextBatchToClear.toNumber()
+        );
         const r = candidate % 8;
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.batchId.toNumber() === candidate || b.numOrders === 0 || b.status === 0 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.batchId.toNumber() === candidate ||
+          b.numOrders === 0 ||
+          b.status === 0 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           target = candidate;
           chosenRing = r;
           break;
@@ -1812,7 +1904,10 @@ describe("Epoch Program Integration Tests", () => {
       const batchBefore = await program.account.batch.fetch(batchPda);
       expect(batchBefore.status).to.equal(2); // CLEARED from T-08
       expect(batchBefore.matchedLots.toNumber()).to.equal(30);
-      const expectedPriceT9 = computeExpectedClearingPrice(batchBefore.oraclePrice.toNumber(), 51);
+      const expectedPriceT9 = computeExpectedClearingPrice(
+        batchBefore.oraclePrice.toNumber(),
+        51
+      );
       expect(batchBefore.clearingPrice.toNumber()).to.equal(expectedPriceT9);
 
       const marketBefore = await program.account.market.fetch(marketPda);
@@ -1868,63 +1963,90 @@ describe("Epoch Program Integration Tests", () => {
       const u0 = await program.account.userAccount.fetch(t8UserPdas[0]);
       expect(u0.basePosition.toNumber()).to.equal(10);
       expect(u0.quotePosition.toNumber()).to.equal(-b1Notional);
-      expect(u0.collateral.toNumber()).to.equal(u0Pre.collateral.toNumber() - b1Fee);
-      expect(u0.pendingBuyLots.toNumber()).to.equal(u0Pre.pendingBuyLots.toNumber() - 10);
+      expect(u0.collateral.toNumber()).to.equal(
+        u0Pre.collateral.toNumber() - b1Fee
+      );
+      expect(u0.pendingBuyLots.toNumber()).to.equal(
+        u0Pre.pendingBuyLots.toNumber() - 10
+      );
       expect(u0.activeOrders).to.equal(u0Pre.activeOrders - 1);
 
       // B2 (user 1): 20 lots -> base +20, quote -b2Notional, fee = b2Fee
       const u1 = await program.account.userAccount.fetch(t8UserPdas[1]);
       expect(u1.basePosition.toNumber()).to.equal(20);
       expect(u1.quotePosition.toNumber()).to.equal(-b2Notional);
-      expect(u1.collateral.toNumber()).to.equal(u1Pre.collateral.toNumber() - b2Fee);
-      expect(u1.pendingBuyLots.toNumber()).to.equal(u1Pre.pendingBuyLots.toNumber() - 20);
+      expect(u1.collateral.toNumber()).to.equal(
+        u1Pre.collateral.toNumber() - b2Fee
+      );
+      expect(u1.pendingBuyLots.toNumber()).to.equal(
+        u1Pre.pendingBuyLots.toNumber() - 20
+      );
       expect(u1.activeOrders).to.equal(u1Pre.activeOrders - 1);
 
       // B3 & B4: expired (0 fills)
       const u2 = await program.account.userAccount.fetch(t8UserPdas[2]);
       expect(u2.basePosition.toNumber()).to.equal(0);
       expect(u2.quotePosition.toNumber()).to.equal(0);
-      expect(u2.pendingBuyLots.toNumber()).to.equal(u2Pre.pendingBuyLots.toNumber() - 15);
+      expect(u2.pendingBuyLots.toNumber()).to.equal(
+        u2Pre.pendingBuyLots.toNumber() - 15
+      );
       expect(u2.activeOrders).to.equal(u2Pre.activeOrders - 1);
 
       const u3 = await program.account.userAccount.fetch(t8UserPdas[3]);
       expect(u3.basePosition.toNumber()).to.equal(0);
       expect(u3.quotePosition.toNumber()).to.equal(0);
-      expect(u3.pendingBuyLots.toNumber()).to.equal(u3Pre.pendingBuyLots.toNumber() - 30);
+      expect(u3.pendingBuyLots.toNumber()).to.equal(
+        u3Pre.pendingBuyLots.toNumber() - 30
+      );
       expect(u3.activeOrders).to.equal(u3Pre.activeOrders - 1);
 
       // A1 (user 4): 12 lots -> base -12, quote +a1Notional, fee = a1Fee
       const u4 = await program.account.userAccount.fetch(t8UserPdas[4]);
       expect(u4.basePosition.toNumber()).to.equal(-12);
       expect(u4.quotePosition.toNumber()).to.equal(a1Notional);
-      expect(u4.collateral.toNumber()).to.equal(u4Pre.collateral.toNumber() - a1Fee);
-      expect(u4.pendingSellLots.toNumber()).to.equal(u4Pre.pendingSellLots.toNumber() - 12);
+      expect(u4.collateral.toNumber()).to.equal(
+        u4Pre.collateral.toNumber() - a1Fee
+      );
+      expect(u4.pendingSellLots.toNumber()).to.equal(
+        u4Pre.pendingSellLots.toNumber() - 12
+      );
       expect(u4.activeOrders).to.equal(u4Pre.activeOrders - 1);
 
       // A2 (user 5): 18 lots -> base -18, quote +a2Notional, fee = a2Fee
       const u5 = await program.account.userAccount.fetch(t8UserPdas[5]);
       expect(u5.basePosition.toNumber()).to.equal(-18);
       expect(u5.quotePosition.toNumber()).to.equal(a2Notional);
-      expect(u5.collateral.toNumber()).to.equal(u5Pre.collateral.toNumber() - a2Fee);
-      expect(u5.pendingSellLots.toNumber()).to.equal(u5Pre.pendingSellLots.toNumber() - 18);
+      expect(u5.collateral.toNumber()).to.equal(
+        u5Pre.collateral.toNumber() - a2Fee
+      );
+      expect(u5.pendingSellLots.toNumber()).to.equal(
+        u5Pre.pendingSellLots.toNumber() - 18
+      );
       expect(u5.activeOrders).to.equal(u5Pre.activeOrders - 1);
 
       // A3 & A4: expired (0 fills)
       const u6 = await program.account.userAccount.fetch(t8UserPdas[6]);
       expect(u6.basePosition.toNumber()).to.equal(0);
       expect(u6.quotePosition.toNumber()).to.equal(0);
-      expect(u6.pendingSellLots.toNumber()).to.equal(u6Pre.pendingSellLots.toNumber() - 25);
+      expect(u6.pendingSellLots.toNumber()).to.equal(
+        u6Pre.pendingSellLots.toNumber() - 25
+      );
       expect(u6.activeOrders).to.equal(u6Pre.activeOrders - 1);
 
       const u7 = await program.account.userAccount.fetch(t8UserPdas[7]);
       expect(u7.basePosition.toNumber()).to.equal(0);
       expect(u7.quotePosition.toNumber()).to.equal(0);
-      expect(u7.pendingSellLots.toNumber()).to.equal(u7Pre.pendingSellLots.toNumber() - 10);
+      expect(u7.pendingSellLots.toNumber()).to.equal(
+        u7Pre.pendingSellLots.toNumber() - 10
+      );
       expect(u7.activeOrders).to.equal(u7Pre.activeOrders - 1);
 
       // Invariant I-4: Volume balance (BUY fills == SELL fills == Q*)
-      const totalBuyFills = u0.basePosition.toNumber() + u1.basePosition.toNumber();
-      const totalSellFills = -(u4.basePosition.toNumber() + u5.basePosition.toNumber());
+      const totalBuyFills =
+        u0.basePosition.toNumber() + u1.basePosition.toNumber();
+      const totalSellFills = -(
+        u4.basePosition.toNumber() + u5.basePosition.toNumber()
+      );
       expect(totalBuyFills).to.equal(30);
       expect(totalSellFills).to.equal(30);
       expect(totalBuyFills).to.equal(batchSettled.matchedLots.toNumber());
@@ -1932,13 +2054,18 @@ describe("Epoch Program Integration Tests", () => {
       // Market state
       const marketAfter = await program.account.market.fetch(marketPda);
       const totalFees = b1Fee + b2Fee + a1Fee + a2Fee;
-      expect(marketAfter.feePool.toNumber()).to.equal(feePoolBefore + totalFees);
+      expect(marketAfter.feePool.toNumber()).to.equal(
+        feePoolBefore + totalFees
+      );
       expect(marketAfter.openInterestLots.toNumber()).to.equal(
         marketBefore.openInterestLots.toNumber() + 30
       );
 
       // Invariant I-1: Conservation
-      const vaultAcc = await getAccount(provider.connection, collateralVaultPda);
+      const vaultAcc = await getAccount(
+        provider.connection,
+        collateralVaultPda
+      );
       const testUserAcc = await program.account.userAccount.fetch(userPda);
       let sumCollateralQuote =
         testUserAcc.collateral.toNumber() +
@@ -2036,7 +2163,8 @@ describe("Epoch Program Integration Tests", () => {
       }
       const lookahead = market.params.lookahead;
       if (target > currentBatch + lookahead) {
-        const slotsNeeded = (target - (currentBatch + lookahead)) * market.params.batchSlots;
+        const slotsNeeded =
+          (target - (currentBatch + lookahead)) * market.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       const targetBatchId = new anchor.BN(target);
@@ -2194,7 +2322,10 @@ describe("Epoch Program Integration Tests", () => {
 
       // Verify Invariant I-1 conservation
       const marketAfter = await program.account.market.fetch(marketPda);
-      const vaultAcc = await getAccount(provider.connection, collateralVaultPda);
+      const vaultAcc = await getAccount(
+        provider.connection,
+        collateralVaultPda
+      );
       const testUserAcc = await program.account.userAccount.fetch(userPda);
       let sumCollateralQuote =
         testUserAcc.collateral.toNumber() +
@@ -2238,7 +2369,8 @@ describe("Epoch Program Integration Tests", () => {
       }
       const lookahead = market.params.lookahead;
       if (target > currentBatch + lookahead) {
-        const slotsNeeded = (target - (currentBatch + lookahead)) * market.params.batchSlots;
+        const slotsNeeded =
+          (target - (currentBatch + lookahead)) * market.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       const targetBatchId = new anchor.BN(target);
@@ -2389,7 +2521,10 @@ describe("Epoch Program Integration Tests", () => {
       const batchCleared = await program.account.batch.fetch(batchPda);
       expect(batchCleared.status).to.equal(2); // CLEARED
       expect(batchCleared.clearingTick).to.equal(53);
-      const expectedPriceT11 = computeExpectedClearingPrice(batchCleared.oraclePrice.toNumber(), 53);
+      const expectedPriceT11 = computeExpectedClearingPrice(
+        batchCleared.oraclePrice.toNumber(),
+        53
+      );
       expect(batchCleared.clearingPrice.toNumber()).to.equal(expectedPriceT11);
       expect(batchCleared.matchedLots.toNumber()).to.equal(10);
 
@@ -2435,7 +2570,10 @@ describe("Epoch Program Integration Tests", () => {
 
       // Invariant I-1: Conservation with funding active
       const marketAfter = await program.account.market.fetch(marketPda);
-      const vaultAcc = await getAccount(provider.connection, collateralVaultPda);
+      const vaultAcc = await getAccount(
+        provider.connection,
+        collateralVaultPda
+      );
       const testUserAcc = await program.account.userAccount.fetch(userPda);
       let sumCollateralQuote =
         testUserAcc.collateral.toNumber() +
@@ -2482,7 +2620,9 @@ describe("Epoch Program Integration Tests", () => {
       // Verify User 0 (Long) paid funding:
       // u0Post.quotePosition = preSettleLongQuote - notional - payment_long
       // Calculate exact notional and fees based on actual on-chain clearing price
-      const fundingBatch = await program.account.batch.fetch(getBatchPda(fundingRingIndex));
+      const fundingBatch = await program.account.batch.fetch(
+        getBatchPda(fundingRingIndex)
+      );
       const notional = new anchor.BN(
         Math.floor((10 * fundingBatch.clearingPrice.toNumber()) / 1000)
       );
@@ -2526,7 +2666,9 @@ describe("Epoch Program Integration Tests", () => {
       const totalUserQuoteShift = new anchor.BN(u0Post.quotePosition.toString())
         .sub(preSettleLongQuote)
         .add(
-          new anchor.BN(u9Post.quotePosition.toString()).sub(preSettleShortQuote)
+          new anchor.BN(u9Post.quotePosition.toString()).sub(
+            preSettleShortQuote
+          )
         );
       expect(totalUserQuoteShift.add(fundingResidual).toNumber()).to.equal(0);
     });
@@ -2598,7 +2740,9 @@ describe("Epoch Program Integration Tests", () => {
         .rpc();
 
       // Step 1: flatUser (currently flat, $300 collateral) opens a 10-lot long position in a new batch
-      const flatUserAccInit = await program.account.userAccount.fetch(flatUserPda);
+      const flatUserAccInit = await program.account.userAccount.fetch(
+        flatUserPda
+      );
       expect(flatUserAccInit.basePosition.toNumber()).to.equal(0);
       expect(flatUserAccInit.pendingBuyLots.toNumber()).to.equal(0);
       expect(flatUserAccInit.pendingSellLots.toNumber()).to.equal(0);
@@ -2606,7 +2750,9 @@ describe("Epoch Program Integration Tests", () => {
 
       // Reuse the known SETTLED ring slot fundingRingIndex for open batch
       let openRingIndex = fundingRingIndex;
-      const prevBatch = await program.account.batch.fetch(getBatchPda(openRingIndex));
+      const prevBatch = await program.account.batch.fetch(
+        getBatchPda(openRingIndex)
+      );
       expect(prevBatch.status).to.equal(4); // SETTLED
 
       const market = await program.account.market.fetch(marketPda);
@@ -2614,7 +2760,10 @@ describe("Epoch Program Integration Tests", () => {
       const currentBatch = Math.floor(
         (slot - market.startSlot.toNumber()) / market.params.batchSlots
       );
-      let targetOpen = Math.max(currentBatch + 1, prevBatch.batchId.toNumber() + 1);
+      let targetOpen = Math.max(
+        currentBatch + 1,
+        prevBatch.batchId.toNumber() + 1
+      );
       while (targetOpen % 8 !== openRingIndex) {
         targetOpen++;
       }
@@ -2696,7 +2845,9 @@ describe("Epoch Program Integration Tests", () => {
         ])
         .rpc({ skipPreflight: true });
 
-      const flatUserAccOpen = await program.account.userAccount.fetch(flatUserPda);
+      const flatUserAccOpen = await program.account.userAccount.fetch(
+        flatUserPda
+      );
       expect(flatUserAccOpen.basePosition.toNumber()).to.equal(10);
       expect(flatUserAccOpen.quotePosition.toNumber()).to.be.lessThan(0);
 
@@ -2723,7 +2874,9 @@ describe("Epoch Program Integration Tests", () => {
 
       // Step 3: Close position at a profit in a subsequent batch (reuse SETTLED openRingIndex)
       let closeRingIndex = openRingIndex;
-      const prevOpenBatch = await program.account.batch.fetch(getBatchPda(closeRingIndex));
+      const prevOpenBatch = await program.account.batch.fetch(
+        getBatchPda(closeRingIndex)
+      );
       expect(prevOpenBatch.status).to.equal(4); // SETTLED
 
       const market2 = await program.account.market.fetch(marketPda);
@@ -2822,7 +2975,9 @@ describe("Epoch Program Integration Tests", () => {
       expect(flatUserAccClosed.basePosition.toNumber()).to.equal(0);
       // Cash folding folds quote_position into collateral when base_position == 0
       expect(flatUserAccClosed.quotePosition.toString()).to.equal("0");
-      expect(flatUserAccClosed.collateral.toNumber()).to.be.greaterThan(50_000_000);
+      expect(flatUserAccClosed.collateral.toNumber()).to.be.greaterThan(
+        50_000_000
+      );
 
       // Step 4: flatUser withdraws $50 USDC (50_000_000 micro-USDC)
       const ataBefore = await getAccount(provider.connection, flatUserAta);
@@ -2847,7 +3002,9 @@ describe("Epoch Program Integration Tests", () => {
         Number(ataBefore.amount) + withdrawAmount.toNumber()
       );
 
-      const flatUserAccFinal = await program.account.userAccount.fetch(flatUserPda);
+      const flatUserAccFinal = await program.account.userAccount.fetch(
+        flatUserPda
+      );
       // Quote position folded to 0
       expect(flatUserAccFinal.quotePosition.toString()).to.equal("0");
       expect(flatUserAccFinal.basePosition.toNumber()).to.equal(0);
@@ -2968,7 +3125,9 @@ describe("Epoch Program Integration Tests", () => {
     it("Keeper autonomously clears a closed batch and records structured logs with measured CU", async () => {
       // Reuse the known SETTLED ring slot fundingRingIndex
       const ringIndex = fundingRingIndex;
-      const prevBatch = await program.account.batch.fetch(getBatchPda(ringIndex));
+      const prevBatch = await program.account.batch.fetch(
+        getBatchPda(ringIndex)
+      );
       expect(prevBatch.status).to.equal(4); // SETTLED
 
       const market = await program.account.market.fetch(marketPda);
@@ -2982,7 +3141,8 @@ describe("Epoch Program Integration Tests", () => {
       }
       const lookahead = market.params.lookahead;
       if (target > currentBatch + lookahead) {
-        const slotsNeeded = (target - (currentBatch + lookahead)) * market.params.batchSlots;
+        const slotsNeeded =
+          (target - (currentBatch + lookahead)) * market.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       const targetBatchId = new anchor.BN(target);
@@ -3049,7 +3209,10 @@ describe("Epoch Program Integration Tests", () => {
       // Verify structured logs in log file
       expect(fs.existsSync(logFilePath)).to.be.true;
       const logContent = fs.readFileSync(logFilePath, "utf-8");
-      const lines = logContent.trim().split("\n").map((l) => JSON.parse(l));
+      const lines = logContent
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l));
       const clearLog = lines.find(
         (e: any) =>
           (e.kind === "clear_batch" || e.kind === "clear_and_settle") &&
@@ -3061,7 +3224,9 @@ describe("Epoch Program Integration Tests", () => {
       expect(clearLog.cu_consumed).to.be.lessThanOrEqual(600_000);
       expect(clearLog.source).to.equal("keeper");
       expect(clearLog.submit_slot).to.be.greaterThan(0);
-      expect(clearLog.landed_slot).to.be.greaterThanOrEqual(clearLog.submit_slot);
+      expect(clearLog.landed_slot).to.be.greaterThanOrEqual(
+        clearLog.submit_slot
+      );
     });
 
     it("Keeper autonomously settles cleared batch in pages and transitions batch to SETTLED", async () => {
@@ -3082,7 +3247,10 @@ describe("Epoch Program Integration Tests", () => {
 
       // Verify settle_users log entry
       const logContent = fs.readFileSync(logFilePath, "utf-8");
-      const lines = logContent.trim().split("\n").map((l) => JSON.parse(l));
+      const lines = logContent
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l));
       const settleLog = lines.find(
         (e: any) =>
           (e.kind === "settle_users" || e.kind === "clear_and_settle") &&
@@ -3096,7 +3264,9 @@ describe("Epoch Program Integration Tests", () => {
 
     it("Verifies strict idempotency when two independent keepers race to clear and settle", async () => {
       const ringIndex = fundingRingIndex;
-      const prevBatch = await program.account.batch.fetch(getBatchPda(ringIndex));
+      const prevBatch = await program.account.batch.fetch(
+        getBatchPda(ringIndex)
+      );
       expect(prevBatch.status).to.equal(4); // SETTLED
 
       const market = await program.account.market.fetch(marketPda);
@@ -3110,7 +3280,8 @@ describe("Epoch Program Integration Tests", () => {
       }
       const lookahead = market.params.lookahead;
       if (target > currentBatch + lookahead) {
-        const slotsNeeded = (target - (currentBatch + lookahead)) * market.params.batchSlots;
+        const slotsNeeded =
+          (target - (currentBatch + lookahead)) * market.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       const targetBatchId = new anchor.BN(target);
@@ -3182,7 +3353,9 @@ describe("Epoch Program Integration Tests", () => {
         keeper1.settleUsers(targetBatchId.toNumber(), ringIndex, 10),
         keeper2.settleUsers(targetBatchId.toNumber(), ringIndex, 10),
       ]);
-      expect(settleRes1.settledPages + settleRes2.settledPages).to.be.greaterThanOrEqual(1);
+      expect(
+        settleRes1.settledPages + settleRes2.settledPages
+      ).to.be.greaterThanOrEqual(1);
 
       const batchSettled = await program.account.batch.fetch(batchPda);
       expect(batchSettled.status).to.equal(4); // SETTLED
@@ -3248,13 +3421,18 @@ describe("Epoch Program Integration Tests", () => {
         })
         .rpc({ skipPreflight: true });
 
-      const vaultUserPre = await program.account.userAccount.fetch(vaultUserPda);
+      const vaultUserPre = await program.account.userAccount.fetch(
+        vaultUserPda
+      );
       expect(vaultUserPre.owner.toBase58()).to.equal(vaultAuthority.toBase58());
       expect(vaultUserPre.collateral.toNumber()).to.equal(0);
       expect(vaultUserPre.basePosition.toNumber()).to.equal(0);
 
       // 2. Faucet USDC for admin and fund the vault
-      const adminAta = getAssociatedTokenAddressSync(quoteMintPda, admin.publicKey);
+      const adminAta = getAssociatedTokenAddressSync(
+        quoteMintPda,
+        admin.publicKey
+      );
       const ataInfo = await provider.connection.getAccountInfo(adminAta);
       if (!ataInfo) {
         const createAtaTx = new anchor.web3.Transaction().add(
@@ -3293,8 +3471,12 @@ describe("Epoch Program Integration Tests", () => {
         })
         .rpc({ skipPreflight: true });
 
-      const vaultUserPost = await program.account.userAccount.fetch(vaultUserPda);
-      expect(vaultUserPost.collateral.toString()).to.equal(fundAmount.toString());
+      const vaultUserPost = await program.account.userAccount.fetch(
+        vaultUserPda
+      );
+      expect(vaultUserPost.collateral.toString()).to.equal(
+        fundAmount.toString()
+      );
 
       // Verify Invariant I-1 conservation with funded vault
       const vaultBalance = (
@@ -3302,7 +3484,9 @@ describe("Epoch Program Integration Tests", () => {
       ).value.amount;
       const market = await program.account.market.fetch(marketPda);
       expect(vaultUserPost.collateral.toNumber()).to.be.lessThanOrEqual(
-        Number(vaultBalance) - market.feePool.toNumber() - market.insuranceFund.toNumber()
+        Number(vaultBalance) -
+          market.feePool.toNumber() -
+          market.insuranceFund.toNumber()
       );
     });
 
@@ -3312,7 +3496,9 @@ describe("Epoch Program Integration Tests", () => {
 
     it("Places 6-order quoting ladder into target batch and updates tick aggregates", async () => {
       ringIndex = fundingRingIndex;
-      const prevBatch = await program.account.batch.fetch(getBatchPda(ringIndex));
+      const prevBatch = await program.account.batch.fetch(
+        getBatchPda(ringIndex)
+      );
       expect(prevBatch.status).to.equal(4); // SETTLED
 
       const market = await program.account.market.fetch(marketPda);
@@ -3326,7 +3512,8 @@ describe("Epoch Program Integration Tests", () => {
       }
       const lookahead = market.params.lookahead;
       if (target > currentBatch + lookahead) {
-        const slotsNeeded = (target - (currentBatch + lookahead)) * market.params.batchSlots;
+        const slotsNeeded =
+          (target - (currentBatch + lookahead)) * market.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       targetBatchId = new anchor.BN(target);
@@ -3451,7 +3638,10 @@ describe("Epoch Program Integration Tests", () => {
       }
 
       // 3. Keeper tick clears the batch autonomously
-      const clearRes = await keeper.clearBatch(targetBatchId.toNumber(), ringIndex);
+      const clearRes = await keeper.clearBatch(
+        targetBatchId.toNumber(),
+        ringIndex
+      );
       expect(clearRes.success).to.be.true;
 
       const batchCleared = await program.account.batch.fetch(batchPda);
@@ -3460,7 +3650,11 @@ describe("Epoch Program Integration Tests", () => {
       expect(batchCleared.clearingTick).to.equal(53); // Cleared at tick 53
 
       // 4. Keeper settles both testUser and vaultUser
-      const settleRes = await keeper.settleUsers(targetBatchId.toNumber(), ringIndex, 10);
+      const settleRes = await keeper.settleUsers(
+        targetBatchId.toNumber(),
+        ringIndex,
+        10
+      );
       expect(settleRes.settledPages).to.be.greaterThanOrEqual(1);
 
       const batchSettled = await program.account.batch.fetch(batchPda);
@@ -3468,7 +3662,9 @@ describe("Epoch Program Integration Tests", () => {
 
       // 5. Verify positions: testUser bought 10 lots, vault sold 10 lots
       const userPost = await program.account.userAccount.fetch(userPda);
-      const vaultUserPost = await program.account.userAccount.fetch(vaultUserPda);
+      const vaultUserPost = await program.account.userAccount.fetch(
+        vaultUserPda
+      );
 
       expect(vaultUserPost.basePosition.toNumber()).to.equal(-10); // Vault short 10 lots
 
@@ -3619,7 +3815,12 @@ describe("Epoch Program Integration Tests", () => {
           .rpc({ skipPreflight: false });
         expect.fail("Healthy position liquidation should have failed");
       } catch (err: any) {
-        if (err.message && err.message.includes("Healthy position liquidation should have failed")) {
+        if (
+          err.message &&
+          err.message.includes(
+            "Healthy position liquidation should have failed"
+          )
+        ) {
           throw err;
         }
         const str = err.toString();
@@ -3658,9 +3859,8 @@ describe("Epoch Program Integration Tests", () => {
         expect.fail("Flat position liquidation should have failed");
       } catch (err: any) {
         const str = err.toString();
-        expect(
-          str.includes("Position is flat") || str.includes("PositionFlat")
-        ).to.be.true;
+        expect(str.includes("Position is flat") || str.includes("PositionFlat"))
+          .to.be.true;
       }
     });
 
@@ -3727,7 +3927,14 @@ describe("Epoch Program Integration Tests", () => {
         const candidate = currentBatch + delta;
         const r = candidate % 8;
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.batchId.toNumber() === candidate || b.numOrders === 0 || b.status === 0 || b.status === 3 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.batchId.toNumber() === candidate ||
+          b.numOrders === 0 ||
+          b.status === 0 ||
+          b.status === 3 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           target = candidate;
           chosenRing = r;
           break;
@@ -3794,14 +4001,20 @@ describe("Epoch Program Integration Tests", () => {
       await keeper.settleUsers(targetBatchId.toNumber(), ringIndex, 10);
 
       // Verify liquidatee1 is now long 100 lots
-      const userPreLiq = await program.account.userAccount.fetch(liquidatee1Pda);
+      const userPreLiq = await program.account.userAccount.fetch(
+        liquidatee1Pda
+      );
       expect(userPreLiq.basePosition.toNumber()).to.equal(100);
       expect(userPreLiq.pendingBuyLots.toNumber()).to.equal(0);
       expect(userPreLiq.activeOrders).to.equal(0);
 
-      const vaultUserPre = await program.account.userAccount.fetch(vaultUserPda);
+      const vaultUserPre = await program.account.userAccount.fetch(
+        vaultUserPda
+      );
       const vaultBasePre = vaultUserPre.basePosition.toNumber();
-      const insFundPre = (await program.account.market.fetch(marketPda)).insuranceFund.toNumber();
+      const insFundPre = (
+        await program.account.market.fetch(marketPda)
+      ).insuranceFund.toNumber();
 
       // 3. Elevate MMR to 60% so user equity ($4.30) is below MMR ($5.16), making position liquidatable (Regime A)
       await program.methods
@@ -3843,13 +4056,19 @@ describe("Epoch Program Integration Tests", () => {
         .rpc();
 
       // 4. Verify post-liquidation state
-      const userPostLiq = await program.account.userAccount.fetch(liquidatee1Pda);
-      const vaultUserPost = await program.account.userAccount.fetch(vaultUserPda);
+      const userPostLiq = await program.account.userAccount.fetch(
+        liquidatee1Pda
+      );
+      const vaultUserPost = await program.account.userAccount.fetch(
+        vaultUserPda
+      );
       const marketPost = await program.account.market.fetch(marketPda);
 
       // Regime A: Partial liquidation with min 100 lots closes all 100 lots
       expect(userPostLiq.basePosition.toNumber()).to.equal(0);
-      expect(vaultUserPost.basePosition.toNumber()).to.equal(vaultBasePre + 100);
+      expect(vaultUserPost.basePosition.toNumber()).to.equal(
+        vaultBasePre + 100
+      );
       expect(marketPost.insuranceFund.toNumber()).to.be.greaterThan(insFundPre);
       expect(marketPost.badDebt.toNumber()).to.equal(0);
     });
@@ -3907,7 +4126,13 @@ describe("Epoch Program Integration Tests", () => {
         const candidate = currentBatch + delta;
         const r = candidate % 8;
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.batchId.toNumber() === candidate || b.numOrders === 0 || b.status === 0 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.batchId.toNumber() === candidate ||
+          b.numOrders === 0 ||
+          b.status === 0 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           target = candidate;
           chosenRing = r;
           break;
@@ -3919,7 +4144,8 @@ describe("Epoch Program Integration Tests", () => {
       }
       const lookahead = marketPre.params.lookahead;
       if (target > currentBatch + lookahead) {
-        const slotsNeeded = (target - (currentBatch + lookahead)) * marketPre.params.batchSlots;
+        const slotsNeeded =
+          (target - (currentBatch + lookahead)) * marketPre.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       const targetBatchId = new anchor.BN(target);
@@ -3994,7 +4220,8 @@ describe("Epoch Program Integration Tests", () => {
 
       const fCurSlot = await provider.connection.getSlot();
       const fCurrentBatch = Math.floor(
-        (fCurSlot - marketPre.startSlot.toNumber()) / marketPre.params.batchSlots
+        (fCurSlot - marketPre.startSlot.toNumber()) /
+          marketPre.params.batchSlots
       );
       let fTarget = fCurrentBatch + 1;
       let fChosenRing = -1;
@@ -4003,7 +4230,13 @@ describe("Epoch Program Integration Tests", () => {
         const r = candidate % 8;
         if (r === ringIndex) continue;
         const b = await program.account.batch.fetch(getBatchPda(r));
-        if (b.batchId.toNumber() === candidate || b.numOrders === 0 || b.status === 0 || b.status === 4 || b.settledOrders >= b.numOrders) {
+        if (
+          b.batchId.toNumber() === candidate ||
+          b.numOrders === 0 ||
+          b.status === 0 ||
+          b.status === 4 ||
+          b.settledOrders >= b.numOrders
+        ) {
           fTarget = candidate;
           fChosenRing = r;
           break;
@@ -4014,7 +4247,8 @@ describe("Epoch Program Integration Tests", () => {
         fChosenRing = fTarget % 8;
       }
       if (fTarget > fCurrentBatch + lookahead) {
-        const slotsNeeded = (fTarget - (fCurrentBatch + lookahead)) * marketPre.params.batchSlots;
+        const slotsNeeded =
+          (fTarget - (fCurrentBatch + lookahead)) * marketPre.params.batchSlots;
         await advanceSlots(slotsNeeded);
       }
       const fBatch = fTarget;
@@ -4061,7 +4295,8 @@ describe("Epoch Program Integration Tests", () => {
         .rpc({ skipPreflight: true });
 
       const fCloseSlot =
-        marketPre.startSlot.toNumber() + (fBatch + 1) * marketPre.params.batchSlots;
+        marketPre.startSlot.toNumber() +
+        (fBatch + 1) * marketPre.params.batchSlots;
       const fCurSlotNow = await provider.connection.getSlot();
       if (fCurSlotNow < fCloseSlot + 1) {
         await advanceSlots(fCloseSlot + 1 - fCurSlotNow);
@@ -4104,10 +4339,11 @@ describe("Epoch Program Integration Tests", () => {
 
     it("Keeper helper liquidateUser executes autonomously and records telemetry", async () => {
       // Test keeper method with an already flat position returns success
-      const res = await keeper.liquidateUser(liquidatee1Pda, liquidatee1.publicKey);
+      const res = await keeper.liquidateUser(
+        liquidatee1Pda,
+        liquidatee1.publicKey
+      );
       expect(res.success).to.be.true;
     });
   });
 });
-
-

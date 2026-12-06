@@ -40,7 +40,8 @@ export const Tabs: React.FC<TabsProps> = ({
     if (e.key === "ArrowRight") {
       nextIndex = (currentIndex + 1) % enabledItems.length;
     } else if (e.key === "ArrowLeft") {
-      nextIndex = (currentIndex - 1 + enabledItems.length) % enabledItems.length;
+      nextIndex =
+        (currentIndex - 1 + enabledItems.length) % enabledItems.length;
     } else if (e.key === "Home") {
       nextIndex = 0;
     } else if (e.key === "End") {

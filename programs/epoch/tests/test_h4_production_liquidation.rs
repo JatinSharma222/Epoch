@@ -254,11 +254,16 @@ fn test_h4_full_bankruptcy_liquidation_and_bad_debt_recording() {
     assert_eq!(res.insurance_covered, 20_000_000);
     assert_eq!(res.bad_debt, 20_000_000);
     assert_eq!(market.insurance_fund, 0, "Insurance fund exhausted");
-    assert_eq!(market.bad_debt, 20_000_000, "Bad debt records exact $20 uncovered shortfall");
+    assert_eq!(
+        market.bad_debt, 20_000_000,
+        "Bad debt records exact $20 uncovered shortfall"
+    );
 
     // Reconcile complete balance sheet
-    ledger.user_collateral_sum = user.collateral + counterparty_seller.collateral + vault_user.collateral;
-    ledger.user_quote_sum = user.quote_position + counterparty_seller.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        user.collateral + counterparty_seller.collateral + vault_user.collateral;
+    ledger.user_quote_sum =
+        user.quote_position + counterparty_seller.quote_position + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -284,7 +289,11 @@ fn test_h4_vault_capacity_saturation_rejection() {
     .unwrap_err();
 
     assert_eq!(err, EpochError::VaultCapacityExhausted.into());
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantined in LIQUIDATING state");
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantined in LIQUIDATING state"
+    );
 }
 
 #[test]
@@ -419,13 +428,22 @@ fn test_h4_pure_adl_and_zero_notional_bad_debt() {
 
     // Pure ADL at P_bk: Counterparties paid P_bk ($140), absorbing the entire deficit!
     // Actual uncovered protocol obligation is EXACTLY 0!
-    assert_eq!(res.insurance_covered, 0, "Insurance fund untouched for pure ADL");
+    assert_eq!(
+        res.insurance_covered, 0,
+        "Insurance fund untouched for pure ADL"
+    );
     assert_eq!(res.bad_debt, 0, "Zero bad debt generated");
-    assert_eq!(market.insurance_fund, 15_000_000, "Insurance fund fully intact");
+    assert_eq!(
+        market.insurance_fund, 15_000_000,
+        "Insurance fund fully intact"
+    );
     assert_eq!(market.bad_debt, 0, "Protocol bad debt remains 0");
 
     // ADL counterparty execution checks:
-    assert_eq!(res.adl_executed_lots, 1_000, "All 1,000 lots auto-deleveraged");
+    assert_eq!(
+        res.adl_executed_lots, 1_000,
+        "All 1,000 lots auto-deleveraged"
+    );
     assert_eq!(cp1.base_position, 0, "CP1 flattened via ADL");
     assert_eq!(cp2.base_position, -600, "CP2 reduced by 400 lots");
 }
@@ -473,7 +491,10 @@ fn test_h4_hybrid_vault_and_adl_bankruptcy_reconciliation_long() {
 
     assert!(!res.is_solvent);
     assert_eq!(liquidatee.base_position, 0);
-    assert_eq!(vault_user.base_position, 500, "Vault absorbed 500 lots headroom");
+    assert_eq!(
+        vault_user.base_position, 500,
+        "Vault absorbed 500 lots headroom"
+    );
     assert_eq!(cp.base_position, -500, "ADL absorbed 500 lots");
 
     // Transaction-level accounting reconciliation:
@@ -489,7 +510,8 @@ fn test_h4_hybrid_vault_and_adl_bankruptcy_reconciliation_long() {
 
     // Invariant I-1 conservation holds
     ledger.user_collateral_sum = liquidatee.collateral + cp.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + cp.quote_position + vault_user.quote_position;
+    ledger.user_quote_sum =
+        liquidatee.quote_position + cp.quote_position + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -549,7 +571,10 @@ fn test_h4_hybrid_vault_and_adl_bankruptcy_reconciliation_short() {
 
     assert!(!res.is_solvent);
     assert_eq!(liquidatee.base_position, 0);
-    assert_eq!(vault_user.base_position, -500, "Vault absorbed -500 lots headroom");
+    assert_eq!(
+        vault_user.base_position, -500,
+        "Vault absorbed -500 lots headroom"
+    );
     assert_eq!(cp.base_position, 500, "ADL absorbed 500 lots");
 
     // Deficit on vault portion (500 lots): 500 * (180 - 160) / 1000 = $10.00
@@ -560,7 +585,8 @@ fn test_h4_hybrid_vault_and_adl_bankruptcy_reconciliation_short() {
     assert_eq!(market.insurance_fund, 0);
 
     ledger.user_collateral_sum = liquidatee.collateral + cp.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + cp.quote_position + vault_user.quote_position;
+    ledger.user_quote_sum =
+        liquidatee.quote_position + cp.quote_position + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -593,19 +619,23 @@ fn test_h4_deterministic_adl_ranking_reorders_adversarial_caller_input() {
     // cp_high equity = $10 + $75 - $60 = $25.00. Score = 15 / 25 = 0.6000
     let score_low = ((15_000_000u128) * 1_000_000) / 115_000_000u128;
     let score_high = ((15_000_000u128) * 1_000_000) / 25_000_000u128;
-    assert!(score_high > score_low, "CP High must have strictly higher ADL score");
+    assert!(
+        score_high > score_low,
+        "CP High must have strictly higher ADL score"
+    );
 
     // Adversarial caller supplies [cp_low, cp_high] in REVERSE score order to protect cp_high
-    let mut candidates = vec![
-        (&mut cp_low, score_low),
-        (&mut cp_high, score_high),
-    ];
+    let mut candidates = vec![(&mut cp_low, score_low), (&mut cp_high, score_high)];
 
     // Protocol enforces deterministic sorting by score descending:
     candidates.sort_by(|a, b| b.1.cmp(&a.1));
-    assert_eq!(candidates[0].1, score_high, "Protocol moves cp_high to index 0");
+    assert_eq!(
+        candidates[0].1, score_high,
+        "Protocol moves cp_high to index 0"
+    );
 
-    let mut counterparties: Vec<&mut UserAccount> = candidates.into_iter().map(|(c, _)| c).collect();
+    let mut counterparties: Vec<&mut UserAccount> =
+        candidates.into_iter().map(|(c, _)| c).collect();
 
     // Bankrupt needs only 500 lots ADL
     let res = execute_liquidation(
@@ -620,9 +650,15 @@ fn test_h4_deterministic_adl_ranking_reorders_adversarial_caller_input() {
 
     assert_eq!(res.adl_executed_lots, 500);
     // CP High with higher score was absorbed FIRST and completely flattened to 0!
-    assert_eq!(counterparties[0].base_position, 0, "Highest ADL score counterparty absorbed first");
+    assert_eq!(
+        counterparties[0].base_position, 0,
+        "Highest ADL score counterparty absorbed first"
+    );
     // CP Low with lower score was spared because cp_high absorbed all 500 lots!
-    assert_eq!(counterparties[1].base_position, -500, "Lower ADL score counterparty untouched");
+    assert_eq!(
+        counterparties[1].base_position, -500,
+        "Lower ADL score counterparty untouched"
+    );
 }
 
 #[test]
@@ -665,22 +701,41 @@ fn test_h4_partial_vault_absorption_residual_retained_in_quarantine() {
 
     assert!(!res.is_solvent);
     assert_eq!(res.delta_lots, 400, "Vault absorbs exact 400 lot headroom");
-    assert_eq!(res.remaining_bankrupt_lots, 600, "600 lots remaining bankrupt");
+    assert_eq!(
+        res.remaining_bankrupt_lots, 600,
+        "600 lots remaining bankrupt"
+    );
 
     // CRITICAL: User retains the 600 residual lots; NOT silently erased!
-    assert_eq!(user.base_position, 600, "Residual 600 lots retained by bankrupt user");
-    assert_eq!(vault_user.base_position, 400, "Vault holds 400 absorbed lots");
+    assert_eq!(
+        user.base_position, 600,
+        "Residual 600 lots retained by bankrupt user"
+    );
+    assert_eq!(
+        vault_user.base_position, 400,
+        "Vault holds 400 absorbed lots"
+    );
 
     // Base position conservation: sum of all base positions is IDENTICALLY ZERO!
     let total_base = user.base_position + vault_user.base_position + cp_seller.base_position;
-    assert_eq!(total_base, 0, "Base-position conservation strictly preserved: 600 + 400 - 1000 == 0");
+    assert_eq!(
+        total_base, 0,
+        "Base-position conservation strictly preserved: 600 + 400 - 1000 == 0"
+    );
 
     // Quote position conservation: sum of all quote positions is IDENTICALLY ZERO!
     let total_quote = user.quote_position + vault_user.quote_position + cp_seller.quote_position;
-    assert_eq!(total_quote, 0, "Quote-position conservation strictly preserved");
+    assert_eq!(
+        total_quote, 0,
+        "Quote-position conservation strictly preserved"
+    );
 
     // User MUST remain in LIQUIDATING quarantine!
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine preserved when settlement incomplete");
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine preserved when settlement incomplete"
+    );
 
     // Capital conservation Invariant I-1 holds
     ledger.assert_conservation("Post Partial Vault Absorption");
@@ -714,7 +769,10 @@ fn test_h4_partial_adl_absorption_residual_retained_in_quarantine() {
     .expect("Partial ADL liquidation succeeds");
 
     assert!(!res.is_solvent);
-    assert_eq!(res.adl_executed_lots, 300, "ADL absorbed 300 lots available");
+    assert_eq!(
+        res.adl_executed_lots, 300,
+        "ADL absorbed 300 lots available"
+    );
     assert_eq!(res.remaining_bankrupt_lots, 700, "700 residual lots remain");
 
     // User retains 700 lots
@@ -723,14 +781,24 @@ fn test_h4_partial_adl_absorption_residual_retained_in_quarantine() {
 
     // Base position conservation: 700 (user) + 0 (CP1) - 700 (CP2) == 0
     let total_base = user.base_position + counterparties[0].base_position + cp2.base_position;
-    assert_eq!(total_base, 0, "Base-position conservation strictly preserved");
+    assert_eq!(
+        total_base, 0,
+        "Base-position conservation strictly preserved"
+    );
 
     // Quote position conservation: sum is 0
     let total_quote = user.quote_position + counterparties[0].quote_position + cp2.quote_position;
-    assert_eq!(total_quote, 0, "Quote-position conservation strictly preserved");
+    assert_eq!(
+        total_quote, 0,
+        "Quote-position conservation strictly preserved"
+    );
 
     // User remains quarantined
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine preserved when settlement incomplete");
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine preserved when settlement incomplete"
+    );
 }
 
 #[test]
@@ -760,7 +828,10 @@ fn test_h4_complete_exhaustion_residual_retained_in_quarantine() {
     .expect("Liquidation succeeds with both mechanisms exhausted");
 
     assert!(!res.is_solvent);
-    assert_eq!(res.delta_lots, 700, "Total 700 lots absorbed (400 vault + 300 ADL)");
+    assert_eq!(
+        res.delta_lots, 700,
+        "Total 700 lots absorbed (400 vault + 300 ADL)"
+    );
     assert_eq!(res.remaining_bankrupt_lots, 300, "300 lots unabsorbed");
 
     // Both mechanisms exhausted: User retains residual 300 lots!
@@ -769,15 +840,31 @@ fn test_h4_complete_exhaustion_residual_retained_in_quarantine() {
     assert_eq!(cp.base_position, 0);
 
     // Strict base-position conservation: 300 + 400 + 0 - 700 == 0!
-    let total_base = user.base_position + vault_user.base_position + cp.base_position + other_short.base_position;
-    assert_eq!(total_base, 0, "Base-position conservation strictly preserved under complete exhaustion");
+    let total_base = user.base_position
+        + vault_user.base_position
+        + cp.base_position
+        + other_short.base_position;
+    assert_eq!(
+        total_base, 0,
+        "Base-position conservation strictly preserved under complete exhaustion"
+    );
 
     // Strict quote-position conservation:
-    let total_quote = user.quote_position + vault_user.quote_position + cp.quote_position + other_short.quote_position;
-    assert_eq!(total_quote, 0, "Quote-position conservation strictly preserved under complete exhaustion");
+    let total_quote = user.quote_position
+        + vault_user.quote_position
+        + cp.quote_position
+        + other_short.quote_position;
+    assert_eq!(
+        total_quote, 0,
+        "Quote-position conservation strictly preserved under complete exhaustion"
+    );
 
     // User remains in quarantine
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine preserved under complete exhaustion");
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine preserved under complete exhaustion"
+    );
 }
 
 #[test]
@@ -822,7 +909,10 @@ fn test_h4_pure_vault_short_reconciliation() {
 
     assert!(!res.is_solvent);
     assert_eq!(liquidatee.base_position, 0, "Short fully closed");
-    assert_eq!(vault_user.base_position, -1_000, "Vault absorbed -1,000 lots short");
+    assert_eq!(
+        vault_user.base_position, -1_000,
+        "Vault absorbed -1,000 lots short"
+    );
 
     // Deficit: 1,000 * (180 - 160) / 1000 = $20.00
     // Insurance fund covers $10.00 (exhausted)
@@ -833,8 +923,10 @@ fn test_h4_pure_vault_short_reconciliation() {
     assert_eq!(market.bad_debt, 10_000_000);
 
     // Ledger conservation holds
-    ledger.user_collateral_sum = liquidatee.collateral + cp_buyer.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + cp_buyer.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + cp_buyer.collateral + vault_user.collateral;
+    ledger.user_quote_sum =
+        liquidatee.quote_position + cp_buyer.quote_position + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -887,13 +979,23 @@ fn test_h4_pure_adl_short_reconciliation() {
 
     // Pure ADL at P_bk: Counterparties pay P_bk ($160), absorbing deficit.
     // Zero insurance fund used, ZERO bad debt generated!
-    assert_eq!(res.insurance_covered, 0, "Insurance fund untouched for pure ADL short");
-    assert_eq!(res.bad_debt, 0, "Zero bad debt generated for pure ADL short");
-    assert_eq!(market.insurance_fund, 25_000_000, "Insurance fund 100% intact");
+    assert_eq!(
+        res.insurance_covered, 0,
+        "Insurance fund untouched for pure ADL short"
+    );
+    assert_eq!(
+        res.bad_debt, 0,
+        "Zero bad debt generated for pure ADL short"
+    );
+    assert_eq!(
+        market.insurance_fund, 25_000_000,
+        "Insurance fund 100% intact"
+    );
     assert_eq!(market.bad_debt, 0, "Bad debt remains 0");
 
     ledger.user_collateral_sum = liquidatee.collateral + cp_long.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + cp_long.quote_position + vault_user.quote_position;
+    ledger.user_quote_sum =
+        liquidatee.quote_position + cp_long.quote_position + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -952,15 +1054,21 @@ fn test_h4_multi_transaction_partial_vault_then_adl_then_deposit_then_full_settl
     assert_eq!(res1.remaining_bankrupt_lots, 700);
     assert_eq!(user.base_position, 700, "User retains 700 lots");
     assert_eq!(vault_user.base_position, 300, "Vault holds 300 lots");
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine active after Tx 1");
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine active after Tx 1"
+    );
 
     // Verify quote was credited for 300 lots @ $110 = +$33.00: Quote was -$150.00 -> -$117.00
     assert_eq!(user.quote_position, -117_000_000);
     assert_eq!(vault_user.quote_position, -33_000_000);
 
     // Conservation check after Tx 1
-    ledger.user_collateral_sum = user.collateral + cp1.collateral + cp2.collateral + vault_user.collateral;
-    ledger.user_quote_sum = user.quote_position + cp1.quote_position + cp2.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        user.collateral + cp1.collateral + cp2.collateral + vault_user.collateral;
+    ledger.user_quote_sum =
+        user.quote_position + cp1.quote_position + cp2.quote_position + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -983,13 +1091,19 @@ fn test_h4_multi_transaction_partial_vault_then_adl_then_deposit_then_full_settl
     assert_eq!(res2.remaining_bankrupt_lots, 500);
     assert_eq!(user.base_position, 500, "User retains 500 lots after Tx 2");
     assert_eq!(cp1.base_position, 0, "CP1 flattened via ADL");
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine remains active after Tx 2");
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine remains active after Tx 2"
+    );
 
     // Invariant: quote from Tx 1 (-$117.00) is NOT counted twice!
     // P_bk for remaining 700 lots: (-($10 - $117) * 1000) / 700 = $107M * 1000 / 700 ≈ $152.857M
     // ADL notional for 200 lots is added cleanly:
-    ledger.user_collateral_sum = user.collateral + cp1.collateral + cp2.collateral + vault_user.collateral;
-    ledger.user_quote_sum = user.quote_position + cp1.quote_position + cp2.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        user.collateral + cp1.collateral + cp2.collateral + vault_user.collateral;
+    ledger.user_quote_sum =
+        user.quote_position + cp1.quote_position + cp2.quote_position + vault_user.quote_position;
     ledger.assert_conservation("Post Tx 2");
 
     // ── TRANSACTION 3: Insufficient Deposit Curing Attempt ──
@@ -1000,7 +1114,11 @@ fn test_h4_multi_transaction_partial_vault_then_adl_then_deposit_then_full_settl
     market.last_oracle_slot = 100;
     apply_deposit_curing(&mut user, &market, 100, market.last_oracle_timestamp);
     // Equity is still deeply negative -> quarantine MUST NOT be cleared!
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Insufficient deposit does not clear quarantine");
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Insufficient deposit does not clear quarantine"
+    );
 
     // ── TRANSACTION 4: Complete Settlement via ADL (remaining 500 lots) ──
     // CP2 has 500 lots, absorbing the entire residual position!
@@ -1016,16 +1134,25 @@ fn test_h4_multi_transaction_partial_vault_then_adl_then_deposit_then_full_settl
     .expect("Tx 4: Complete settlement succeeds");
 
     assert_eq!(res4.adl_executed_lots, 500);
-    assert_eq!(res4.remaining_bankrupt_lots, 0, "Zero lots remaining; settlement 100% complete!");
+    assert_eq!(
+        res4.remaining_bankrupt_lots, 0,
+        "Zero lots remaining; settlement 100% complete!"
+    );
     assert_eq!(user.base_position, 0, "Liquidatee fully flattened to 0");
     assert_eq!(cp2.base_position, -300, "CP2 reduced by 500 lots");
 
     // Once settlement completes, quarantine is cleared!
-    assert_eq!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine cleared upon full settlement");
+    assert_eq!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine cleared upon full settlement"
+    );
 
     // Ledger balance sheet reconciles to the exact micro-USDC
-    ledger.user_collateral_sum = user.collateral + cp1.collateral + cp2.collateral + vault_user.collateral;
-    ledger.user_quote_sum = user.quote_position + cp1.quote_position + cp2.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        user.collateral + cp1.collateral + cp2.collateral + vault_user.collateral;
+    ledger.user_quote_sum =
+        user.quote_position + cp1.quote_position + cp2.quote_position + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -1046,9 +1173,11 @@ fn test_h4_extreme_values_and_i64_min_negation_safe() {
     assert_eq!(score_min, 0, "Negative equity returns 0 score safely");
 
     let score_huge = calculate_adl_score(100_000_000, i64::MAX, 1000, 150_000_000);
-    assert_eq!(score_huge, 0, "Massive entry notional with uPnL < 0 returns 0 score");
+    assert_eq!(
+        score_huge, 0,
+        "Massive entry notional with uPnL < 0 returns 0 score"
+    );
 }
-
 
 #[test]
 fn test_h4_multi_transaction_repeated_liquidation_lifecycle() {
@@ -1077,7 +1206,10 @@ fn test_h4_multi_transaction_repeated_liquidation_lifecycle() {
     let mut ledger = SystemLedger::new(
         total_tokens,
         liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral,
-        liquidatee.quote_position + vault_user.quote_position + adl_cp1.quote_position + adl_cp2.quote_position,
+        liquidatee.quote_position
+            + vault_user.quote_position
+            + adl_cp1.quote_position
+            + adl_cp2.quote_position,
         market.fee_pool,
         market.insurance_fund,
         market.bad_debt,
@@ -1109,14 +1241,28 @@ fn test_h4_multi_transaction_repeated_liquidation_lifecycle() {
     // Quote position must NOT be zeroed or folded because base_position != 0!
     // Liquidatee sold 400 lots @ $144.50: credit = 400 * 144.50 = +$57.80 (+57,800,000)
     // New quote_position = -150,000,000 + 57,800,000 = -92,200,000
-    assert_eq!(liquidatee.quote_position, -92_200_000, "Quote position correctly accumulated after partial liquidation");
-    assert_eq!(vault_user.quote_position, -57_800_000, "Vault symmetrically debited");
+    assert_eq!(
+        liquidatee.quote_position, -92_200_000,
+        "Quote position correctly accumulated after partial liquidation"
+    );
+    assert_eq!(
+        vault_user.quote_position, -57_800_000,
+        "Vault symmetrically debited"
+    );
 
     // Liquidatee is in quarantine
-    assert_ne!(liquidatee.flags & UserFlags::LIQUIDATING, 0, "Quarantined under LIQUIDATING");
+    assert_ne!(
+        liquidatee.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantined under LIQUIDATING"
+    );
 
-    ledger.user_collateral_sum = liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + vault_user.quote_position + adl_cp1.quote_position + adl_cp2.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
+    ledger.user_quote_sum = liquidatee.quote_position
+        + vault_user.quote_position
+        + adl_cp1.quote_position
+        + adl_cp2.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -1132,15 +1278,26 @@ fn test_h4_multi_transaction_repeated_liquidation_lifecycle() {
     ledger.total_collateral_vault_tokens = total_tokens;
 
     // Verify quote position is unchanged
-    assert_eq!(liquidatee.quote_position, -92_200_000, "Quote position preserved across deposit");
+    assert_eq!(
+        liquidatee.quote_position, -92_200_000,
+        "Quote position preserved across deposit"
+    );
 
     // Apply deposit curing check
     market.last_oracle_slot = 100;
     apply_deposit_curing(&mut liquidatee, &market, 100, market.last_oracle_timestamp);
-    assert_eq!(liquidatee.flags & UserFlags::LIQUIDATING, 0, "Quarantine cleared once equity >= MMR post-deposit");
+    assert_eq!(
+        liquidatee.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine cleared once equity >= MMR post-deposit"
+    );
 
-    ledger.user_collateral_sum = liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + vault_user.quote_position + adl_cp1.quote_position + adl_cp2.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
+    ledger.user_quote_sum = liquidatee.quote_position
+        + vault_user.quote_position
+        + adl_cp1.quote_position
+        + adl_cp2.quote_position;
     ledger.assert_conservation("Tx 2: Post Deposit Curing");
 
     // =========================================================================
@@ -1164,18 +1321,35 @@ fn test_h4_multi_transaction_repeated_liquidation_lifecycle() {
     .expect("Tx 3: Bankruptcy ADL liquidation succeeds");
 
     assert!(!res3.is_solvent, "Regime B bankruptcy");
-    assert_eq!(res3.adl_executed_lots, 400, "400 lots absorbed by CP 1 via ADL");
-    assert_eq!(res3.remaining_bankrupt_lots, 200, "200 lots remain unhedged");
+    assert_eq!(
+        res3.adl_executed_lots, 400,
+        "400 lots absorbed by CP 1 via ADL"
+    );
+    assert_eq!(
+        res3.remaining_bankrupt_lots, 200,
+        "200 lots remain unhedged"
+    );
 
     // Liquidatee retains 200 residual lots; NOT silently erased!
-    assert_eq!(liquidatee.base_position, 200, "Liquidatee retains 200 residual lots");
+    assert_eq!(
+        liquidatee.base_position, 200,
+        "Liquidatee retains 200 residual lots"
+    );
     assert_eq!(adl_cp1.base_position, 0, "CP 1 flattened via ADL");
 
     // Liquidatee remains quarantined in LIQUIDATING state
-    assert_ne!(liquidatee.flags & UserFlags::LIQUIDATING, 0, "Quarantine preserved while 200 lots remain");
+    assert_ne!(
+        liquidatee.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine preserved while 200 lots remain"
+    );
 
-    ledger.user_collateral_sum = liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + vault_user.quote_position + adl_cp1.quote_position + adl_cp2.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
+    ledger.user_quote_sum = liquidatee.quote_position
+        + vault_user.quote_position
+        + adl_cp1.quote_position
+        + adl_cp2.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -1198,25 +1372,48 @@ fn test_h4_multi_transaction_repeated_liquidation_lifecycle() {
     .expect("Tx 4: Final ADL liquidation succeeds");
 
     assert!(!res4.is_solvent);
-    assert_eq!(res4.adl_executed_lots, 200, "Final 200 lots absorbed by CP 2");
+    assert_eq!(
+        res4.adl_executed_lots, 200,
+        "Final 200 lots absorbed by CP 2"
+    );
     assert_eq!(res4.remaining_bankrupt_lots, 0, "0 lots remaining bankrupt");
 
     // Position is fully closed
-    assert_eq!(liquidatee.base_position, 0, "Liquidatee base position flattened to 0");
-    assert_eq!(adl_cp2.base_position, -400, "CP 2 reduced from -600 to -400 lots");
+    assert_eq!(
+        liquidatee.base_position, 0,
+        "Liquidatee base position flattened to 0"
+    );
+    assert_eq!(
+        adl_cp2.base_position, -400,
+        "CP 2 reduced from -600 to -400 lots"
+    );
 
     // All accumulated quote amounts reconciled without double-counting!
     // Final collateral = 0, quote = 0, flags = NONE
     assert_eq!(liquidatee.collateral, 0, "Collateral reconciled to zero");
-    assert_eq!(liquidatee.quote_position, 0, "Quote position cleanly reset to zero");
-    assert_eq!(liquidatee.flags, UserFlags::NONE, "Quarantine flags cleared");
+    assert_eq!(
+        liquidatee.quote_position, 0,
+        "Quote position cleanly reset to zero"
+    );
+    assert_eq!(
+        liquidatee.flags,
+        UserFlags::NONE,
+        "Quarantine flags cleared"
+    );
 
     // Deficit on pure ADL portion was zero!
-    assert_eq!(res4.insurance_covered, 0, "Zero insurance fund drawn for pure ADL completion");
+    assert_eq!(
+        res4.insurance_covered, 0,
+        "Zero insurance fund drawn for pure ADL completion"
+    );
     assert_eq!(res4.bad_debt, 0, "Zero bad debt generated");
 
-    ledger.user_collateral_sum = liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + vault_user.quote_position + adl_cp1.quote_position + adl_cp2.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + vault_user.collateral + adl_cp1.collateral + adl_cp2.collateral;
+    ledger.user_quote_sum = liquidatee.quote_position
+        + vault_user.quote_position
+        + adl_cp1.quote_position
+        + adl_cp2.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -1245,7 +1442,10 @@ fn test_h4_1_partial_vault_then_adl_separate_transactions_undistorted_p_bk_long_
     let mut ledger = SystemLedger::new(
         initial_tokens,
         liquidatee.collateral + adl_cp.collateral + passive_cp.collateral + vault_user.collateral,
-        liquidatee.quote_position + adl_cp.quote_position + passive_cp.quote_position + vault_user.quote_position,
+        liquidatee.quote_position
+            + adl_cp.quote_position
+            + passive_cp.quote_position
+            + vault_user.quote_position,
         market.fee_pool,
         market.insurance_fund,
         market.bad_debt,
@@ -1274,8 +1474,14 @@ fn test_h4_1_partial_vault_then_adl_separate_transactions_undistorted_p_bk_long_
     .expect("Tx 1: Partial vault absorption succeeds");
 
     assert_eq!(res1.delta_lots, 400);
-    assert_eq!(liquidatee.base_position, 600, "600 lots retained under quarantine");
-    assert_eq!(res1.insurance_covered, 12_000_000, "Vault deficit ($12.00) immediately absorbed by insurance fund");
+    assert_eq!(
+        liquidatee.base_position, 600,
+        "600 lots retained under quarantine"
+    );
+    assert_eq!(
+        res1.insurance_covered, 12_000_000,
+        "Vault deficit ($12.00) immediately absorbed by insurance fund"
+    );
     assert_eq!(res1.bad_debt, 0);
 
     // CRITICAL H4-1 INVARIANT:
@@ -1292,8 +1498,12 @@ fn test_h4_1_partial_vault_then_adl_separate_transactions_undistorted_p_bk_long_
         p_bk_tx2
     );
 
-    ledger.user_collateral_sum = liquidatee.collateral + adl_cp.collateral + passive_cp.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + adl_cp.quote_position + passive_cp.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + adl_cp.collateral + passive_cp.collateral + vault_user.collateral;
+    ledger.user_quote_sum = liquidatee.quote_position
+        + adl_cp.quote_position
+        + passive_cp.quote_position
+        + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -1314,19 +1524,32 @@ fn test_h4_1_partial_vault_then_adl_separate_transactions_undistorted_p_bk_long_
 
     assert_eq!(res2.adl_executed_lots, 600);
     assert_eq!(liquidatee.base_position, 0, "Liquidatee fully flattened");
-    assert_eq!(adl_cp.base_position, 0, "ADL counterparty flattened at exactly $140.00");
+    assert_eq!(
+        adl_cp.base_position, 0,
+        "ADL counterparty flattened at exactly $140.00"
+    );
 
     // The counterparty executed at P_bk = $140.00:
     // Quote paid by counterparty = 600 * $140 / 1000 = $84.00 (84,000,000 micro-USDC).
     // Initial quote was $90M -> new quote is $90M - $84M = $6M.
-    assert_eq!(adl_cp.quote_position, 6_000_000, "ADL counterparty paid exact undistorted P_bk notional");
+    assert_eq!(
+        adl_cp.quote_position, 6_000_000,
+        "ADL counterparty paid exact undistorted P_bk notional"
+    );
 
     // Deficit on ADL portion was strictly ZERO:
-    assert_eq!(res2.insurance_covered, 0, "Zero insurance deficit on ADL portion");
+    assert_eq!(
+        res2.insurance_covered, 0,
+        "Zero insurance deficit on ADL portion"
+    );
     assert_eq!(res2.bad_debt, 0, "Zero bad debt on ADL portion");
 
-    ledger.user_collateral_sum = liquidatee.collateral + adl_cp.collateral + passive_cp.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + adl_cp.quote_position + passive_cp.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + adl_cp.collateral + passive_cp.collateral + vault_user.collateral;
+    ledger.user_quote_sum = liquidatee.quote_position
+        + adl_cp.quote_position
+        + passive_cp.quote_position
+        + vault_user.quote_position;
     ledger.fee_pool = market.fee_pool;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
@@ -1365,9 +1588,15 @@ fn test_h4_1_partial_vault_then_adl_separate_transactions_undistorted_p_bk_long_
     .expect("Tx 1 Short: Vault absorption succeeds");
 
     assert_eq!(res_s1.delta_lots, 400);
-    assert_eq!(liquidatee_s.base_position, -600, "Short liquidatee retains -600 residual lots");
+    assert_eq!(
+        liquidatee_s.base_position, -600,
+        "Short liquidatee retains -600 residual lots"
+    );
     // Deficit on 400 short lots: 400 * ($190 - $160) / 1000 = $12.00
-    assert_eq!(res_s1.insurance_covered, 12_000_000, "Short vault deficit ($12.00) immediately absorbed");
+    assert_eq!(
+        res_s1.insurance_covered, 12_000_000,
+        "Short vault deficit ($12.00) immediately absorbed"
+    );
 
     // Undistorted P_bk for remaining short position:
     let p_bk_s_tx2 = calculate_bankruptcy_price(
@@ -1399,7 +1628,10 @@ fn test_h4_1_partial_vault_then_adl_separate_transactions_undistorted_p_bk_long_
     assert_eq!(adl_cp_s.base_position, 0);
     // Counterparty sold 600 lots at $160.00: received 600 * $160 / 1000 = $96.00.
     // Initial quote was -$90M -> new quote is -$90M + $96M = +$6M.
-    assert_eq!(adl_cp_s.quote_position, 6_000_000, "Long ADL counterparty received exact undistorted P_bk notional");
+    assert_eq!(
+        adl_cp_s.quote_position, 6_000_000,
+        "Long ADL counterparty received exact undistorted P_bk notional"
+    );
     assert_eq!(res_s2.insurance_covered, 0);
     assert_eq!(res_s2.bad_debt, 0);
 }
@@ -1470,7 +1702,8 @@ fn test_h4_1_partial_vault_then_vault_separate_transactions_long_and_short() {
     assert_eq!(total_base, 0, "Base conservation holds");
 
     ledger.user_collateral_sum = liquidatee.collateral + seller.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + seller.quote_position + vault_user.quote_position;
+    ledger.user_quote_sum =
+        liquidatee.quote_position + seller.quote_position + vault_user.quote_position;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
     ledger.assert_conservation("Post Tx 2 Vault Absorption");
@@ -1495,7 +1728,10 @@ fn test_h4_1_adl_then_vault_separate_transactions_long_and_short() {
     let mut ledger = SystemLedger::new(
         initial_tokens,
         liquidatee.collateral + cp1.collateral + seller.collateral + vault_user.collateral,
-        liquidatee.quote_position + cp1.quote_position + seller.quote_position + vault_user.quote_position,
+        liquidatee.quote_position
+            + cp1.quote_position
+            + seller.quote_position
+            + vault_user.quote_position,
         market.fee_pool,
         market.insurance_fund,
         market.bad_debt,
@@ -1543,13 +1779,23 @@ fn test_h4_1_adl_then_vault_separate_transactions_long_and_short() {
     .unwrap();
     assert_eq!(res2.delta_lots, 600);
     assert_eq!(liquidatee.base_position, 0);
-    assert_eq!(res2.insurance_covered, 18_000_000, "Vault portion deficit ($18.00) covered by insurance");
+    assert_eq!(
+        res2.insurance_covered, 18_000_000,
+        "Vault portion deficit ($18.00) covered by insurance"
+    );
 
-    let total_base = liquidatee.base_position + vault_user.base_position + cp1.base_position + seller.base_position;
+    let total_base = liquidatee.base_position
+        + vault_user.base_position
+        + cp1.base_position
+        + seller.base_position;
     assert_eq!(total_base, 0);
 
-    ledger.user_collateral_sum = liquidatee.collateral + cp1.collateral + seller.collateral + vault_user.collateral;
-    ledger.user_quote_sum = liquidatee.quote_position + cp1.quote_position + seller.quote_position + vault_user.quote_position;
+    ledger.user_collateral_sum =
+        liquidatee.collateral + cp1.collateral + seller.collateral + vault_user.collateral;
+    ledger.user_quote_sum = liquidatee.quote_position
+        + cp1.quote_position
+        + seller.quote_position
+        + vault_user.quote_position;
     ledger.insurance_fund = market.insurance_fund;
     ledger.bad_debt = market.bad_debt;
     ledger.assert_conservation("Post Tx 2 ADL then Vault Absorption");
@@ -1567,8 +1813,16 @@ fn test_h4_2_flat_position_quarantine_cleared_and_withdrawable() {
     if user.base_position == 0 {
         user.flags &= !(UserFlags::LIQUIDATING | UserFlags::LIQUIDATION_LOCKED);
     }
-    assert_eq!(user.flags, UserFlags::NONE, "Quarantine cleared for flat user");
-    assert_eq!((user.flags & UserFlags::LIQUIDATING), 0, "User is withdrawable");
+    assert_eq!(
+        user.flags,
+        UserFlags::NONE,
+        "Quarantine cleared for flat user"
+    );
+    assert_eq!(
+        (user.flags & UserFlags::LIQUIDATING),
+        0,
+        "User is withdrawable"
+    );
 }
 
 #[test]
@@ -1611,9 +1865,9 @@ fn test_h4_4_adl_counterparty_funding_settlement_before_position_reduction() {
     cp.funding_snapshot = 0;
 
     let market_funding_index = 2_000_000_000i128; // Funding index advanced by 2.0
-    // For -500 lots with delta = 2.0:
-    // Pending funding = (-500 * 2_000_000_000) / 1_000_000_000 = -1,000 micro-USDC (short owed funding)
-    // cp.quote_position should decrease by -1,000 (i.e. gain +1,000 micro-USDC).
+                                                  // For -500 lots with delta = 2.0:
+                                                  // Pending funding = (-500 * 2_000_000_000) / 1_000_000_000 = -1,000 micro-USDC (short owed funding)
+                                                  // cp.quote_position should decrease by -1,000 (i.e. gain +1,000 micro-USDC).
 
     let mut remaining = 200u64;
     let mut notional = 0u64;
@@ -1634,8 +1888,14 @@ fn test_h4_4_adl_counterparty_funding_settlement_before_position_reduction() {
     .expect("ADL execution succeeds");
 
     assert_eq!(adl_executed, 200);
-    assert_eq!(cp.base_position, -300, "Position reduced from -500 to -300 lots");
-    assert_eq!(cp.funding_snapshot, market_funding_index, "Funding snapshot advanced to market index");
+    assert_eq!(
+        cp.base_position, -300,
+        "Position reduced from -500 to -300 lots"
+    );
+    assert_eq!(
+        cp.funding_snapshot, market_funding_index,
+        "Funding snapshot advanced to market index"
+    );
 
     // Funding on the 500 lots was accrued BEFORE position reduction:
     // Trade notional: 200 * $150 / 1000 = $30.00 = 30,000,000 micro-USDC (debited).

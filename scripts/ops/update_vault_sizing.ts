@@ -16,9 +16,13 @@ async function main() {
   const adminSecret = JSON.parse(fs.readFileSync(keypairPath, "utf-8"));
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
   const [marketPda] = getMarketPda();
 
@@ -40,10 +44,15 @@ async function main() {
 
   console.log("✓ Vault params updated successfully!");
   console.log(`Transaction Signature: ${txSig}`);
-  console.log(`Solana Explorer: https://explorer.solana.com/tx/${txSig}?cluster=devnet`);
+  console.log(
+    `Solana Explorer: https://explorer.solana.com/tx/${txSig}?cluster=devnet`
+  );
 
   const market = await (program.account as any).market.fetch(marketPda);
-  console.log("New Vault Quote Lots:", market.vaultParams.quoteLots.map((l: any) => l.toNumber()));
+  console.log(
+    "New Vault Quote Lots:",
+    market.vaultParams.quoteLots.map((l: any) => l.toNumber())
+  );
   console.log("New Vault Quote Offsets:", market.vaultParams.quoteOffsetBps);
 }
 

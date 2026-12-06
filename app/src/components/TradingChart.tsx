@@ -37,14 +37,22 @@ export const TradingChart: React.FC<TradingChartProps> = ({
   onSelectPrice,
   recentClearingPrice,
 }) => {
-  const [chartMode, setChartMode] = useState<"price" | "batch_curve" | "market_info">("price");
-  const [timeframe, setTimeframe] = useState<"1m" | "5m" | "15m" | "1h" | "4h" | "1D">("1h");
+  const [chartMode, setChartMode] = useState<
+    "price" | "batch_curve" | "market_info"
+  >("price");
+  const [timeframe, setTimeframe] = useState<
+    "1m" | "5m" | "15m" | "1h" | "4h" | "1D"
+  >("1h");
   const [priceRef, setPriceRef] = useState<"last" | "oracle">("last");
   const [hoveredCandle, setHoveredCandle] = useState<number | null>(null);
   const [realCandles, setRealCandles] = useState<Candle[]>([]);
   const [utcTime, setUtcTime] = useState<string>("");
   const [showSma, setShowSma] = useState<boolean>(true);
-  const [crosshairPos, setCrosshairPos] = useState<{ x: number; y: number; price: number } | null>(null);
+  const [crosshairPos, setCrosshairPos] = useState<{
+    x: number;
+    y: number;
+    price: number;
+  } | null>(null);
 
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -87,11 +95,22 @@ export const TradingChart: React.FC<TradingChartProps> = ({
       const delta = Math.sin(i * 0.45) * 1.4 + Math.cos(i * 0.75) * 0.9;
       const open = current;
       const close = open + delta;
-      const high = Math.max(open, close) + Math.abs(Math.sin(i * 1.1)) * 0.7 + 0.1;
-      const low = Math.min(open, close) - Math.abs(Math.cos(i * 0.9)) * 0.7 - 0.1;
+      const high =
+        Math.max(open, close) + Math.abs(Math.sin(i * 1.1)) * 0.7 + 0.1;
+      const low =
+        Math.min(open, close) - Math.abs(Math.cos(i * 0.9)) * 0.7 - 0.1;
       const isGreen = close >= open;
       const volume = Math.floor(Math.abs(delta) * 140 + 45);
-      list.push({ i, time: Date.now() - (48 - i) * 3600000, open, high, low, close, isGreen, volume });
+      list.push({
+        i,
+        time: Date.now() - (48 - i) * 3600000,
+        open,
+        high,
+        low,
+        close,
+        isGreen,
+        volume,
+      });
       current = close;
     }
     list[list.length - 1].close = markPrice;
@@ -100,7 +119,8 @@ export const TradingChart: React.FC<TradingChartProps> = ({
 
   // Dynamically compute chart price bounds from candles
   const { minPrice, maxPrice } = useMemo(() => {
-    if (candles.length === 0) return { minPrice: markPrice - 5, maxPrice: markPrice + 5 };
+    if (candles.length === 0)
+      return { minPrice: markPrice - 5, maxPrice: markPrice + 5 };
     const lows = candles.map((c) => c.low);
     const highs = candles.map((c) => c.high);
     const min = Math.min(...lows, markPrice - 0.5);
@@ -113,7 +133,8 @@ export const TradingChart: React.FC<TradingChartProps> = ({
   const smaPoints = useMemo(() => {
     const period = 10;
     const points: Array<{ x: number; y: number }> = [];
-    const scaleY = (p: number) => 300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
+    const scaleY = (p: number) =>
+      300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
 
     for (let i = period - 1; i < candles.length; i++) {
       let sum = 0;
@@ -148,7 +169,10 @@ export const TradingChart: React.FC<TradingChartProps> = ({
     return { maxVolume: maxV, volumeSma: sma };
   }, [candles]);
 
-  const activeCandle = hoveredCandle !== null ? candles[hoveredCandle] : candles[candles.length - 1];
+  const activeCandle =
+    hoveredCandle !== null
+      ? candles[hoveredCandle]
+      : candles[candles.length - 1];
 
   // FBA Crossing Curve calculations
   const { eqPrice, eqVol, eqTick, demandSteps, supplySteps } = useMemo(() => {
@@ -386,25 +410,49 @@ export const TradingChart: React.FC<TradingChartProps> = ({
               <span className="w-1 h-1 rounded-full bg-trade-emerald" />
               <span className="text-content-muted">
                 O{" "}
-                <span className={activeCandle?.isGreen ? "text-trade-emerald" : "text-trade-coral"}>
+                <span
+                  className={
+                    activeCandle?.isGreen
+                      ? "text-trade-emerald"
+                      : "text-trade-coral"
+                  }
+                >
                   {activeCandle?.open.toFixed(2)}
                 </span>
               </span>
               <span className="text-content-muted">
                 H{" "}
-                <span className={activeCandle?.isGreen ? "text-trade-emerald" : "text-trade-coral"}>
+                <span
+                  className={
+                    activeCandle?.isGreen
+                      ? "text-trade-emerald"
+                      : "text-trade-coral"
+                  }
+                >
                   {activeCandle?.high.toFixed(2)}
                 </span>
               </span>
               <span className="text-content-muted">
                 L{" "}
-                <span className={activeCandle?.isGreen ? "text-trade-emerald" : "text-trade-coral"}>
+                <span
+                  className={
+                    activeCandle?.isGreen
+                      ? "text-trade-emerald"
+                      : "text-trade-coral"
+                  }
+                >
                   {activeCandle?.low.toFixed(2)}
                 </span>
               </span>
               <span className="text-content-muted">
                 C{" "}
-                <span className={activeCandle?.isGreen ? "text-trade-emerald" : "text-trade-coral"}>
+                <span
+                  className={
+                    activeCandle?.isGreen
+                      ? "text-trade-emerald"
+                      : "text-trade-coral"
+                  }
+                >
                   {activeCandle?.close.toFixed(2)}
                 </span>
               </span>
@@ -415,12 +463,20 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                     : "text-trade-coral font-semibold"
                 }
               >
-                {activeCandle && activeCandle.close >= activeCandle.open ? "+" : ""}
-                {(activeCandle ? activeCandle.close - activeCandle.open : 0).toFixed(2)}
+                {activeCandle && activeCandle.close >= activeCandle.open
+                  ? "+"
+                  : ""}
+                {(activeCandle
+                  ? activeCandle.close - activeCandle.open
+                  : 0
+                ).toFixed(2)}
               </span>
               {showSma && (
                 <span className="text-content-muted border-l border-line-subtle pl-2">
-                  SMA: <span className="text-trade-amber font-medium">{formatNumber(volumeSma, 2)}</span>
+                  SMA:{" "}
+                  <span className="text-trade-amber font-medium">
+                    {formatNumber(volumeSma, 2)}
+                  </span>
                 </span>
               )}
             </div>
@@ -449,7 +505,12 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                 }}
               >
                 <defs>
-                  <pattern id="gridTV" width="65" height="42" patternUnits="userSpaceOnUse">
+                  <pattern
+                    id="gridTV"
+                    width="65"
+                    height="42"
+                    patternUnits="userSpaceOnUse"
+                  >
                     <path
                       d="M 65 0 L 0 0 0 42"
                       fill="none"
@@ -464,7 +525,10 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                 {/* Horizontal price grid lines */}
                 {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
                   const y = 30 + idx * 45;
-                  const priceLabel = (maxPrice - (idx / 6) * (maxPrice - minPrice)).toFixed(2);
+                  const priceLabel = (
+                    maxPrice -
+                    (idx / 6) * (maxPrice - minPrice)
+                  ).toFixed(2);
                   return (
                     <g key={idx}>
                       <line
@@ -489,7 +553,13 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                 })}
 
                 {/* Right vertical separator */}
-                <line x1="870" y1="0" x2="870" y2="350" stroke="rgba(255, 255, 255, 0.07)" />
+                <line
+                  x1="870"
+                  y1="0"
+                  x2="870"
+                  y2="350"
+                  stroke="rgba(255, 255, 255, 0.07)"
+                />
 
                 {/* Volume Histogram (Bottom) */}
                 <g opacity="0.65">
@@ -515,7 +585,8 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                 {/* Candlesticks */}
                 {candles.map((c) => {
                   const x = 20 + c.i * 17.5;
-                  const scaleY = (p: number) => 300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
+                  const scaleY = (p: number) =>
+                    300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
                   const yHigh = scaleY(c.high);
                   const yLow = scaleY(c.low);
                   const yOpen = scaleY(c.open);
@@ -564,8 +635,10 @@ export const TradingChart: React.FC<TradingChartProps> = ({
 
                 {/* Uniform Clearing Price Line (P*) if available */}
                 {(() => {
-                  const pStar = recentClearingPrice || (stats?.lastPrice ?? markPrice);
-                  const scaleY = (p: number) => 300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
+                  const pStar =
+                    recentClearingPrice || (stats?.lastPrice ?? markPrice);
+                  const scaleY = (p: number) =>
+                    300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
                   const y = scaleY(pStar);
                   return (
                     <g>
@@ -578,7 +651,14 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                         strokeDasharray="2 3"
                         strokeWidth="1.2"
                       />
-                      <rect x="872" y={y - 8} width="64" height="16" fill="#00D8F6" rx="2" />
+                      <rect
+                        x="872"
+                        y={y - 8}
+                        width="64"
+                        height="16"
+                        fill="#00D8F6"
+                        rx="2"
+                      />
                       <text
                         x="904"
                         y={y + 3}
@@ -596,8 +676,12 @@ export const TradingChart: React.FC<TradingChartProps> = ({
 
                 {/* Oracle / Last Price Line */}
                 {(() => {
-                  const targetPrice = priceRef === "last" ? (stats?.lastPrice || markPrice) : markPrice;
-                  const scaleY = (p: number) => 300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
+                  const targetPrice =
+                    priceRef === "last"
+                      ? stats?.lastPrice || markPrice
+                      : markPrice;
+                  const scaleY = (p: number) =>
+                    300 - ((p - minPrice) / (maxPrice - minPrice)) * 240;
                   const y = scaleY(targetPrice);
                   return (
                     <g>
@@ -610,7 +694,14 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                         strokeDasharray="4 4"
                         strokeWidth="1.5"
                       />
-                      <rect x="872" y={y - 9} width="64" height="18" fill="#10B981" rx="2" />
+                      <rect
+                        x="872"
+                        y={y - 9}
+                        width="64"
+                        height="18"
+                        fill="#10B981"
+                        rx="2"
+                      />
                       <text
                         x="904"
                         y={y + 3}
@@ -689,7 +780,11 @@ export const TradingChart: React.FC<TradingChartProps> = ({
             </div>
 
             <div className="flex-1 w-full relative">
-              <svg viewBox="0 0 860 330" className="w-full h-full" preserveAspectRatio="none">
+              <svg
+                viewBox="0 0 860 330"
+                className="w-full h-full"
+                preserveAspectRatio="none"
+              >
                 {/* Center Tick Mark line (0 bps) */}
                 <line
                   x1="430"
@@ -752,13 +847,25 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                   strokeDasharray="4 4"
                   strokeWidth="1.5"
                 />
-                <circle cx="440" cy="165" r="5" fill="#10B981" stroke="#07090E" strokeWidth="2" />
+                <circle
+                  cx="440"
+                  cy="165"
+                  r="5"
+                  fill="#10B981"
+                  stroke="#07090E"
+                  strokeWidth="2"
+                />
               </svg>
             </div>
 
             <div className="h-[28px] border-t border-line-default flex items-center justify-between px-2 text-2xs font-mono text-content-muted shrink-0 mt-2">
-              <span>Intra-batch sandwich MEV eliminated via single discrete clearing price.</span>
-              <span className="text-trade-cyan">Grid: K=101 ticks · 1 bp offset spacing</span>
+              <span>
+                Intra-batch sandwich MEV eliminated via single discrete clearing
+                price.
+              </span>
+              <span className="text-trade-cyan">
+                Grid: K=101 ticks · 1 bp offset spacing
+              </span>
             </div>
           </div>
         ) : (
@@ -783,36 +890,66 @@ export const TradingChart: React.FC<TradingChartProps> = ({
               </span>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
                 <div>
-                  <span className="text-content-muted text-2xs">Underlying / Market:</span>
-                  <div className="text-content-primary font-semibold">SOL-PERP (Solana)</div>
+                  <span className="text-content-muted text-2xs">
+                    Underlying / Market:
+                  </span>
+                  <div className="text-content-primary font-semibold">
+                    SOL-PERP (Solana)
+                  </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Settlement Asset:</span>
-                  <div className="text-content-primary font-semibold">Mock USDC (Micro-USDC)</div>
+                  <span className="text-content-muted text-2xs">
+                    Settlement Asset:
+                  </span>
+                  <div className="text-content-primary font-semibold">
+                    Mock USDC (Micro-USDC)
+                  </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Initial Margin (IMR):</span>
-                  <div className="text-trade-emerald font-semibold">10.00% (10x Max Lev)</div>
+                  <span className="text-content-muted text-2xs">
+                    Initial Margin (IMR):
+                  </span>
+                  <div className="text-trade-emerald font-semibold">
+                    10.00% (10x Max Lev)
+                  </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Maintenance (MMR):</span>
+                  <span className="text-content-muted text-2xs">
+                    Maintenance (MMR):
+                  </span>
                   <div className="text-trade-amber font-semibold">5.00%</div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Batch Duration (N):</span>
-                  <div className="text-trade-cyan font-semibold">2 Slots (~477 ms [MEASURED])</div>
+                  <span className="text-content-muted text-2xs">
+                    Batch Duration (N):
+                  </span>
+                  <div className="text-trade-cyan font-semibold">
+                    2 Slots (~477 ms [MEASURED])
+                  </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Price Collar:</span>
-                  <div className="text-content-primary font-semibold">±50 bps (101 Ticks)</div>
+                  <span className="text-content-muted text-2xs">
+                    Price Collar:
+                  </span>
+                  <div className="text-content-primary font-semibold">
+                    ±50 bps (101 Ticks)
+                  </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Tick Spacing:</span>
-                  <div className="text-content-primary font-semibold">1 bp (0.01% of oracle)</div>
+                  <span className="text-content-muted text-2xs">
+                    Tick Spacing:
+                  </span>
+                  <div className="text-content-primary font-semibold">
+                    1 bp (0.01% of oracle)
+                  </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Taker / Maker Fee:</span>
-                  <div className="text-content-primary font-semibold">5 bps (0.05%) / 0 bps</div>
+                  <span className="text-content-muted text-2xs">
+                    Taker / Maker Fee:
+                  </span>
+                  <div className="text-content-primary font-semibold">
+                    5 bps (0.05%) / 0 bps
+                  </div>
                 </div>
               </div>
             </div>
@@ -830,19 +967,27 @@ export const TradingChart: React.FC<TradingChartProps> = ({
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-1">
                 <div>
-                  <span className="text-content-muted text-2xs">24h Volume (reference):</span>
+                  <span className="text-content-muted text-2xs">
+                    24h Volume (reference):
+                  </span>
                   <div className="text-content-primary font-semibold tabular-nums">
                     {formatCompactUsd(stats?.volumeUsd || 33957991.07)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Open Interest (reference):</span>
+                  <span className="text-content-muted text-2xs">
+                    Open Interest (reference):
+                  </span>
                   <div className="text-content-primary font-semibold tabular-nums">
-                    {stats?.volumeSol ? `${formatNumber(stats.volumeSol, 0)} SOL` : "192,346 SOL"}
+                    {stats?.volumeSol
+                      ? `${formatNumber(stats.volumeSol, 0)} SOL`
+                      : "192,346 SOL"}
                   </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">24h Price Change (reference):</span>
+                  <span className="text-content-muted text-2xs">
+                    24h Price Change (reference):
+                  </span>
                   <div
                     className={`font-semibold tabular-nums ${
                       (stats?.priceChangePercent ?? 0) >= 0
@@ -854,20 +999,26 @@ export const TradingChart: React.FC<TradingChartProps> = ({
                   </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">24h High / Low (reference):</span>
+                  <span className="text-content-muted text-2xs">
+                    24h High / Low (reference):
+                  </span>
                   <div className="text-content-primary font-semibold tabular-nums">
                     ${(stats?.highPrice ?? 124.5).toFixed(2)} / $
                     {(stats?.lowPrice ?? 117.8).toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">8h Funding Rate (reference):</span>
+                  <span className="text-content-muted text-2xs">
+                    8h Funding Rate (reference):
+                  </span>
                   <div className="text-trade-amber font-semibold tabular-nums">
                     {formatFundingRate(stats?.fundingRate || 0.00041)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-content-muted text-2xs">Funding Countdown:</span>
+                  <span className="text-content-muted text-2xs">
+                    Funding Countdown:
+                  </span>
                   <div className="text-trade-cyan font-semibold tabular-nums">
                     {stats?.fundingCountdown || "08:00:00"}
                   </div>

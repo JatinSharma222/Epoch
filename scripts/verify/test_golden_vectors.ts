@@ -31,9 +31,14 @@ interface GoldenVector {
 }
 
 async function runAcceptanceTests() {
-  console.log("=== Running Acceptance Tests UX-1, UX-9, UX-10, UX-11 (T-29) ===");
+  console.log(
+    "=== Running Acceptance Tests UX-1, UX-9, UX-10, UX-11 (T-29) ==="
+  );
 
-  const vectorsPath = path.resolve(__dirname, "../../evidence/golden_vectors.json");
+  const vectorsPath = path.resolve(
+    __dirname,
+    "../../evidence/golden_vectors.json"
+  );
   if (!fs.existsSync(vectorsPath)) {
     throw new Error(`Golden vectors file not found at ${vectorsPath}`);
   }
@@ -58,7 +63,9 @@ async function runAcceptanceTests() {
         ux10Passed++;
         ux11Passed++;
       } else {
-        console.error(`Mismatch on vector ${v.id}: expected no trade, got trade`);
+        console.error(
+          `Mismatch on vector ${v.id}: expected no trade, got trade`
+        );
       }
       continue;
     }
@@ -69,7 +76,13 @@ async function runAcceptanceTests() {
     }
 
     // UX-1 Check: tick, matched, clearing price, marginals, and fills match reference engine
-    const price = clearingPrice(v.oracle_price, res.tick, v.k_ticks, v.tick_bps, 1000);
+    const price = clearingPrice(
+      v.oracle_price,
+      res.tick,
+      v.k_ticks,
+      v.tick_bps,
+      1000
+    );
     const fills = allocateOrderFills(v.orders, res);
 
     const ux1Match =
@@ -95,7 +108,12 @@ async function runAcceptanceTests() {
     }
 
     // UX-9, UX-10, UX-11 Checks on Matched-Volume Highlights (09-UX_SPEC §3.3)
-    const highlights = computeMatchedHighlights(v.bid_qty, v.ask_qty, res, v.k_ticks);
+    const highlights = computeMatchedHighlights(
+      v.bid_qty,
+      v.ask_qty,
+      res,
+      v.k_ticks
+    );
 
     // UX-9: Boxed rows equal filled ticks
     let ux9Match = true;
@@ -131,10 +149,16 @@ async function runAcceptanceTests() {
     // and no matched ask is above clearing line (tick > clearingTick)
     let ux11Match = true;
     for (const h of highlights) {
-      if ((h.bidStatus === "matched" || h.bidStatus === "marginal") && h.tick < res.tick) {
+      if (
+        (h.bidStatus === "matched" || h.bidStatus === "marginal") &&
+        h.tick < res.tick
+      ) {
         ux11Match = false;
       }
-      if ((h.askStatus === "matched" || h.askStatus === "marginal") && h.tick > res.tick) {
+      if (
+        (h.askStatus === "matched" || h.askStatus === "marginal") &&
+        h.tick > res.tick
+      ) {
         ux11Match = false;
       }
     }
@@ -142,10 +166,18 @@ async function runAcceptanceTests() {
   }
 
   console.log("\n=== Test Results Summary ===");
-  console.log(`UX-1 (Indicative Price & Golden Vector Match): ${ux1Passed}/${vectors.length} PASSED [MEASURED]`);
-  console.log(`UX-9 (Matched-Volume Solid Highlight Parity): ${ux9Passed}/${vectors.length} PASSED [MEASURED]`);
-  console.log(`UX-10 (Marginal Pro-Rata % & Dashed Border): ${ux10Passed}/${vectors.length} PASSED [MEASURED]`);
-  console.log(`UX-11 (On-Screen Matching Rationality): ${ux11Passed}/${vectors.length} PASSED [MEASURED]`);
+  console.log(
+    `UX-1 (Indicative Price & Golden Vector Match): ${ux1Passed}/${vectors.length} PASSED [MEASURED]`
+  );
+  console.log(
+    `UX-9 (Matched-Volume Solid Highlight Parity): ${ux9Passed}/${vectors.length} PASSED [MEASURED]`
+  );
+  console.log(
+    `UX-10 (Marginal Pro-Rata % & Dashed Border): ${ux10Passed}/${vectors.length} PASSED [MEASURED]`
+  );
+  console.log(
+    `UX-11 (On-Screen Matching Rationality): ${ux11Passed}/${vectors.length} PASSED [MEASURED]`
+  );
 
   if (
     ux1Passed === vectors.length &&
@@ -153,7 +185,9 @@ async function runAcceptanceTests() {
     ux10Passed === vectors.length &&
     ux11Passed === vectors.length
   ) {
-    console.log("\nALL ACCEPTANCE TESTS (UX-1, UX-9, UX-10, UX-11) PASSED! (Gate G3 Ready)\n");
+    console.log(
+      "\nALL ACCEPTANCE TESTS (UX-1, UX-9, UX-10, UX-11) PASSED! (Gate G3 Ready)\n"
+    );
   } else {
     process.exit(1);
   }

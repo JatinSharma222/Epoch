@@ -48,18 +48,102 @@ export interface OrderBookData {
 }
 
 const DEFAULT_TICKERS: MarketTicker[] = [
-  { symbol: "SOL-PERP", price: "$119.60", priceNum: 119.6, change: "-1.86%", changeNum: -1.86, isPositive: false },
-  { symbol: "BTC-PERP", price: "$84,790.00", priceNum: 84790, change: "-1.36%", changeNum: -1.36, isPositive: false },
-  { symbol: "ETH-PERP", price: "$2,642.10", priceNum: 2642.1, change: "+0.85%", changeNum: 0.85, isPositive: true },
-  { symbol: "JUP-PERP", price: "$0.884", priceNum: 0.884, change: "+5.22%", changeNum: 5.22, isPositive: true },
-  { symbol: "PYTH-PERP", price: "$0.342", priceNum: 0.342, change: "+0.93%", changeNum: 0.93, isPositive: true },
-  { symbol: "JTO-PERP", price: "$2.41", priceNum: 2.41, change: "-1.27%", changeNum: -1.27, isPositive: false },
-  { symbol: "TIA-PERP", price: "$5.84", priceNum: 5.84, change: "-2.11%", changeNum: -2.11, isPositive: false },
-  { symbol: "SUI-PERP", price: "$1.92", priceNum: 1.92, change: "+6.38%", changeNum: 6.38, isPositive: true },
-  { symbol: "INJ-PERP", price: "$21.15", priceNum: 21.15, change: "+1.18%", changeNum: 1.18, isPositive: true },
-  { symbol: "NEAR-PERP", price: "$4.95", priceNum: 4.95, change: "-0.82%", changeNum: -0.82, isPositive: false },
-  { symbol: "RENDER-PERP", price: "$5.62", priceNum: 5.62, change: "+3.14%", changeNum: 3.14, isPositive: true },
-  { symbol: "WIF-PERP", price: "$2.14", priceNum: 2.14, change: "+4.81%", changeNum: 4.81, isPositive: true },
+  {
+    symbol: "SOL-PERP",
+    price: "$119.60",
+    priceNum: 119.6,
+    change: "-1.86%",
+    changeNum: -1.86,
+    isPositive: false,
+  },
+  {
+    symbol: "BTC-PERP",
+    price: "$84,790.00",
+    priceNum: 84790,
+    change: "-1.36%",
+    changeNum: -1.36,
+    isPositive: false,
+  },
+  {
+    symbol: "ETH-PERP",
+    price: "$2,642.10",
+    priceNum: 2642.1,
+    change: "+0.85%",
+    changeNum: 0.85,
+    isPositive: true,
+  },
+  {
+    symbol: "JUP-PERP",
+    price: "$0.884",
+    priceNum: 0.884,
+    change: "+5.22%",
+    changeNum: 5.22,
+    isPositive: true,
+  },
+  {
+    symbol: "PYTH-PERP",
+    price: "$0.342",
+    priceNum: 0.342,
+    change: "+0.93%",
+    changeNum: 0.93,
+    isPositive: true,
+  },
+  {
+    symbol: "JTO-PERP",
+    price: "$2.41",
+    priceNum: 2.41,
+    change: "-1.27%",
+    changeNum: -1.27,
+    isPositive: false,
+  },
+  {
+    symbol: "TIA-PERP",
+    price: "$5.84",
+    priceNum: 5.84,
+    change: "-2.11%",
+    changeNum: -2.11,
+    isPositive: false,
+  },
+  {
+    symbol: "SUI-PERP",
+    price: "$1.92",
+    priceNum: 1.92,
+    change: "+6.38%",
+    changeNum: 6.38,
+    isPositive: true,
+  },
+  {
+    symbol: "INJ-PERP",
+    price: "$21.15",
+    priceNum: 21.15,
+    change: "+1.18%",
+    changeNum: 1.18,
+    isPositive: true,
+  },
+  {
+    symbol: "NEAR-PERP",
+    price: "$4.95",
+    priceNum: 4.95,
+    change: "-0.82%",
+    changeNum: -0.82,
+    isPositive: false,
+  },
+  {
+    symbol: "RENDER-PERP",
+    price: "$5.62",
+    priceNum: 5.62,
+    change: "+3.14%",
+    changeNum: 3.14,
+    isPositive: true,
+  },
+  {
+    symbol: "WIF-PERP",
+    price: "$2.14",
+    priceNum: 2.14,
+    change: "+4.81%",
+    changeNum: 4.81,
+    isPositive: true,
+  },
 ];
 
 /**
@@ -82,9 +166,12 @@ export async function fetchLiveTickers(): Promise<MarketTicker[]> {
       "WIFUSDT",
     ];
     const encoded = encodeURIComponent(JSON.stringify(symbols));
-    const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encoded}`, {
-      cache: "no-store",
-    });
+    const res = await fetch(
+      `https://api.binance.com/api/v3/ticker/24hr?symbols=${encoded}`,
+      {
+        cache: "no-store",
+      }
+    );
     if (!res.ok) throw new Error("Ticker fetch failed");
     const data = await res.json();
 
@@ -94,7 +181,10 @@ export async function fetchLiveTickers(): Promise<MarketTicker[]> {
       const chg = parseFloat(item.priceChangePercent);
       const formattedPrice =
         p >= 1000
-          ? `$${p.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          ? `$${p.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`
           : p >= 1
           ? `$${p.toFixed(2)}`
           : `$${p.toFixed(4)}`;
@@ -123,12 +213,17 @@ export async function fetchSolStats(): Promise<MarketStats> {
   const hoursToNextFunding = 7 - (currentHourUtc % 8);
   const minsToNextFunding = 59 - now.getUTCMinutes();
   const secsToNextFunding = 59 - now.getUTCSeconds();
-  const countdown = `${String(hoursToNextFunding).padStart(2, "0")}:${String(minsToNextFunding).padStart(2, "0")}:${String(secsToNextFunding).padStart(2, "0")}`;
+  const countdown = `${String(hoursToNextFunding).padStart(2, "0")}:${String(
+    minsToNextFunding
+  ).padStart(2, "0")}:${String(secsToNextFunding).padStart(2, "0")}`;
 
   try {
-    const res = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=SOLUSDT", {
-      cache: "no-store",
-    });
+    const res = await fetch(
+      "https://api.binance.com/api/v3/ticker/24hr?symbol=SOLUSDT",
+      {
+        cache: "no-store",
+      }
+    );
     if (!res.ok) throw new Error("Stats fetch failed");
     const d = await res.json();
 
@@ -215,7 +310,15 @@ export async function fetchLiveKlines(
       const low = Math.min(open, close) - 0.4;
       const isGreen = close >= open;
       const volume = Math.floor(Math.abs(delta) * 1200 + 400);
-      list.push({ time: Date.now() - (limit - i) * 3600000, open, high, low, close, volume, isGreen });
+      list.push({
+        time: Date.now() - (limit - i) * 3600000,
+        open,
+        high,
+        low,
+        close,
+        volume,
+        isGreen,
+      });
       current = close;
     }
     return list;
@@ -225,35 +328,46 @@ export async function fetchLiveKlines(
 /**
  * Fetch live order book depth
  */
-export async function fetchLiveDepth(markPrice: number): Promise<OrderBookData> {
+export async function fetchLiveDepth(
+  markPrice: number
+): Promise<OrderBookData> {
   try {
-    const res = await fetch("https://api.binance.com/api/v3/depth?symbol=SOLUSDT&limit=20", {
-      cache: "no-store",
-    });
+    const res = await fetch(
+      "https://api.binance.com/api/v3/depth?symbol=SOLUSDT&limit=20",
+      {
+        cache: "no-store",
+      }
+    );
     if (!res.ok) throw new Error("Depth fetch failed");
     const data = await res.json();
 
     let cumulativeAsk = 0;
-    const asks: BookRow[] = (data.asks || []).slice(0, 10).map((item: any, idx: number) => {
-      const price = parseFloat(item[0]);
-      const lots = Math.round(parseFloat(item[1]));
-      cumulativeAsk += lots;
-      const offset = Math.round(((price - markPrice) / markPrice) * 10000);
-      return { price, lots, cumulative: cumulativeAsk, offset };
-    });
+    const asks: BookRow[] = (data.asks || [])
+      .slice(0, 10)
+      .map((item: any, idx: number) => {
+        const price = parseFloat(item[0]);
+        const lots = Math.round(parseFloat(item[1]));
+        cumulativeAsk += lots;
+        const offset = Math.round(((price - markPrice) / markPrice) * 10000);
+        return { price, lots, cumulative: cumulativeAsk, offset };
+      });
 
     let cumulativeBid = 0;
-    const bids: BookRow[] = (data.bids || []).slice(0, 10).map((item: any, idx: number) => {
-      const price = parseFloat(item[0]);
-      const lots = Math.round(parseFloat(item[1]));
-      cumulativeBid += lots;
-      const offset = Math.round(((price - markPrice) / markPrice) * 10000);
-      return { price, lots, cumulative: cumulativeBid, offset };
-    });
+    const bids: BookRow[] = (data.bids || [])
+      .slice(0, 10)
+      .map((item: any, idx: number) => {
+        const price = parseFloat(item[0]);
+        const lots = Math.round(parseFloat(item[1]));
+        cumulativeBid += lots;
+        const offset = Math.round(((price - markPrice) / markPrice) * 10000);
+        return { price, lots, cumulative: cumulativeBid, offset };
+      });
 
     const totalBids = bids.reduce((acc, b) => acc + b.lots, 0);
     const totalAsks = asks.reduce((acc, a) => acc + a.lots, 0);
-    const bidRatio = Math.round((totalBids / (totalBids + totalAsks || 1)) * 100);
+    const bidRatio = Math.round(
+      (totalBids / (totalBids + totalAsks || 1)) * 100
+    );
 
     return { asks, bids, bidRatio };
   } catch {

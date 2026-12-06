@@ -43,7 +43,10 @@ import {
 import { PythOracleService } from "../../keeper/src/oracle";
 
 function getMintAuthorityPda(programId: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], programId);
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    programId
+  );
 }
 
 interface RunLog {
@@ -67,9 +70,15 @@ interface RunLog {
 }
 
 async function runRound12Test() {
-  console.log("=========================================================================");
-  console.log("     EPOCH PROTOCOL — ROUND 12 VAULT INVENTORY LIMIT REVERSAL TEST      ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "     EPOCH PROTOCOL — ROUND 12 VAULT INVENTORY LIMIT REVERSAL TEST      "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
   const rpcUrl =
     process.env.EPOCH_RPC_URL ||
@@ -101,15 +110,23 @@ async function runRound12Test() {
   const oracleService = new PythOracleService(connection);
 
   const marketAcc = await (program.account as any).market.fetch(marketPda);
-  const vaultUserAcc = await (program.account as any).userAccount.fetch(vaultUserPda);
+  const vaultUserAcc = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
   const maxInventoryLots = marketAcc.vaultParams.maxInventoryLots.toNumber();
 
   console.log(`Program ID:       ${program.programId.toBase58()}`);
   console.log(`Market PDA:       ${marketPda.toBase58()}`);
   console.log(`Vault Authority:  ${vaultAuthorityPda.toBase58()}`);
   console.log(`Vault User PDA:   ${vaultUserPda.toBase58()}`);
-  console.log(`Max Inventory:    ${maxInventoryLots} lots (${maxInventoryLots * 0.001} SOL)`);
-  console.log(`Start Inventory:  ${vaultUserAcc.basePosition.toNumber()} lots\n`);
+  console.log(
+    `Max Inventory:    ${maxInventoryLots} lots (${
+      maxInventoryLots * 0.001
+    } SOL)`
+  );
+  console.log(
+    `Start Inventory:  ${vaultUserAcc.basePosition.toNumber()} lots\n`
+  );
 
   // Create or load a dedicated test user wallet with plenty of collateral
   const testUser = Keypair.generate();
@@ -126,7 +143,10 @@ async function runRound12Test() {
   await provider.sendAndConfirm(fundSolTx, [admin]);
 
   // Create user ATA
-  const userAta = getAssociatedTokenAddressSync(quoteMintPda, testUser.publicKey);
+  const userAta = getAssociatedTokenAddressSync(
+    quoteMintPda,
+    testUser.publicKey
+  );
   const createAtaTx = new Transaction().add(
     createAssociatedTokenAccountInstruction(
       admin.publicKey,
@@ -189,10 +209,14 @@ async function runRound12Test() {
   });
 
   // Execute 20 one-sided 1.0 SOL BUYS
-  console.log("--- PHASE 1: 20 CONSECUTIVE 1.0 SOL BUYS (SATURATING SHORT INVENTORY) ---");
+  console.log(
+    "--- PHASE 1: 20 CONSECUTIVE 1.0 SOL BUYS (SATURATING SHORT INVENTORY) ---"
+  );
 
   for (let r = 1; r <= 20; r++) {
-    const curVault = await (program.account as any).userAccount.fetch(vaultUserPda);
+    const curVault = await (program.account as any).userAccount.fetch(
+      vaultUserPda
+    );
     const invBefore = curVault.basePosition.toNumber();
 
     let placeSig = "";
@@ -206,7 +230,8 @@ async function runRound12Test() {
       try {
         const curOracle = await oracleService.getLatestPrice();
         const curBatch = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         targetBatch = curBatch + 3;
         ringIndex = targetBatch % 8;
@@ -254,10 +279,15 @@ async function runRound12Test() {
           orderIx
         );
 
-        placeSig = await sendAndConfirmTransaction(connection, tx, [admin, testUser], {
-          commitment: "confirmed",
-          skipPreflight: true,
-        });
+        placeSig = await sendAndConfirmTransaction(
+          connection,
+          tx,
+          [admin, testUser],
+          {
+            commitment: "confirmed",
+            skipPreflight: true,
+          }
+        );
       } catch {
         await new Promise((res) => setTimeout(res, 250));
       }
@@ -265,7 +295,8 @@ async function runRound12Test() {
 
     // Wait for batch to close
     const closeSlot =
-      marketAcc.startSlot.toNumber() + (targetBatch + 1) * marketAcc.params.batchSlots;
+      marketAcc.startSlot.toNumber() +
+      (targetBatch + 1) * marketAcc.params.batchSlots;
     while (liveSlot < closeSlot) {
       await new Promise((res) => setTimeout(res, 100));
     }
@@ -320,7 +351,9 @@ async function runRound12Test() {
     }
 
     const batchAcc = await (program.account as any).batch.fetch(targetBatchPda);
-    const postVault = await (program.account as any).userAccount.fetch(vaultUserPda);
+    const postVault = await (program.account as any).userAccount.fetch(
+      vaultUserPda
+    );
     const invAfter = postVault.basePosition.toNumber();
     const matchedLots = batchAcc.matchedLots.toNumber();
     const clTick = batchAcc.clearingTick;
@@ -333,7 +366,14 @@ async function runRound12Test() {
         : `Limit exceeded (${invBefore} lots <= -${maxInventoryLots}). Ask quotes halted! 0 lots matched, order expired unfilled.`;
 
     console.log(
-      `Buy #${r.toString().padStart(2, " ")} | Batch #${targetBatch} | Inv: ${invBefore} -> ${invAfter} lots | Matched: ${matchedLots} / 1000 lots | Offset: ${offsetBps >= 0 ? "+" : ""}${offsetBps} bps | Tx: ${clearSig.slice(0, 16)}...`
+      `Buy #${r
+        .toString()
+        .padStart(
+          2,
+          " "
+        )} | Batch #${targetBatch} | Inv: ${invBefore} -> ${invAfter} lots | Matched: ${matchedLots} / 1000 lots | Offset: ${
+        offsetBps >= 0 ? "+" : ""
+      }${offsetBps} bps | Tx: ${clearSig.slice(0, 16)}...`
     );
 
     runLogs.push({
@@ -358,11 +398,19 @@ async function runRound12Test() {
   }
 
   // PHASE 2: 1.0 SOL SELL THAT FILLS AGAINST VAULT BIDS AND REDUCES INVENTORY
-  console.log("\n--- PHASE 2: 1.0 SOL SELL FILLING AGAINST VAULT BIDS (REDUCING INVENTORY) ---");
-  const vaultBeforeSell = await (program.account as any).userAccount.fetch(vaultUserPda);
+  console.log(
+    "\n--- PHASE 2: 1.0 SOL SELL FILLING AGAINST VAULT BIDS (REDUCING INVENTORY) ---"
+  );
+  const vaultBeforeSell = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
   const invBeforeSell = vaultBeforeSell.basePosition.toNumber();
 
-  console.log(`Vault Inventory Before Sell: ${invBeforeSell} lots (${(invBeforeSell * 0.001).toFixed(3)} SOL) [SHORT AT LIMIT]`);
+  console.log(
+    `Vault Inventory Before Sell: ${invBeforeSell} lots (${(
+      invBeforeSell * 0.001
+    ).toFixed(3)} SOL) [SHORT AT LIMIT]`
+  );
 
   let sellPlaceSig = "";
   let sellClearSig = "";
@@ -375,7 +423,8 @@ async function runRound12Test() {
     try {
       const curOracle = await oracleService.getLatestPrice();
       const curBatch = Math.floor(
-        (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+        (liveSlot - marketAcc.startSlot.toNumber()) /
+          marketAcc.params.batchSlots
       );
       sellTargetBatch = curBatch + 3;
       sellRingIndex = sellTargetBatch % 8;
@@ -423,10 +472,15 @@ async function runRound12Test() {
         orderIx
       );
 
-      sellPlaceSig = await sendAndConfirmTransaction(connection, tx, [admin, testUser], {
-        commitment: "confirmed",
-        skipPreflight: true,
-      });
+      sellPlaceSig = await sendAndConfirmTransaction(
+        connection,
+        tx,
+        [admin, testUser],
+        {
+          commitment: "confirmed",
+          skipPreflight: true,
+        }
+      );
     } catch {
       await new Promise((res) => setTimeout(res, 250));
     }
@@ -434,7 +488,8 @@ async function runRound12Test() {
 
   // Wait for batch to close
   const sellCloseSlot =
-    marketAcc.startSlot.toNumber() + (sellTargetBatch + 1) * marketAcc.params.batchSlots;
+    marketAcc.startSlot.toNumber() +
+    (sellTargetBatch + 1) * marketAcc.params.batchSlots;
   while (liveSlot < sellCloseSlot) {
     await new Promise((res) => setTimeout(res, 100));
   }
@@ -488,7 +543,9 @@ async function runRound12Test() {
   }
 
   const sellBatchAcc = await (program.account as any).batch.fetch(sellBatchPda);
-  const vaultAfterSell = await (program.account as any).userAccount.fetch(vaultUserPda);
+  const vaultAfterSell = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
   const invAfterSell = vaultAfterSell.basePosition.toNumber();
   const sellMatchedLots = sellBatchAcc.matchedLots.toNumber();
   const sellTick = sellBatchAcc.clearingTick;
@@ -499,8 +556,16 @@ async function runRound12Test() {
   console.log(`  Batch ID:         #${sellTargetBatch}`);
   console.log(`  Vault Before:     ${invBeforeSell} lots`);
   console.log(`  Vault After:      ${invAfterSell} lots`);
-  console.log(`  Inventory Delta:  ${invAfterSell - invBeforeSell} lots (REDUCED BY 1,000 LOTS!)`);
-  console.log(`  User Matched:     ${sellMatchedLots} / 1000 lots (${(sellMatchedLots / 1000) * 100}% fill)`);
+  console.log(
+    `  Inventory Delta:  ${
+      invAfterSell - invBeforeSell
+    } lots (REDUCED BY 1,000 LOTS!)`
+  );
+  console.log(
+    `  User Matched:     ${sellMatchedLots} / 1000 lots (${
+      (sellMatchedLots / 1000) * 100
+    }% fill)`
+  );
   console.log(`  Clearing Offset:  ${sellOffsetBps} bps`);
   console.log(`  Clearing Price:   $${sellPrice.toFixed(3)}`);
   console.log(`  Place Tx:         ${sellPlaceSig}`);
@@ -532,7 +597,8 @@ async function runRound12Test() {
     tested_at: new Date().toISOString(),
     network: "devnet",
     programId: program.programId.toBase58(),
-    upgrade_tx: "5HRnbiYa51Vo93KTVEG5oSj4goUCgqNrMCRehgA2Mujfk7gvwhqRnuFDNzvTSmL3xeu2PmmYGPbQnyQxnpGwpTzX",
+    upgrade_tx:
+      "5HRnbiYa51Vo93KTVEG5oSj4goUCgqNrMCRehgA2Mujfk7gvwhqRnuFDNzvTSmL3xeu2PmmYGPbQnyQxnpGwpTzX",
     test_wallet: testUser.publicKey.toBase58(),
     vault_parameters: {
       max_inventory_lots: maxInventoryLots,
@@ -564,9 +630,15 @@ async function runRound12Test() {
   fs.writeFileSync(evidenceFilePath, JSON.stringify(evidenceReport, null, 2));
   console.log(`\nEvidence written to: ${evidenceFilePath}`);
 
-  console.log("\n=========================================================================");
-  console.log("            ROUND 12 INVENTORY LIMIT REVERSAL TEST COMPLETE              ");
-  console.log("=========================================================================\n");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "            ROUND 12 INVENTORY LIMIT REVERSAL TEST COMPLETE              "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 }
 
 runRound12Test()

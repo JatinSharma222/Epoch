@@ -103,14 +103,27 @@ interface SoakReport {
 }
 
 async function main() {
-  const targetDurationSeconds = parseInt(process.env.SOAK_DURATION || "1800", 10); // default 30 min (1800s)
+  const targetDurationSeconds = parseInt(
+    process.env.SOAK_DURATION || "1800",
+    10
+  ); // default 30 min (1800s)
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
 
-  console.log("=================================================================");
-  console.log("    Epoch Protocol — Gate G4 Devnet Continuous Soak Harness     ");
-  console.log(`    Target Duration: ${targetDurationSeconds} seconds (${(targetDurationSeconds / 60).toFixed(1)} mins)`);
+  console.log(
+    "================================================================="
+  );
+  console.log(
+    "    Epoch Protocol — Gate G4 Devnet Continuous Soak Harness     "
+  );
+  console.log(
+    `    Target Duration: ${targetDurationSeconds} seconds (${(
+      targetDurationSeconds / 60
+    ).toFixed(1)} mins)`
+  );
   console.log(`    RPC Endpoint:    ${rpcUrl}`);
-  console.log("=================================================================\n");
+  console.log(
+    "=================================================================\n"
+  );
 
   let rpcCallCount = 0;
   const rawConnection = new Connection(rpcUrl, "confirmed");
@@ -135,9 +148,13 @@ async function main() {
   const adminSecret = JSON.parse(fs.readFileSync(keypairPath, "utf-8"));
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
 
   const [marketPda] = getMarketPda();
@@ -223,7 +240,11 @@ async function main() {
       (rpcCallCount / Math.max(0.1, elapsedSecs / 60)).toFixed(2)
     );
     report.rpc_telemetry.sol_spent = parseFloat(
-      Math.max(0, report.rpc_telemetry.start_balance_sol - report.rpc_telemetry.current_balance_sol).toFixed(5)
+      Math.max(
+        0,
+        report.rpc_telemetry.start_balance_sol -
+          report.rpc_telemetry.current_balance_sol
+      ).toFixed(5)
     );
 
     // Compute percentiles for clear-to-settle
@@ -231,23 +252,32 @@ async function main() {
     if (samples.length > 0) {
       const sorted = [...samples].sort((a, b) => a - b);
       report.latency_telemetry.clear_to_settle_ms.min = sorted[0];
-      report.latency_telemetry.clear_to_settle_ms.max = sorted[sorted.length - 1];
-      report.latency_telemetry.clear_to_settle_ms.p50 = sorted[Math.floor(sorted.length * 0.5)];
-      report.latency_telemetry.clear_to_settle_ms.p90 = sorted[Math.floor(sorted.length * 0.9)];
+      report.latency_telemetry.clear_to_settle_ms.max =
+        sorted[sorted.length - 1];
+      report.latency_telemetry.clear_to_settle_ms.p50 =
+        sorted[Math.floor(sorted.length * 0.5)];
+      report.latency_telemetry.clear_to_settle_ms.p90 =
+        sorted[Math.floor(sorted.length * 0.9)];
     }
 
-    const tracked = report.latency_telemetry.target_ahead_landing.total_orders_tracked;
-    const landed = report.latency_telemetry.target_ahead_landing.landed_in_target_batch;
+    const tracked =
+      report.latency_telemetry.target_ahead_landing.total_orders_tracked;
+    const landed =
+      report.latency_telemetry.target_ahead_landing.landed_in_target_batch;
     report.latency_telemetry.target_ahead_landing.on_time_success_rate_pct =
       tracked > 0 ? parseFloat(((landed / tracked) * 100).toFixed(2)) : 100.0;
 
     fs.writeFileSync(REPORT_FILE, JSON.stringify(report, null, 2));
   };
 
-  const sendTx = async (tx: Transaction, signers: Keypair[]): Promise<{ sig: string; ok: boolean; err?: string }> => {
+  const sendTx = async (
+    tx: Transaction,
+    signers: Keypair[]
+  ): Promise<{ sig: string; ok: boolean; err?: string }> => {
     report.transactions.total_submitted++;
     try {
-      const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
+      const { blockhash, lastValidBlockHeight } =
+        await connection.getLatestBlockhash("confirmed");
       tx.recentBlockhash = blockhash;
       tx.feePayer = admin.publicKey;
       tx.sign(...signers);
@@ -263,7 +293,8 @@ async function main() {
       if (res.value.err) {
         const cause = JSON.stringify(res.value.err);
         report.transactions.failed++;
-        report.transactions.failure_causes[cause] = (report.transactions.failure_causes[cause] || 0) + 1;
+        report.transactions.failure_causes[cause] =
+          (report.transactions.failure_causes[cause] || 0) + 1;
         return { sig, ok: false, err: cause };
       }
       report.transactions.confirmed++;
@@ -271,7 +302,8 @@ async function main() {
     } catch (e: any) {
       const msg = e.message || String(e);
       report.transactions.failed++;
-      report.transactions.failure_causes[msg] = (report.transactions.failure_causes[msg] || 0) + 1;
+      report.transactions.failure_causes[msg] =
+        (report.transactions.failure_causes[msg] || 0) + 1;
       return { sig: "", ok: false, err: msg };
     }
   };
@@ -284,7 +316,9 @@ async function main() {
     hash.update(Buffer.from([idx, 77, 99])); // deterministic seed
     return Keypair.fromSeed(hash.digest());
   });
-  const traderAtas = traders.map((t) => getAssociatedTokenAddressSync(quoteMintPda, t.publicKey));
+  const traderAtas = traders.map((t) =>
+    getAssociatedTokenAddressSync(quoteMintPda, t.publicKey)
+  );
   const [t1Pda] = getUserPda(traders[0].publicKey);
   const [t2Pda] = getUserPda(traders[1].publicKey);
   const [t3Pda] = getUserPda(traders[2].publicKey);
@@ -367,7 +401,9 @@ async function main() {
   report.latency_telemetry.target_ahead_landing.lookahead_L = lookaheadL;
   report.latency_telemetry.target_ahead_landing.batch_duration_N = batchSlotsN;
 
-  console.log(`Starting continuous soak loop (L=${lookaheadL}, N=${batchSlotsN} slots)...`);
+  console.log(
+    `Starting continuous soak loop (L=${lookaheadL}, N=${batchSlotsN} slots)...`
+  );
   loopStartTime = Date.now();
   report.start_time = new Date(loopStartTime).toISOString();
   saveReport();
@@ -381,7 +417,9 @@ async function main() {
     const u1Pre = await (program.account as any).userAccount.fetch(t1Pda);
     const u2Pre = await (program.account as any).userAccount.fetch(t2Pda);
     const u3Pre = await (program.account as any).userAccount.fetch(t3Pda);
-    const vuPre = await (program.account as any).userAccount.fetch(vaultUserPda);
+    const vuPre = await (program.account as any).userAccount.fetch(
+      vaultUserPda
+    );
 
     // Fetch freshest slot and blockhash concurrently
     const [currentSlot, latestBlockhash] = await Promise.all([
@@ -393,8 +431,12 @@ async function main() {
     const ringIndex = targetBatch % 8;
     const [targetBatchPda] = getBatchPda(ringIndex);
 
-    const prioIx = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 });
-    const limitIx = ComputeBudgetProgram.setComputeUnitLimit({ units: 600_000 });
+    const prioIx = ComputeBudgetProgram.setComputeUnitPrice({
+      microLamports: 100_000,
+    });
+    const limitIx = ComputeBudgetProgram.setComputeUnitLimit({
+      units: 600_000,
+    });
     const bundleTx = new Transaction({
       recentBlockhash: latestBlockhash.blockhash,
       feePayer: admin.publicKey,
@@ -431,7 +473,7 @@ async function main() {
         .placeOrder({
           targetBatch: new anchor.BN(targetBatch),
           ringIndex,
-          slotId: (loopIteration % 6),
+          slotId: loopIteration % 6,
           side: 0, // BUY
           tick: t0Tick,
           lots: lots1,
@@ -448,7 +490,7 @@ async function main() {
         .placeOrder({
           targetBatch: new anchor.BN(targetBatch),
           ringIndex,
-          slotId: (loopIteration % 6),
+          slotId: loopIteration % 6,
           side: 1, // SELL
           tick: t1Tick,
           lots: lots2,
@@ -488,16 +530,19 @@ async function main() {
     }
 
     const numOrdersPlaced = hasT3Order ? 3 : 2;
-    report.latency_telemetry.target_ahead_landing.total_orders_tracked += numOrdersPlaced;
+    report.latency_telemetry.target_ahead_landing.total_orders_tracked +=
+      numOrdersPlaced;
     const signers = [admin, traders[0], traders[1]];
     if (hasT3Order) {
       signers.push(traders[2]);
     }
     const placeRes = await sendTx(bundleTx, signers);
     if (placeRes.ok) {
-      report.latency_telemetry.target_ahead_landing.landed_in_target_batch += numOrdersPlaced;
+      report.latency_telemetry.target_ahead_landing.landed_in_target_batch +=
+        numOrdersPlaced;
     } else {
-      report.latency_telemetry.target_ahead_landing.missed_target_batch += numOrdersPlaced;
+      report.latency_telemetry.target_ahead_landing.missed_target_batch +=
+        numOrdersPlaced;
     }
 
     // Random cancel/replace test with target-ahead
@@ -530,9 +575,18 @@ async function main() {
 
     // 3. Check Batch State Before Clearing
     report.batches.total_evaluated++;
-    const batchData = await (program.account as any).batch.fetch(targetBatchPda);
-    if (batchData.batchId.toNumber() !== targetBatch || batchData.status !== 1) {
-      console.log(`  Batch #${targetBatch} not open on-chain (status=${batchData.status}, id=${batchData.batchId.toNumber()}), skipping clear`);
+    const batchData = await (program.account as any).batch.fetch(
+      targetBatchPda
+    );
+    if (
+      batchData.batchId.toNumber() !== targetBatch ||
+      batchData.status !== 1
+    ) {
+      console.log(
+        `  Batch #${targetBatch} not open on-chain (status=${
+          batchData.status
+        }, id=${batchData.batchId.toNumber()}), skipping clear`
+      );
       report.batches.empty_batches++;
       saveReport();
       continue;
@@ -564,15 +618,20 @@ async function main() {
       [admin]
     );
 
-    const clearedBatch = await (program.account as any).batch.fetch(targetBatchPda);
+    const clearedBatch = await (program.account as any).batch.fetch(
+      targetBatchPda
+    );
     const matchedLots = clearedBatch.matchedLots.toNumber();
     const clearingTick = clearedBatch.clearingTick;
     const batchStatus = clearedBatch.status;
 
     if (batchStatus === 3) {
       report.batches.void_batches++;
-      const reasonStr = `reason_${clearedBatch.voidReason || "oracle_or_timing"}`;
-      report.batches.void_reasons[reasonStr] = (report.batches.void_reasons[reasonStr] || 0) + 1;
+      const reasonStr = `reason_${
+        clearedBatch.voidReason || "oracle_or_timing"
+      }`;
+      report.batches.void_reasons[reasonStr] =
+        (report.batches.void_reasons[reasonStr] || 0) + 1;
     } else if (matchedLots === 0) {
       report.batches.empty_batches++;
     } else {
@@ -627,10 +686,13 @@ async function main() {
       const u1Post = await (program.account as any).userAccount.fetch(t1Pda);
       const u2Post = await (program.account as any).userAccount.fetch(t2Pda);
       const u3Post = await (program.account as any).userAccount.fetch(t3Pda);
-      const vuPost = await (program.account as any).userAccount.fetch(vaultUserPda);
+      const vuPost = await (program.account as any).userAccount.fetch(
+        vaultUserPda
+      );
 
       const deltaBaseLots =
-        (u1Post.basePosition.toNumber() - u1Pre.basePosition.toNumber()) +
+        u1Post.basePosition.toNumber() -
+        u1Pre.basePosition.toNumber() +
         (u2Post.basePosition.toNumber() - u2Pre.basePosition.toNumber()) +
         (u3Post.basePosition.toNumber() - u3Pre.basePosition.toNumber()) +
         (vuPost.basePosition.toNumber() - vuPre.basePosition.toNumber());
@@ -639,11 +701,14 @@ async function main() {
         report.invariants.i1_passed++;
       } else {
         report.invariants.i1_failed++;
-        console.warn(`[Invariant I-1 Violation] Delta base lots: ${deltaBaseLots}`);
+        console.warn(
+          `[Invariant I-1 Violation] Delta base lots: ${deltaBaseLots}`
+        );
       }
     }
 
-    report.rpc_telemetry.current_balance_sol = (await connection.getBalance(admin.publicKey)) / 1e9;
+    report.rpc_telemetry.current_balance_sol =
+      (await connection.getBalance(admin.publicKey)) / 1e9;
     saveReport();
 
     const elapsed = Math.floor((Date.now() - loopStartTime) / 1000);

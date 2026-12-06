@@ -16,9 +16,15 @@ async function sleep(ms: number) {
 }
 
 async function main() {
-  console.log("===============================================================================");
-  console.log("       MEASURING VENUE CHANNELS: UPDATE RATES & AGE DISTRIBUTION               ");
-  console.log("===============================================================================");
+  console.log(
+    "==============================================================================="
+  );
+  console.log(
+    "       MEASURING VENUE CHANNELS: UPDATE RATES & AGE DISTRIBUTION               "
+  );
+  console.log(
+    "==============================================================================="
+  );
 
   const aggregator = new MultiVenueAggregator({
     heartbeatMaxAgeMs: 10_000,
@@ -52,7 +58,8 @@ async function main() {
   const startTime = Date.now();
   let samplesCount = 0;
 
-  for (let s = 0; s < durationSec * 2; s++) { // Sample twice per second (500ms)
+  for (let s = 0; s < durationSec * 2; s++) {
+    // Sample twice per second (500ms)
     await sleep(500);
     const agg = aggregator.getLatestAggregate();
     if (agg && agg.sourceAgesMs) {
@@ -69,57 +76,80 @@ async function main() {
   const totalElapsedSec = (endTime - startTime) / 1000;
   const finalHealth = aggregator.getVenueHealth();
 
-  console.log("\n===============================================================================");
-  console.log(`RESULTS: VENUE UPDATE RATES (${totalElapsedSec.toFixed(1)}s run) [MEASURED]`);
-  console.log("===============================================================================");
+  console.log(
+    "\n==============================================================================="
+  );
+  console.log(
+    `RESULTS: VENUE UPDATE RATES (${totalElapsedSec.toFixed(
+      1
+    )}s run) [MEASURED]`
+  );
+  console.log(
+    "==============================================================================="
+  );
   console.log(
     "Venue".padEnd(14) +
-    "Channel Type".padEnd(20) +
-    "Total Msgs".padEnd(14) +
-    "Msgs/sec".padEnd(12) +
-    "Avg Gap (ms)"
+      "Channel Type".padEnd(20) +
+      "Total Msgs".padEnd(14) +
+      "Msgs/sec".padEnd(12) +
+      "Avg Gap (ms)"
   );
   console.log("-".repeat(70));
 
   for (const h of finalHealth) {
     const msgs = h.messageCount - (initialCounts[h.venueId] || 0);
     const msgsPerSec = (msgs / totalElapsedSec).toFixed(2);
-    const avgGapMs = msgs > 0 ? (totalElapsedSec * 1000 / msgs).toFixed(0) : "N/A";
+    const avgGapMs =
+      msgs > 0 ? ((totalElapsedSec * 1000) / msgs).toFixed(0) : "N/A";
     const channelType =
-      h.venueId === "coinbase" ? "level2_batch (book)" :
-      h.venueId === "kraken" ? "ticker BBO (book)" :
-      h.venueId === "bybit" ? "orderbook.1 (book)" :
-      h.venueId === "backpack" ? "bookTicker (book)" :
-      h.venueId === "hyperliquid" ? "l2Book (book)" :
-      "bookTicker (book)";
+      h.venueId === "coinbase"
+        ? "level2_batch (book)"
+        : h.venueId === "kraken"
+        ? "ticker BBO (book)"
+        : h.venueId === "bybit"
+        ? "orderbook.1 (book)"
+        : h.venueId === "backpack"
+        ? "bookTicker (book)"
+        : h.venueId === "hyperliquid"
+        ? "l2Book (book)"
+        : "bookTicker (book)";
 
     console.log(
       h.name.padEnd(14) +
-      channelType.padEnd(20) +
-      msgs.toString().padEnd(14) +
-      msgsPerSec.padEnd(12) +
-      avgGapMs
+        channelType.padEnd(20) +
+        msgs.toString().padEnd(14) +
+        msgsPerSec.padEnd(12) +
+        avgGapMs
     );
   }
 
-  console.log("\n===============================================================================");
-  console.log("AGE DISTRIBUTION OF VENUE PRICES ACTUALLY USED IN MEDIAN (ms) [MEASURED]");
-  console.log("===============================================================================");
+  console.log(
+    "\n==============================================================================="
+  );
+  console.log(
+    "AGE DISTRIBUTION OF VENUE PRICES ACTUALLY USED IN MEDIAN (ms) [MEASURED]"
+  );
+  console.log(
+    "==============================================================================="
+  );
   console.log(
     "Venue".padEnd(14) +
-    "Samples".padEnd(10) +
-    "Min".padEnd(8) +
-    "P50".padEnd(8) +
-    "P90".padEnd(8) +
-    "P99".padEnd(8) +
-    "Max"
+      "Samples".padEnd(10) +
+      "Min".padEnd(8) +
+      "P50".padEnd(8) +
+      "P90".padEnd(8) +
+      "P99".padEnd(8) +
+      "Max"
   );
   console.log("-".repeat(70));
 
   function percentile(arr: number[], p: number): number {
     if (arr.length === 0) return 0;
     const sorted = [...arr].sort((a, b) => a - b);
-    const idx = Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length));
+    const idx = Math.min(
+      sorted.length - 1,
+      Math.floor((p / 100) * sorted.length)
+    );
     return sorted[idx];
   }
 
@@ -136,12 +166,12 @@ async function main() {
 
     console.log(
       vId.padEnd(14) +
-      ages.length.toString().padEnd(10) +
-      min.toString().padEnd(8) +
-      p50.toString().padEnd(8) +
-      p90.toString().padEnd(8) +
-      p99.toString().padEnd(8) +
-      max.toString()
+        ages.length.toString().padEnd(10) +
+        min.toString().padEnd(8) +
+        p50.toString().padEnd(8) +
+        p90.toString().padEnd(8) +
+        p99.toString().padEnd(8) +
+        max.toString()
     );
   }
 

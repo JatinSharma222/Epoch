@@ -19,9 +19,7 @@ import { parseOrderError } from "../../app/src/lib/errors";
 async function main() {
   console.log("=== Testing UI Order Error Handling ===");
 
-  const rpcUrl =
-    process.env.EPOCH_RPC_URL ||
-    "https://api.devnet.solana.com";
+  const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const connection = new Connection(rpcUrl, "confirmed");
 
   const adminKeyPath =
@@ -92,7 +90,9 @@ async function main() {
   }
 
   if (!caughtError) {
-    throw new Error("FAIL: Order on closed batch should have failed but succeeded!");
+    throw new Error(
+      "FAIL: Order on closed batch should have failed but succeeded!"
+    );
   }
 
   console.log("\n[1] Raw Error Caught:");
@@ -105,7 +105,9 @@ async function main() {
 
   // Assertions
   if (friendlyMessage.includes("Unknown action")) {
-    throw new Error(`FAIL: Friendly message contains 'Unknown action'! Message: "${friendlyMessage}"`);
+    throw new Error(
+      `FAIL: Friendly message contains 'Unknown action'! Message: "${friendlyMessage}"`
+    );
   }
 
   if (friendlyMessage !== "Missed the batch, nothing was filled, retry") {
@@ -113,14 +115,20 @@ async function main() {
       `FAIL: Expected 'Missed the batch, nothing was filled, retry', got: "${friendlyMessage}"`
     );
   }
-  console.log("✓ PASS: Closed batch correctly mapped to 'Missed the batch, nothing was filled, retry'");
+  console.log(
+    "✓ PASS: Closed batch correctly mapped to 'Missed the batch, nothing was filled, retry'"
+  );
 
   // Test synthetic 6007
-  const synthetic6007 = new Error("AnchorError thrown in programs/epoch. Error Code: RingSlotBusy. Error Number: 6007.");
+  const synthetic6007 = new Error(
+    "AnchorError thrown in programs/epoch. Error Code: RingSlotBusy. Error Number: 6007."
+  );
   const msg6007 = parseOrderError(synthetic6007);
   console.log(`\n[3] Synthetic 6007 parsed: "${msg6007}"`);
   if (!msg6007.includes("Ring buffer busy")) {
-    throw new Error(`FAIL: Expected ring buffer busy message, got: "${msg6007}"`);
+    throw new Error(
+      `FAIL: Expected ring buffer busy message, got: "${msg6007}"`
+    );
   }
   console.log("✓ PASS: 6007 mapped to friendly Ring buffer busy message");
 
@@ -129,9 +137,13 @@ async function main() {
   const msgUndef = parseOrderError(syntheticUndef);
   console.log(`\n[4] Synthetic undefined action parsed: "${msgUndef}"`);
   if (msgUndef.includes("Unknown action") || msgUndef.includes("undefined")) {
-    throw new Error(`FAIL: Friendly message leaked raw undefined artifact: "${msgUndef}"`);
+    throw new Error(
+      `FAIL: Friendly message leaked raw undefined artifact: "${msgUndef}"`
+    );
   }
-  console.log("✓ PASS: Raw 'Unknown action undefined' sanitized to friendly retry message");
+  console.log(
+    "✓ PASS: Raw 'Unknown action undefined' sanitized to friendly retry message"
+  );
 
   console.log("\n==============================================");
   console.log("✓ ALL UI ERROR PARSING TESTS PASSED [MEASURED]");

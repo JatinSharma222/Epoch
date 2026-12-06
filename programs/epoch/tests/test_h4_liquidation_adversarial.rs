@@ -61,7 +61,11 @@ fn calculate_bankruptcy_price(
 ) -> u64 {
     assert!(base_position_lots != 0, "Position cannot be zero");
     let abs_q = base_position_lots.abs() as i128;
-    let sign_q = if base_position_lots > 0 { 1i128 } else { -1i128 };
+    let sign_q = if base_position_lots > 0 {
+        1i128
+    } else {
+        -1i128
+    };
     let net_cash = collateral as i128 - funding_accrued as i128;
 
     let numerator = entry_notional as i128 - sign_q * net_cash;
@@ -102,14 +106,31 @@ fn test_h4_first_principles_bankruptcy_price_long_and_short() {
     let collateral_long = 100_000_000i64;
     let funding_long = 10_000_000i64;
 
-    let p_bk_long = calculate_bankruptcy_price(collateral_long, entry_notional_long, lots_long, funding_long);
+    let p_bk_long = calculate_bankruptcy_price(
+        collateral_long,
+        entry_notional_long,
+        lots_long,
+        funding_long,
+    );
     // P_bk = (1000 / 10,000) * (1,500,000,000 - 1 * (100,000,000 - 10,000,000))
     // P_bk = 0.1 * (1,500,000,000 - 90,000,000) = 0.1 * 1,410,000,000 = 141_000_000 ($141.00)
-    assert_eq!(p_bk_long, 141_000_000, "Bankruptcy price for long should be $141.00");
+    assert_eq!(
+        p_bk_long, 141_000_000,
+        "Bankruptcy price for long should be $141.00"
+    );
 
     // Verify equity at P_bk is identically ZERO
-    let equity_at_bk_long = calculate_equity(collateral_long, entry_notional_long, lots_long, funding_long, p_bk_long);
-    assert_eq!(equity_at_bk_long, 0, "Long equity at P_bk must be identically zero");
+    let equity_at_bk_long = calculate_equity(
+        collateral_long,
+        entry_notional_long,
+        lots_long,
+        funding_long,
+        p_bk_long,
+    );
+    assert_eq!(
+        equity_at_bk_long, 0,
+        "Long equity at P_bk must be identically zero"
+    );
 
     // Case 2: Short position of -10 SOL (-10,000 lots) sold at $150 ($1,500 entry notional)
     // Collateral = $100 USDC. Accrued funding = -$5 USDC.
@@ -118,14 +139,31 @@ fn test_h4_first_principles_bankruptcy_price_long_and_short() {
     let collateral_short = 100_000_000i64;
     let funding_short = -5_000_000i64;
 
-    let p_bk_short = calculate_bankruptcy_price(collateral_short, entry_notional_short, lots_short, funding_short);
+    let p_bk_short = calculate_bankruptcy_price(
+        collateral_short,
+        entry_notional_short,
+        lots_short,
+        funding_short,
+    );
     // P_bk = (1000 / 10,000) * (-1,500,000,000 - (-1) * (100,000,000 - (-5,000,000)))
     // P_bk = 0.1 * (-1,500,000,000 + 105,000,000) -> abs value = 0.1 * 1,605,000,000 = 160_500_000 ($160.50)
-    assert_eq!(p_bk_short, 160_500_000, "Bankruptcy price for short should be $160.50");
+    assert_eq!(
+        p_bk_short, 160_500_000,
+        "Bankruptcy price for short should be $160.50"
+    );
 
     // Verify equity at P_bk is identically ZERO
-    let equity_at_bk_short = calculate_equity(collateral_short, entry_notional_short, lots_short, funding_short, p_bk_short);
-    assert_eq!(equity_at_bk_short, 0, "Short equity at P_bk must be identically zero");
+    let equity_at_bk_short = calculate_equity(
+        collateral_short,
+        entry_notional_short,
+        lots_short,
+        funding_short,
+        p_bk_short,
+    );
+    assert_eq!(
+        equity_at_bk_short, 0,
+        "Short equity at P_bk must be identically zero"
+    );
 }
 
 #[test]
@@ -152,16 +190,28 @@ fn test_h4_zero_notional_bad_debt_invariant() {
     let drawn_from_insurance_a = cash_deficit.min(insurance_fund_a);
     let bad_debt_a = cash_deficit.saturating_sub(drawn_from_insurance_a);
     assert_eq!(drawn_from_insurance_a, 150_000_000);
-    assert_eq!(bad_debt_a, 0, "Zero bad debt when insurance fund covers deficit");
-    assert_ne!(bad_debt_a, contract_notional, "Notional must NOT be recorded as bad debt");
+    assert_eq!(
+        bad_debt_a, 0,
+        "Zero bad debt when insurance fund covers deficit"
+    );
+    assert_ne!(
+        bad_debt_a, contract_notional,
+        "Notional must NOT be recorded as bad debt"
+    );
 
     // Scenario B: Insurance fund has $50 USDC (exhausted, $100 deficit remains)
     let insurance_fund_b = 50_000_000u64;
     let drawn_from_insurance_b = cash_deficit.min(insurance_fund_b);
     let bad_debt_b = cash_deficit.saturating_sub(drawn_from_insurance_b);
     assert_eq!(drawn_from_insurance_b, 50_000_000);
-    assert_eq!(bad_debt_b, 100_000_000, "Bad debt records strictly the uncovered $100 cash deficit");
-    assert_ne!(bad_debt_b, contract_notional, "Bad debt is $100, NOT $1,300 contract notional");
+    assert_eq!(
+        bad_debt_b, 100_000_000,
+        "Bad debt records strictly the uncovered $100 cash deficit"
+    );
+    assert_ne!(
+        bad_debt_b, contract_notional,
+        "Bad debt is $100, NOT $1,300 contract notional"
+    );
 }
 
 #[test]
@@ -169,15 +219,13 @@ fn test_h4_double_entry_balance_sheet_conservation() {
     // Test double-entry balance sheet conservation across 7 entities:
     // Initial balances:
     let mut liquidatee_collateral = 20_000_000i64; // $20
-    let mut winners_collateral = 500_000_000i64;   // $500
-    let mut insurance_fund = 40_000_000u64;        // $40
+    let mut winners_collateral = 500_000_000i64; // $500
+    let mut insurance_fund = 40_000_000u64; // $40
     let mut bad_debt = 0u64;
     let mut liquidator_bounty = 0u64;
-    let mut fee_pool = 100_000_000u64;             // $100
-    let vault_token_balance = (liquidatee_collateral as u64)
-        + (winners_collateral as u64)
-        + insurance_fund
-        + fee_pool; // $660
+    let mut fee_pool = 100_000_000u64; // $100
+    let vault_token_balance =
+        (liquidatee_collateral as u64) + (winners_collateral as u64) + insurance_fund + fee_pool; // $660
 
     // Liquidatee position: 5 SOL bought at $150 ($750 notional).
     // Price drops to $130 (-$100 loss -> Equity = $20 - $100 = -$80)
@@ -237,7 +285,13 @@ fn test_h4_partial_liquidation_step_and_margin_recalculation() {
     let entry_notional = 150_000_000i64;
     let current_price = 145_000_000u64;
 
-    let equity_before = calculate_equity(collateral_before, entry_notional, lots_before, 0, current_price);
+    let equity_before = calculate_equity(
+        collateral_before,
+        entry_notional,
+        lots_before,
+        0,
+        current_price,
+    );
     assert_eq!(equity_before, 5_000_000);
     let mmr_before = (lots_before.unsigned_abs() * current_price * mmr_bps) / 1000 / 10_000;
     assert_eq!(mmr_before, 7_250_000);
@@ -260,7 +314,13 @@ fn test_h4_partial_liquidation_step_and_margin_recalculation() {
     let entry_notional_after = entry_notional - (delta_lots * 150_000_000 / 1000);
 
     // Recalculate equity and MMR post-liquidation:
-    let equity_after = calculate_equity(collateral_after, entry_notional_after, lots_after, 0, current_price);
+    let equity_after = calculate_equity(
+        collateral_after,
+        entry_notional_after,
+        lots_after,
+        0,
+        current_price,
+    );
     let mmr_after = (lots_after.unsigned_abs() * current_price * mmr_bps) / 1000 / 10_000; // 500 * $145 * 5% = $3.625
 
     // Post-liquidation collateral = $10.00 - $2.50 - $0.725 = $6.775
@@ -295,7 +355,11 @@ fn test_h4_backstop_capacity_saturation_and_liquidation_locked_state() {
     // User is flagged LIQUIDATION_LOCKED (1 << 0)
     let mut user_flags = 0u8;
     user_flags |= 1 << 0; // LIQUIDATION_LOCKED
-    assert_eq!(user_flags & 1, 1, "Account enters LIQUIDATION_LOCKED quarantine");
+    assert_eq!(
+        user_flags & 1,
+        1,
+        "Account enters LIQUIDATION_LOCKED quarantine"
+    );
 
     // Deposit curing: User deposits $10.00 USDC
     let deposit = 10_000_000i64;
@@ -305,7 +369,11 @@ fn test_h4_backstop_capacity_saturation_and_liquidation_locked_state() {
     if simulated_equity >= simulated_mmr {
         user_flags &= !(1 << 0); // Clear quarantine flag
     }
-    assert_eq!(user_flags & 1, 0, "Quarantine cleared upon successful collateral deposit");
+    assert_eq!(
+        user_flags & 1,
+        0,
+        "Quarantine cleared upon successful collateral deposit"
+    );
 }
 
 #[test]
@@ -323,8 +391,14 @@ fn test_h4_adl_counterparty_selection_and_execution() {
     // Trader 3: Unprofitable position (-10%)
     let score3 = calculate_adl_score(100_000_000, 200_000_000, 1_000, oracle_price);
 
-    assert!(score1 > score2, "Higher leverage/profit position must have higher ADL priority");
-    assert_eq!(score3, 0, "Unprofitable position must NOT be selected for ADL (score = 0)");
+    assert!(
+        score1 > score2,
+        "Higher leverage/profit position must have higher ADL priority"
+    );
+    assert_eq!(
+        score3, 0,
+        "Unprofitable position must NOT be selected for ADL (score = 0)"
+    );
 
     // Execute ADL against Trader 1 first:
     let trader1_lots = 1_000i64;
@@ -338,5 +412,8 @@ fn test_h4_adl_counterparty_selection_and_execution() {
     assert_eq!(adl_executed_2, 1_000);
 
     let final_bankrupt_lots = remaining_bankrupt - adl_executed_2;
-    assert_eq!(final_bankrupt_lots, 0, "All bankrupt lots successfully auto-deleveraged");
+    assert_eq!(
+        final_bankrupt_lots, 0,
+        "All bankrupt lots successfully auto-deleveraged"
+    );
 }

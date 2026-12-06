@@ -1,5 +1,11 @@
 import * as anchor from "@coral-xyz/anchor";
-import { Connection, Keypair, PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY } from "@solana/web3.js";
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  SYSVAR_RENT_PUBKEY,
+} from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import * as fs from "fs";
 import * as path from "path";
@@ -15,10 +21,19 @@ import {
 } from "../../app/src/lib/constants";
 
 async function main() {
-  const rpcUrl = process.env.ANCHOR_PROVIDER_URL || process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
-  console.log(`\n=============================================================================`);
-  console.log(`        INITIALIZING FRESH EPOCH V1 MARKET & RING SLOTS ON DEVNET            `);
-  console.log(`=============================================================================`);
+  const rpcUrl =
+    process.env.ANCHOR_PROVIDER_URL ||
+    process.env.EPOCH_RPC_URL ||
+    "https://api.devnet.solana.com";
+  console.log(
+    `\n=============================================================================`
+  );
+  console.log(
+    `        INITIALIZING FRESH EPOCH V1 MARKET & RING SLOTS ON DEVNET            `
+  );
+  console.log(
+    `=============================================================================`
+  );
   console.log(`RPC Endpoint:   ${rpcUrl}`);
   console.log(`Program ID:     ${PROGRAM_ID.toBase58()}`);
 
@@ -27,7 +42,10 @@ async function main() {
   // Load authority keypair
   const keypairPath =
     process.env.ANCHOR_WALLET ||
-    path.join(process.env.HOME || "", ".config/solana/epoch-v1-keys/epoch-authority-keypair.json");
+    path.join(
+      process.env.HOME || "",
+      ".config/solana/epoch-v1-keys/epoch-authority-keypair.json"
+    );
 
   if (!fs.existsSync(keypairPath)) {
     throw new Error(`Authority keypair not found at ${keypairPath}`);
@@ -87,8 +105,8 @@ async function main() {
       kTicks: 101,
       tickBps: 1,
       imrBps: 1000, // 10%
-      mmrBps: 500,  // 5%
-      feeBps: 5,    // 5 bps
+      mmrBps: 500, // 5%
+      feeBps: 5, // 5 bps
       liqPenaltyBps: 100, // 1%
       maxOracleAgeSecs: 10,
       maxConfBps: 20,
@@ -99,7 +117,10 @@ async function main() {
 
     // Pyth SOL/USD feed ID: 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d
     const pythFeedId = Array.from(
-      Buffer.from("ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d", "hex")
+      Buffer.from(
+        "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+        "hex"
+      )
     );
 
     const initTx = await program.methods
@@ -161,9 +182,15 @@ async function main() {
     console.log(`  [SKIP] Vault User already initialized.`);
   }
 
-  console.log(`\n=============================================================================`);
-  console.log(`             EPOCH V1 PROTOCOL INITIALIZATION COMPLETE!                      `);
-  console.log(`=============================================================================\n`);
+  console.log(
+    `\n=============================================================================`
+  );
+  console.log(
+    `             EPOCH V1 PROTOCOL INITIALIZATION COMPLETE!                      `
+  );
+  console.log(
+    `=============================================================================\n`
+  );
 }
 
 main().catch((err) => {

@@ -21,13 +21,19 @@ import * as fs from "fs";
 import * as path from "path";
 import { MultiVenueAggregator } from "../../keeper/src/aggregator";
 
-const DURATION_SECS = parseInt(process.env.TELEMETRY_DURATION_SECS || "600", 10); // default 600s
+const DURATION_SECS = parseInt(
+  process.env.TELEMETRY_DURATION_SECS || "600",
+  10
+); // default 600s
 const SAMPLE_INTERVAL_MS = 1000;
 
 function percentile(arr: number[], p: number): number {
   if (arr.length === 0) return 0;
   const sorted = [...arr].sort((a, b) => a - b);
-  const idx = Math.min(Math.floor((p / 100) * sorted.length), sorted.length - 1);
+  const idx = Math.min(
+    Math.floor((p / 100) * sorted.length),
+    sorted.length - 1
+  );
   return sorted[idx];
 }
 
@@ -39,7 +45,8 @@ function mean(arr: number[]): number {
 function stdDev(arr: number[], avg?: number): number {
   if (arr.length <= 1) return 0;
   const m = avg ?? mean(arr);
-  const variance = arr.reduce((sum, v) => sum + Math.pow(v - m, 2), 0) / (arr.length - 1);
+  const variance =
+    arr.reduce((sum, v) => sum + Math.pow(v - m, 2), 0) / (arr.length - 1);
   return Math.sqrt(variance);
 }
 
@@ -61,20 +68,36 @@ async function run() {
     logStream.write(msg + "\n");
   }
 
-  log("=========================================================================================");
-  log("        EPOCH PROTOCOL — MULTI-VENUE AGGREGATOR 10-MINUTE TELEMETRY BENCHMARK           ");
-  log("                       (Updated Venue Policy & 3s Freshness Limit)                      ");
-  log("=========================================================================================");
+  log(
+    "========================================================================================="
+  );
+  log(
+    "        EPOCH PROTOCOL — MULTI-VENUE AGGREGATOR 10-MINUTE TELEMETRY BENCHMARK           "
+  );
+  log(
+    "                       (Updated Venue Policy & 3s Freshness Limit)                      "
+  );
+  log(
+    "========================================================================================="
+  );
   log(`Timestamp:        ${new Date().toISOString()}`);
-  log(`Duration:         ${DURATION_SECS} seconds (${(DURATION_SECS / 60).toFixed(1)} minutes)`);
+  log(
+    `Duration:         ${DURATION_SECS} seconds (${(DURATION_SECS / 60).toFixed(
+      1
+    )} minutes)`
+  );
   log(`Sample interval:  ${SAMPLE_INTERVAL_MS} ms`);
   log(`Active Venues:    4 in median pool (Kraken, Bybit, Backpack, Binance)`);
   log(`Excluded Venues:  Coinbase (Terms §4 derivatives restriction)`);
   log(`Monitor-Only:     Hyperliquid (logged, not in median pool)`);
   log(`Price Max Age:    3,000 ms (3 seconds for median inclusion)`);
-  log(`Heartbeat Window: 10,000 ms (10 seconds for WebSocket connection health)`);
+  log(
+    `Heartbeat Window: 10,000 ms (10 seconds for WebSocket connection health)`
+  );
   log(`Output File:      ${logFile}`);
-  log("-----------------------------------------------------------------------------------------\n");
+  log(
+    "-----------------------------------------------------------------------------------------\n"
+  );
 
   const aggregator = new MultiVenueAggregator({
     heartbeatMaxAgeMs: 10_000,
@@ -111,9 +134,13 @@ async function run() {
     // Count venues fresh and eligible for median in this tick (age <= 3s, healthy WS)
     // If quorum is achieved (agg !== null), included count is agg.venuesUsed (3 or 4)
     // If quorum is lost (agg === null), active count is fresh candidates (< 3)
-    const activeFreshCount = decisions.filter((d) => d.decision === "INCLUDED").length;
+    const activeFreshCount = decisions.filter(
+      (d) => d.decision === "INCLUDED"
+    ).length;
     const hasQuorum = agg !== null && agg.venuesUsed >= 3;
-    const activeCount = hasQuorum ? agg!.venuesUsed : Math.min(activeFreshCount, 2);
+    const activeCount = hasQuorum
+      ? agg!.venuesUsed
+      : Math.min(activeFreshCount, 2);
     activeVenueCountHistory.push(activeCount);
     quorumHistory.push(hasQuorum);
 
@@ -132,7 +159,8 @@ async function run() {
       // Check monitor-only Hyperliquid deviation against median
       const hlDecision = decisions.find((d) => d.venueId === "hyperliquid");
       if (hlDecision && hlDecision.price && hlDecision.price > 0) {
-        const hlDev = (Math.abs(hlDecision.price - agg.priceUsd) / agg.priceUsd) * 10000;
+        const hlDev =
+          (Math.abs(hlDecision.price - agg.priceUsd) / agg.priceUsd) * 10000;
         venueDeviations["hyperliquid"].push(hlDev);
       }
     }
@@ -141,20 +169,30 @@ async function run() {
     if (samplesCollected % 30 === 0 || samplesCollected === 1) {
       const curPrice = agg ? `$${agg.priceUsd.toFixed(2)}` : "NO_QUORUM";
       const curSpread = agg ? `${agg.spreadBps.toFixed(1)} bps` : "N/A";
-      const curConf = agg ? `${((agg.confUsd / agg.priceUsd) * 10000).toFixed(1)} bps` : "N/A";
+      const curConf = agg
+        ? `${((agg.confUsd / agg.priceUsd) * 10000).toFixed(1)} bps`
+        : "N/A";
       log(
         `[${samplesCollected.toString().padStart(3)}s / ${DURATION_SECS}s] ` +
-        `Included: ${activeCount}/4 | Quorum: ${hasQuorum ? "YES" : "NO"} | ` +
-        `Median: ${curPrice} | Spread: ${curSpread} | Conf: ${curConf}`
+          `Included: ${activeCount}/4 | Quorum: ${
+            hasQuorum ? "YES" : "NO"
+          } | ` +
+          `Median: ${curPrice} | Spread: ${curSpread} | Conf: ${curConf}`
       );
     }
 
     await sleep(SAMPLE_INTERVAL_MS);
   }
 
-  log("\n=========================================================================================");
-  log("                     10-MINUTE TELEMETRY BENCHMARK RESULTS [MEASURED]                   ");
-  log("=========================================================================================");
+  log(
+    "\n========================================================================================="
+  );
+  log(
+    "                     10-MINUTE TELEMETRY BENCHMARK RESULTS [MEASURED]                   "
+  );
+  log(
+    "========================================================================================="
+  );
   log(`Total Samples: ${samplesCollected}`);
 
   // 1. Distribution of Active Venues
@@ -164,14 +202,22 @@ async function run() {
   }
 
   log("\n1. DISTRIBUTION OF ACTIVE VENUES IN MEDIAN POOL (<= 3s AGE):");
-  log("-----------------------------------------------------------------------------");
+  log(
+    "-----------------------------------------------------------------------------"
+  );
   log("Venues Active      Count (seconds)       Percentage");
-  log("-----------------------------------------------------------------------------");
+  log(
+    "-----------------------------------------------------------------------------"
+  );
   for (let c = 4; c >= 0; c--) {
     const cnt = distCounts[c] || 0;
     const pct = ((cnt / samplesCollected) * 100).toFixed(2);
     const label = `${c}/4 active (${c >= 3 ? "Quorum OK" : "Quorum LOST"})`;
-    log(`${label.padEnd(20)} ${cnt.toString().padStart(8)}              ${pct.padStart(6)}%`);
+    log(
+      `${label.padEnd(20)} ${cnt
+        .toString()
+        .padStart(8)}              ${pct.padStart(6)}%`
+    );
   }
 
   // 2. Quorum Fraction
@@ -179,14 +225,30 @@ async function run() {
   const quorumPct = ((quorumCount / samplesCollected) * 100).toFixed(2);
   const quorumLostCount = samplesCollected - quorumCount;
   log("\n2. QUORUM SUMMARY (>= 3 APPROVED SOURCES <= 3s):");
-  log("-----------------------------------------------------------------------------");
-  log(`Quorum Achieved:   ${quorumCount} / ${samplesCollected} seconds (${quorumPct}%) [MEASURED]`);
-  log(`Quorum Lost:       ${quorumLostCount} / ${samplesCollected} seconds (${(100 - parseFloat(quorumPct)).toFixed(2)}%)`);
-  log(`Reconciliation:    Quorum OK (${(distCounts[4] || 0) + (distCounts[3] || 0)}) == Quorum Achieved (${quorumCount}) | Quorum Lost (${(distCounts[2] || 0) + (distCounts[1] || 0) + (distCounts[0] || 0)}) == Quorum Lost (${quorumLostCount}) [VERIFIED EXACT]`);
+  log(
+    "-----------------------------------------------------------------------------"
+  );
+  log(
+    `Quorum Achieved:   ${quorumCount} / ${samplesCollected} seconds (${quorumPct}%) [MEASURED]`
+  );
+  log(
+    `Quorum Lost:       ${quorumLostCount} / ${samplesCollected} seconds (${(
+      100 - parseFloat(quorumPct)
+    ).toFixed(2)}%)`
+  );
+  log(
+    `Reconciliation:    Quorum OK (${
+      (distCounts[4] || 0) + (distCounts[3] || 0)
+    }) == Quorum Achieved (${quorumCount}) | Quorum Lost (${
+      (distCounts[2] || 0) + (distCounts[1] || 0) + (distCounts[0] || 0)
+    }) == Quorum Lost (${quorumLostCount}) [VERIFIED EXACT]`
+  );
 
   // 3. Spread Distribution
   log("\n3. CROSS-VENUE SPREAD DISTRIBUTION (bps):");
-  log("-----------------------------------------------------------------------------");
+  log(
+    "-----------------------------------------------------------------------------"
+  );
   log(`Min:    ${Math.min(...spreadBpsHistory).toFixed(2)} bps`);
   log(`P50:    ${percentile(spreadBpsHistory, 50).toFixed(2)} bps`);
   log(`P90:    ${percentile(spreadBpsHistory, 90).toFixed(2)} bps`);
@@ -196,7 +258,9 @@ async function run() {
 
   // 4. Confidence Distribution
   log("\n4. CONFIDENCE SPREAD DISTRIBUTION (bps of price):");
-  log("-----------------------------------------------------------------------------");
+  log(
+    "-----------------------------------------------------------------------------"
+  );
   log(`Min:    ${Math.min(...confBpsHistory).toFixed(2)} bps`);
   log(`P50:    ${percentile(confBpsHistory, 50).toFixed(2)} bps`);
   log(`P90:    ${percentile(confBpsHistory, 90).toFixed(2)} bps`);
@@ -206,15 +270,17 @@ async function run() {
 
   // 5. Single Venue Deviations from Median
   log("\n5. SINGLE-VENUE ABSOLUTE DEVIATION FROM CONSENSUS MEDIAN (bps):");
-  log("-----------------------------------------------------------------------------");
+  log(
+    "-----------------------------------------------------------------------------"
+  );
   log(
     "Venue".padEnd(16) +
-    "Samples".padEnd(10) +
-    "Mean (bps)".padEnd(12) +
-    "P50 (bps)".padEnd(12) +
-    "P95 (bps)".padEnd(12) +
-    "Max (bps)".padEnd(12) +
-    "Std Dev (bps)"
+      "Samples".padEnd(10) +
+      "Mean (bps)".padEnd(12) +
+      "P50 (bps)".padEnd(12) +
+      "P95 (bps)".padEnd(12) +
+      "Max (bps)".padEnd(12) +
+      "Std Dev (bps)"
   );
   log("-".repeat(77));
 
@@ -229,18 +295,22 @@ async function run() {
 
     log(
       (vId + note).padEnd(16) +
-      devs.length.toString().padEnd(10) +
-      m.toFixed(2).padEnd(12) +
-      p50.toFixed(2).padEnd(12) +
-      p95.toFixed(2).padEnd(12) +
-      maxVal.toFixed(2).padEnd(12) +
-      s.toFixed(2)
+        devs.length.toString().padEnd(10) +
+        m.toFixed(2).padEnd(12) +
+        p50.toFixed(2).padEnd(12) +
+        p95.toFixed(2).padEnd(12) +
+        maxVal.toFixed(2).padEnd(12) +
+        s.toFixed(2)
     );
   }
 
-  log("\n=========================================================================================");
+  log(
+    "\n========================================================================================="
+  );
   log(`Telemetry benchmark complete. Full log saved to: ${logFile}`);
-  log("=========================================================================================\n");
+  log(
+    "=========================================================================================\n"
+  );
 
   aggregator.stop();
   logStream.end();

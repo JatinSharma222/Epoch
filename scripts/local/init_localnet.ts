@@ -1,5 +1,11 @@
 import * as anchor from "@coral-xyz/anchor";
-import { Connection, Keypair, PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY } from "@solana/web3.js";
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  SYSVAR_RENT_PUBKEY,
+} from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import * as fs from "fs";
 import * as path from "path";
@@ -16,7 +22,7 @@ import {
 
 async function main() {
   const rpcUrl = process.argv.includes("--devnet")
-    ? (process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com")
+    ? process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com"
     : "http://127.0.0.1:8899";
   console.log(`\n=== Initializing Epoch Protocol on ${rpcUrl} ===`);
 
@@ -95,7 +101,11 @@ async function main() {
     }
 
     await program.methods
-      .initializeMarket(defaultMarketArgs, dummyOracleFeedId, oracleAuthorityPubkey)
+      .initializeMarket(
+        defaultMarketArgs,
+        dummyOracleFeedId,
+        oracleAuthorityPubkey
+      )
       .accounts({
         market: marketPda,
         mintAuthority: mintAuthorityPda,

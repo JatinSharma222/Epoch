@@ -128,9 +128,16 @@ fn test_pyth_price_update_valid_full_quorum() {
         0,
     );
 
-    let parsed = parse_and_validate_pyth_price_update(&account_info, &feed_id).expect("Should parse valid account");
-    assert_eq!(parsed.price, 150_250_000, "Price should scale to micro-USDC (6 decimals)");
-    assert_eq!(parsed.conf, 50_000, "Confidence should scale to micro-USDC (6 decimals)");
+    let parsed = parse_and_validate_pyth_price_update(&account_info, &feed_id)
+        .expect("Should parse valid account");
+    assert_eq!(
+        parsed.price, 150_250_000,
+        "Price should scale to micro-USDC (6 decimals)"
+    );
+    assert_eq!(
+        parsed.conf, 50_000,
+        "Confidence should scale to micro-USDC (6 decimals)"
+    );
     assert_eq!(parsed.publish_time, now - 2);
     assert_eq!(parsed.posted_slot, 200);
 
@@ -199,8 +206,14 @@ fn test_pyth_price_update_rejects_partial_verification() {
     );
 
     let res = parse_and_validate_pyth_price_update(&account_info, &feed_id);
-    assert!(res.is_err(), "Account with partial verification must be rejected");
-    assert_eq!(res.unwrap_err(), EpochError::OracleVerificationFailed.into());
+    assert!(
+        res.is_err(),
+        "Account with partial verification must be rejected"
+    );
+    assert_eq!(
+        res.unwrap_err(),
+        EpochError::OracleVerificationFailed.into()
+    );
 }
 
 #[test]
@@ -232,7 +245,10 @@ fn test_pyth_price_update_rejects_mismatched_feed_id() {
     );
 
     let res = parse_and_validate_pyth_price_update(&account_info, &feed_id);
-    assert!(res.is_err(), "Account with mismatched feed id must be rejected");
+    assert!(
+        res.is_err(),
+        "Account with mismatched feed id must be rejected"
+    );
     assert_eq!(res.unwrap_err(), EpochError::OracleFeedMismatch.into());
 }
 
@@ -302,7 +318,10 @@ fn test_pyth_price_update_rejects_wide_confidence() {
     );
 
     let res = verify_price_update_strict(&account_info, &feed_id, 10, 20, now);
-    assert!(res.is_err(), "Wide confidence oracle update must be rejected");
+    assert!(
+        res.is_err(),
+        "Wide confidence oracle update must be rejected"
+    );
     assert_eq!(res.unwrap_err(), EpochError::OracleConfidenceTooWide.into());
 }
 
@@ -315,7 +334,11 @@ fn test_attacker_cannot_spoof_liquidation_price() {
     let true_price = 150_000_000u64;
     let pos_val = (user.base_position as i128 * true_price as i128) / 1000;
     let equity = user.collateral as i128 + user.quote_position + pos_val;
-    let mmr = (market.params.mmr_bps as u128 * user.base_position.unsigned_abs() as u128 * true_price as u128) / 1000 / 10_000;
+    let mmr = (market.params.mmr_bps as u128
+        * user.base_position.unsigned_abs() as u128
+        * true_price as u128)
+        / 1000
+        / 10_000;
     assert_eq!(equity, 500_000_000);
     assert!(equity >= mmr as i128, "User is completely healthy");
 
@@ -352,6 +375,9 @@ fn test_attacker_cannot_spoof_liquidation_price() {
         1700000000,
     );
 
-    assert!(res.is_err(), "Spoofed liquidation account must be rejected!");
+    assert!(
+        res.is_err(),
+        "Spoofed liquidation account must be rejected!"
+    );
     assert_eq!(res.unwrap_err(), EpochError::Unauthorized.into());
 }

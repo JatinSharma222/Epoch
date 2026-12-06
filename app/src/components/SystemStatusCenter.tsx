@@ -43,7 +43,7 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
   vaultInventoryNotice,
   rpcUrl = "https://api.devnet.solana.com",
   clusterLabel = "Devnet",
-  oraclePrice = 119.60,
+  oraclePrice = 119.6,
   oracleAgeSec = 1,
   venueCount = 6,
 }) => {
@@ -65,7 +65,8 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
 
   // Determine overall severity
   const isCritical = isDevnetOutage || isKeeperOffline;
-  const isDegraded = !isCritical && (Boolean(vaultInventoryNotice) || oracleAgeSec > 30);
+  const isDegraded =
+    !isCritical && (Boolean(vaultInventoryNotice) || oracleAgeSec > 30);
   const isHealthy = !isCritical && !isDegraded;
 
   const overallStatus: StatusVariant = isCritical
@@ -101,7 +102,9 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
         aria-expanded={isDrawerOpen}
       >
         <StatusIndicator status={overallStatus} size="xs" pulse={!isHealthy} />
-        <span className="font-semibold text-2xs hidden sm:inline shrink-0">{clusterLabel}</span>
+        <span className="font-semibold text-2xs hidden sm:inline shrink-0">
+          {clusterLabel}
+        </span>
         <span className="text-line-strong hidden xl:inline shrink-0">·</span>
         <span className="hidden xl:inline truncate shrink-0 max-w-[140px] 2xl:max-w-none">
           {isCritical ? overallLabel : `Keeper ~239ms/slot`}
@@ -127,7 +130,11 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
             {/* Drawer Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-line-default bg-surface-card">
               <div className="flex items-center gap-2.5">
-                <StatusIndicator status={overallStatus} size="sm" pulse={!isHealthy} />
+                <StatusIndicator
+                  status={overallStatus}
+                  size="sm"
+                  pulse={!isHealthy}
+                />
                 <div>
                   <h3 className="font-bold text-sm text-content-primary tracking-tight">
                     System Health & Diagnostics
@@ -189,19 +196,26 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
                     <Server className="w-3.5 h-3.5 text-trade-cyan" />
                     Solana RPC Cluster
                   </span>
-                  <Badge variant={isDevnetOutage ? "coral" : "emerald"} size="xs">
+                  <Badge
+                    variant={isDevnetOutage ? "coral" : "emerald"}
+                    size="xs"
+                  >
                     {isDevnetOutage ? "UNREACHABLE" : "CONNECTED"}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-2xs font-mono">
                   <div className="p-2 rounded bg-surface-panel border border-line-subtle space-y-0.5">
                     <span className="text-content-muted">Cluster Endpoint</span>
-                    <div className="text-content-primary truncate">{clusterLabel}</div>
+                    <div className="text-content-primary truncate">
+                      {clusterLabel}
+                    </div>
                   </div>
                   <div className="p-2 rounded bg-surface-panel border border-line-subtle space-y-0.5">
                     <span className="text-content-muted">Current Slot</span>
                     <div className="text-content-primary font-bold">
-                      {currentSlot > 0 ? `#${currentSlot.toLocaleString()}` : "Stalled"}
+                      {currentSlot > 0
+                        ? `#${currentSlot.toLocaleString()}`
+                        : "Stalled"}
                     </div>
                   </div>
                 </div>
@@ -214,16 +228,23 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
                     <Activity className="w-3.5 h-3.5 text-trade-cyan" />
                     Keeper Clearance Daemon
                   </span>
-                  <Badge variant={isKeeperOffline ? "coral" : "emerald"} size="xs">
+                  <Badge
+                    variant={isKeeperOffline ? "coral" : "emerald"}
+                    size="xs"
+                  >
                     {isKeeperOffline ? "OFFLINE (>15s)" : "ACTIVE"}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-2xs font-mono">
                   <div className="p-2 rounded bg-surface-panel border border-line-subtle space-y-0.5">
-                    <span className="text-content-muted">Last Clearance Age</span>
+                    <span className="text-content-muted">
+                      Last Clearance Age
+                    </span>
                     <div
                       className={`font-bold ${
-                        isKeeperOffline ? "text-trade-coral" : "text-trade-emerald"
+                        isKeeperOffline
+                          ? "text-trade-coral"
+                          : "text-trade-emerald"
                       }`}
                     >
                       {lastClearedAgeSec}s ago
@@ -243,7 +264,10 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
                     <Zap className="w-3.5 h-3.5 text-trade-cyan" />
                     Pyth Oracle Freshness
                   </span>
-                  <Badge variant={oracleAgeSec > 30 ? "amber" : "emerald"} size="xs">
+                  <Badge
+                    variant={oracleAgeSec > 30 ? "amber" : "emerald"}
+                    size="xs"
+                  >
                     {oracleAgeSec > 30 ? "STALE" : "FRESH"}
                   </Badge>
                 </div>
@@ -256,7 +280,9 @@ export const SystemStatusCenter: React.FC<SystemStatusCenterProps> = ({
                   </div>
                   <div className="p-2 rounded bg-surface-panel border border-line-subtle space-y-0.5">
                     <span className="text-content-muted">Venue Count</span>
-                    <div className="text-content-primary">{venueCount}/6 Active</div>
+                    <div className="text-content-primary">
+                      {venueCount}/6 Active
+                    </div>
                   </div>
                 </div>
               </div>

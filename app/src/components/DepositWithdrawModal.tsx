@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, ArrowDownLeft, ArrowUpRight, Loader2, AlertCircle } from "lucide-react";
+import {
+  X,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
 import { Button } from "./ui/Button";
 
 interface DepositWithdrawModalProps {
@@ -105,9 +111,7 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
             <div className="flex justify-between text-2xs text-content-muted mb-1 font-sans">
               <span>Amount</span>
               {mode === "withdraw" && (
-                <span>
-                  Available: ${collateralBalance.toFixed(2)} USDC
-                </span>
+                <span>Available: ${collateralBalance.toFixed(2)} USDC</span>
               )}
             </div>
 
@@ -129,7 +133,9 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
                   Max
                 </button>
               )}
-              <span className="text-xs font-bold text-content-primary ml-2">USDC</span>
+              <span className="text-xs font-bold text-content-primary ml-2">
+                USDC
+              </span>
             </div>
           </div>
 
@@ -138,7 +144,9 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
             <div className="p-3 rounded bg-trade-coral/10 border border-trade-coral/30 text-trade-coral text-2xs flex gap-2 items-start font-sans">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                <strong>Flat Position & Zero Orders Rule (G-07):</strong> Withdrawals require base position to be 0 and zero active batch orders to ensure exact collateral conservation.
+                <strong>Flat Position & Zero Orders Rule (G-07):</strong>{" "}
+                Withdrawals require base position to be 0 and zero active batch
+                orders to ensure exact collateral conservation.
               </span>
             </div>
           )}
@@ -150,7 +158,8 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
             disabled={
               loading ||
               numAmount <= 0 ||
-              (mode === "withdraw" && (!isPositionFlat || numAmount > collateralBalance))
+              (mode === "withdraw" &&
+                (!isPositionFlat || numAmount > collateralBalance))
             }
             className="w-full font-bold"
           >

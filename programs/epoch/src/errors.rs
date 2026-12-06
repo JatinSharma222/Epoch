@@ -200,4 +200,3 @@ pub enum EpochError {
     #[msg("Account is uninitialized or invalid discriminator")]
     AccountNotInitialized,
 }
-

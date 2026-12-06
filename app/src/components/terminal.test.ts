@@ -1,5 +1,10 @@
 import { describe, it, expect } from "bun:test";
-import { clear, clearingPrice, priceToOffset, computeLiquidationPrice } from "../lib/clearingEngine";
+import {
+  clear,
+  clearingPrice,
+  priceToOffset,
+  computeLiquidationPrice,
+} from "../lib/clearingEngine";
 
 describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants", () => {
   it("enforces Guardrail G-05: 1 lot = 0.001 SOL and $10 minimum notional floor", () => {
@@ -79,7 +84,11 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
     // User has a long position of 500 lots (0.50 SOL)
     const userPositionLots = 500;
 
-    const validateReduceOnly = (side: "BUY" | "SELL", lots: number, posLots: number) => {
+    const validateReduceOnly = (
+      side: "BUY" | "SELL",
+      lots: number,
+      posLots: number
+    ) => {
       if (side === "BUY" && posLots >= 0) {
         return "Reduce-only Buy requires an open short position.";
       }
@@ -87,7 +96,9 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
         return "Reduce-only Sell requires an open long position.";
       }
       if (lots > Math.abs(posLots)) {
-        return `Reduce-only size exceeds position (${Math.abs(posLots * 0.001).toFixed(2)} SOL).`;
+        return `Reduce-only size exceeds position (${Math.abs(
+          posLots * 0.001
+        ).toFixed(2)} SOL).`;
       }
       return null;
     };
@@ -101,7 +112,9 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
 
     // 2. Buy on long position -> rejected
     const invalidBuyError = validateReduceOnly("BUY", 200, userPositionLots);
-    expect(invalidBuyError).toBe("Reduce-only Buy requires an open short position.");
+    expect(invalidBuyError).toBe(
+      "Reduce-only Buy requires an open short position."
+    );
 
     // 3. Valid reduce-only sell within position size -> passes
     const validSellError = validateReduceOnly("SELL", 500, userPositionLots);
@@ -109,7 +122,10 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
   });
 
   it("enforces Guardrail G-07: Withdrawals strictly blocked when either a non-zero position OR active orders exist", () => {
-    const isWithdrawalAllowed = (positionLots: number, activeOrdersCount: number) => {
+    const isWithdrawalAllowed = (
+      positionLots: number,
+      activeOrdersCount: number
+    ) => {
       const isPositionFlat = positionLots === 0;
       const hasZeroOrders = activeOrdersCount === 0;
       return isPositionFlat && hasZeroOrders;
@@ -151,7 +167,9 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
     let collateral = 1500;
     let quotePosition = -250;
     let position: any = { market: "SOL-PERP", sizeLots: 500 };
-    let activeOrders: any[] = [{ batchId: 100, slotId: 1, side: "BUY", lots: 500 }];
+    let activeOrders: any[] = [
+      { batchId: 100, slotId: 1, side: "BUY", lots: 500 },
+    ];
 
     const handleDisconnectPurge = () => {
       solBalance = null;
@@ -207,7 +225,8 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
 
     const filterTicks = (density: SideDensity) => {
       if (density === "both") return ticks;
-      if (density === "bids") return ticks.filter((r) => r.bidLots > 0 || r.offsetBps <= 0);
+      if (density === "bids")
+        return ticks.filter((r) => r.bidLots > 0 || r.offsetBps <= 0);
       return ticks.filter((r) => r.askLots > 0 || r.offsetBps >= 0);
     };
 
@@ -254,7 +273,10 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
 
   it("Milestone 3: Mobile order entry drawer supports preselected Buy/Long and Sell/Short while preserving all G-01..G-10 validations", () => {
     // Verify mobile drawer state transitions
-    let drawerState: { isOpen: boolean; side: "BUY" | "SELL" } = { isOpen: false, side: "BUY" };
+    let drawerState: { isOpen: boolean; side: "BUY" | "SELL" } = {
+      isOpen: false,
+      side: "BUY",
+    };
 
     const openDrawer = (side: "BUY" | "SELL") => {
       drawerState = { isOpen: true, side };
@@ -286,7 +308,12 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
     // Width breakdown model
     const computeHeaderWidth = (
       viewportWidth: number
-    ): { fits: boolean; leftWidth: number; rightWidth: number; totalWidth: number } => {
+    ): {
+      fits: boolean;
+      leftWidth: number;
+      rightWidth: number;
+      totalWidth: number;
+    } => {
       let leftWidth = 100 + 130 + 100; // Logo + Market + Price
       if (viewportWidth >= 1200) leftWidth += 280; // Full nav tabs
       if (viewportWidth >= 1350) leftWidth += 120; // Funding (8h)
@@ -333,7 +360,9 @@ describe("Milestone 2: Main Trading Terminal Architecture & Financial Invariants
   it("Milestone 3: Disconnected wallet state presents institutional non-custodial overview without synthetic balances or fake positions", () => {
     const walletConnected = false;
     const balances = walletConnected ? { sol: 2.5, usdc: 1000 } : null;
-    const positions = walletConnected ? [{ market: "SOL-PERP", lots: 500 }] : null;
+    const positions = walletConnected
+      ? [{ market: "SOL-PERP", lots: 500 }]
+      : null;
 
     expect(balances).toBeNull();
     expect(positions).toBeNull();

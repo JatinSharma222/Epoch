@@ -98,12 +98,18 @@ impl OracleGovernor {
         // Tier 3: Velocity accumulator cap (60 bps per 150 slots)
         let remaining_velocity_bps = 60u64.saturating_sub(self.velocity_accumulator_bps);
 
-        let max_from_last = self.current_price + (self.current_price * allowed_single_move_bps) / 10_000;
-        let max_from_anchor = self.anchor_price + (self.anchor_price * max_anchor_dev_bps.min(remaining_velocity_bps)) / 10_000;
+        let max_from_last =
+            self.current_price + (self.current_price * allowed_single_move_bps) / 10_000;
+        let max_from_anchor = self.anchor_price
+            + (self.anchor_price * max_anchor_dev_bps.min(remaining_velocity_bps)) / 10_000;
         let max_allowable_price = max_from_last.min(max_from_anchor);
 
-        let min_from_last = self.current_price.saturating_sub((self.current_price * allowed_single_move_bps) / 10_000);
-        let min_from_anchor = self.anchor_price.saturating_sub((self.anchor_price * max_anchor_dev_bps.min(remaining_velocity_bps)) / 10_000);
+        let min_from_last = self
+            .current_price
+            .saturating_sub((self.current_price * allowed_single_move_bps) / 10_000);
+        let min_from_anchor = self.anchor_price.saturating_sub(
+            (self.anchor_price * max_anchor_dev_bps.min(remaining_velocity_bps)) / 10_000,
+        );
         let min_allowable_price = min_from_last.max(min_from_anchor);
 
         // CLAMPING RULE: Clamps raw price rather than rejecting, preventing oracle stalls during legitimate jumps
@@ -139,9 +145,13 @@ fn test_h5_counterexample_and_proof_of_60bps_bound() {
     for i in 1..=50 {
         let current_slot = 100 + i * 2; // Arriving every 2 slots
         let current_time = 1000 + i as i64;
-        let updated_price = governor.process_price_update(target_pump_price, current_slot, current_time)
+        let updated_price = governor
+            .process_price_update(target_pump_price, current_slot, current_time)
             .expect("Update should succeed with clamping");
-        assert!(updated_price <= 150_900_000, "Price must not exceed 60 bps above initial ($150.90)");
+        assert!(
+            updated_price <= 150_900_000,
+            "Price must not exceed 60 bps above initial ($150.90)"
+        );
     }
 
     // Verify cumulative movement in this 100-slot window is <= 60 bps
@@ -165,12 +175,16 @@ fn test_h5_legitimate_jump_clamping_vs_hard_rejection() {
     let jump_market_price = 180_000_000u64; // +20%
 
     // First update at slot 102: clamped to +15 bps
-    let p1 = governor.process_price_update(jump_market_price, 102, 1001).unwrap();
+    let p1 = governor
+        .process_price_update(jump_market_price, 102, 1001)
+        .unwrap();
     assert!(p1 > initial_price, "Price should smoothly increment upward");
     assert!(p1 <= 150_225_000, "First move clamped within allowed band");
 
     // Second update at slot 104: continues smooth upward progression
-    let p2 = governor.process_price_update(jump_market_price, 104, 1002).unwrap();
+    let p2 = governor
+        .process_price_update(jump_market_price, 104, 1002)
+        .unwrap();
     assert!(p2 > p1, "Price continues tracking market price smoothly");
 }
 
@@ -205,7 +219,8 @@ fn test_h5_prolonged_outage_recovery() {
 
     // Post-outage update: slot 600 is well beyond velocity window (150 slots) and anchor window (75 slots).
     // Governor automatically resets windows and incorporates the price safely.
-    let recovered_price = governor.process_price_update(post_outage_price, outage_end_slot, outage_end_time)
+    let recovered_price = governor
+        .process_price_update(post_outage_price, outage_end_slot, outage_end_time)
         .expect("Recovery update must succeed without deadlock");
 
     assert!(recovered_price > 0);

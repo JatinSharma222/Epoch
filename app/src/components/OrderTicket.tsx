@@ -74,7 +74,11 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
 
   // Limit price defaults to current oracle price with 2 decimal places
   const [priceStr, setPriceStr] = useState<string>(
-    selectedPrice ? selectedPrice.toFixed(2) : oraclePrice ? oraclePrice.toFixed(2) : "119.60"
+    selectedPrice
+      ? selectedPrice.toFixed(2)
+      : oraclePrice
+      ? oraclePrice.toFixed(2)
+      : "119.60"
   );
   const [qtySol, setQtySol] = useState<string>("1.00");
   const [sliderVal, setSliderVal] = useState<number>(25);
@@ -96,7 +100,8 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
     }
   }, [selectedPrice]);
 
-  const numPrice = orderType === "market" ? oraclePrice : parseFloat(priceStr) || oraclePrice;
+  const numPrice =
+    orderType === "market" ? oraclePrice : parseFloat(priceStr) || oraclePrice;
   const numQty = parseFloat(qtySol) || 0;
   // Guardrail G-05: 1 lot = 0.001 SOL
   const lots = Math.max(1, Math.round(numQty * 1000));
@@ -107,15 +112,24 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
     if (orderType === "market") {
       const edge = side === "BUY" ? 50 : -50;
       const effectiveP = oraclePrice * (1 + edge / 10_000);
-      return { offsetBps: edge, rawOffsetBps: edge, effectivePriceUsd: effectiveP, clamped: false };
+      return {
+        offsetBps: edge,
+        rawOffsetBps: edge,
+        effectivePriceUsd: effectiveP,
+        clamped: false,
+      };
     }
     return priceToOffset(numPrice, oraclePrice, 1, 50);
   }, [numPrice, oraclePrice, orderType, side]);
 
   // Client-side indicative clearing preview
   const indicativePreview = useMemo(() => {
-    const simBids = [...(bidQty.length === 101 ? bidQty : new Array(101).fill(0))];
-    const simAsks = [...(askQty.length === 101 ? askQty : new Array(101).fill(0))];
+    const simBids = [
+      ...(bidQty.length === 101 ? bidQty : new Array(101).fill(0)),
+    ];
+    const simAsks = [
+      ...(askQty.length === 101 ? askQty : new Array(101).fill(0)),
+    ];
 
     // Seed default Backstop Vault liquidity ladder if the target side has no quotes
     const hasAsks = simAsks.some((q) => q > 0);
@@ -155,7 +169,8 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
         price: oraclePrice,
         offsetBps: 0,
         indicativeText: "No crossing liquidity",
-        reason: "No crossing liquidity at this price, order will expire unfilled",
+        reason:
+          "No crossing liquidity at this price, order will expire unfilled",
         isCrossing: false,
         isPartial: false,
       };
@@ -176,7 +191,9 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
     const filledSol = (res.matched * 0.001).toFixed(1);
     const requestedSol = numQty.toFixed(1);
     const partialText = `fills ${filledSol} of ${requestedSol} SOL`;
-    const fullText = `Indicative: oracle ${offsetStr} bps for ${numQty.toFixed(2)} SOL`;
+    const fullText = `Indicative: oracle ${offsetStr} bps for ${numQty.toFixed(
+      2
+    )} SOL`;
     const indicativeText = isPartial
       ? `Indicative: oracle ${offsetStr} bps (${partialText})`
       : fullText;
@@ -223,7 +240,8 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
         price: clPriceUsd,
         offsetBps,
         indicativeText: "No crossing liquidity",
-        reason: "No crossing liquidity at this price, order will expire unfilled",
+        reason:
+          "No crossing liquidity at this price, order will expire unfilled",
         isCrossing: false,
         isPartial: false,
       };
@@ -250,7 +268,8 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
         price: clPriceUsd,
         offsetBps,
         indicativeText: "No crossing liquidity",
-        reason: "No crossing liquidity at this price, order will expire unfilled",
+        reason:
+          "No crossing liquidity at this price, order will expire unfilled",
         isCrossing: false,
         isPartial: false,
       };
@@ -269,7 +288,8 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
   // Guardrail G-02: Exact estimated liquidation price (no heuristics)
   const estimatedLiqPrice = useMemo(() => {
     if (userPositionLots === 0) return "—";
-    const resultingLots = side === "BUY" ? userPositionLots + lots : userPositionLots - lots;
+    const resultingLots =
+      side === "BUY" ? userPositionLots + lots : userPositionLots - lots;
     const pLiqMicro = computeLiquidationPrice(
       Math.round(availableEquity * 1_000_000),
       0,
@@ -307,11 +327,25 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
         return "Reduce-only Sell requires an open long position.";
       }
       if (lots > Math.abs(userPositionLots)) {
-        return `Reduce-only size exceeds position (${Math.abs(userPositionLots * 0.001).toFixed(2)} SOL).`;
+        return `Reduce-only size exceeds position (${Math.abs(
+          userPositionLots * 0.001
+        ).toFixed(2)} SOL).`;
       }
     }
     return null;
-  }, [orderType, offsetInfo, numQty, notionalUsd, connected, availableEquity, marginRequired, reduceOnly, side, userPositionLots, lots]);
+  }, [
+    orderType,
+    offsetInfo,
+    numQty,
+    notionalUsd,
+    connected,
+    availableEquity,
+    marginRequired,
+    reduceOnly,
+    side,
+    userPositionLots,
+    lots,
+  ]);
 
   const handleSliderMove = (val: number) => {
     setSliderVal(val);
@@ -348,27 +382,62 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
   // Button state mapping
   const buttonConfig = useMemo(() => {
     if (!connected) {
-      return { text: "Connect Wallet", disabled: false, variant: "primary" as const, isLoading: false };
+      return {
+        text: "Connect Wallet",
+        disabled: false,
+        variant: "primary" as const,
+        isLoading: false,
+      };
     }
     if (availableEquity <= 0) {
-      return { text: "Deposit to Trade", disabled: false, variant: "secondary" as const, isLoading: false };
+      return {
+        text: "Deposit to Trade",
+        disabled: false,
+        variant: "secondary" as const,
+        isLoading: false,
+      };
     }
     if (marginRequired > availableEquity) {
-      return { text: "Insufficient Margin", disabled: true, variant: "secondary" as const, isLoading: false };
+      return {
+        text: "Insufficient Margin",
+        disabled: true,
+        variant: "secondary" as const,
+        isLoading: false,
+      };
     }
     if (validationError) {
-      return { text: "Invalid Order", disabled: true, variant: "secondary" as const, isLoading: false };
+      return {
+        text: "Invalid Order",
+        disabled: true,
+        variant: "secondary" as const,
+        isLoading: false,
+      };
     }
     if (isPlacingOrder) {
-      return { text: "Submitting...", disabled: true, variant: side === "BUY" ? ("buy" as const) : ("sell" as const), isLoading: true };
+      return {
+        text: "Submitting...",
+        disabled: true,
+        variant: side === "BUY" ? ("buy" as const) : ("sell" as const),
+        isLoading: true,
+      };
     }
     return {
-      text: `${side === "BUY" ? "Buy / Long" : "Sell / Short"} ${numQty.toFixed(2)} SOL`,
+      text: `${side === "BUY" ? "Buy / Long" : "Sell / Short"} ${numQty.toFixed(
+        2
+      )} SOL`,
       disabled: false,
       variant: side === "BUY" ? ("buy" as const) : ("sell" as const),
       isLoading: false,
     };
-  }, [connected, availableEquity, marginRequired, validationError, isPlacingOrder, side, numQty]);
+  }, [
+    connected,
+    availableEquity,
+    marginRequired,
+    validationError,
+    isPlacingOrder,
+    side,
+    numQty,
+  ]);
 
   return (
     <div
@@ -383,7 +452,9 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
         <div className="flex items-center justify-between px-3 py-2 border-b border-line-default bg-surface-card">
           <div className="flex items-center gap-2">
             <span className="font-bold text-content-primary">SOL-PERP</span>
-            <span className="text-[10px] font-mono text-content-muted">Batch #{currentBatchId}</span>
+            <span className="text-[10px] font-mono text-content-muted">
+              Batch #{currentBatchId}
+            </span>
           </div>
           {onCloseMobile && (
             <button
@@ -428,7 +499,10 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
       </div>
 
       {/* 2. Order Form */}
-      <form onSubmit={handleFormAction} className="p-2.5 sm:p-3 space-y-2 flex-1 flex flex-col overflow-y-auto">
+      <form
+        onSubmit={handleFormAction}
+        className="p-2.5 sm:p-3 space-y-2 flex-1 flex flex-col overflow-y-auto"
+      >
         <div className="space-y-2">
           {/* Order Type Tabs (Limit vs Market) & Reduce-Only Toggle */}
           <div className="flex items-center justify-between">
@@ -484,8 +558,14 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
                   setUserEditedPrice(true);
                   setPriceStr(e.target.value);
                 }}
-                rightAdornment={<span className="text-2xs font-mono text-content-muted">USDC</span>}
-                error={offsetInfo.clamped ? "Exceeds ±50 bps collar" : undefined}
+                rightAdornment={
+                  <span className="text-2xs font-mono text-content-muted">
+                    USDC
+                  </span>
+                }
+                error={
+                  offsetInfo.clamped ? "Exceeds ±50 bps collar" : undefined
+                }
                 sizeVariant="md"
                 isNumeric
                 placeholder="0.00"
@@ -500,11 +580,24 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
               >
                 <span>
                   Pegged:{" "}
-                  <strong className={`font-mono ${offsetInfo.clamped ? "text-trade-coral" : "text-content-primary"}`}>
-                    {offsetInfo.rawOffsetBps >= 0 ? `+${offsetInfo.rawOffsetBps}` : offsetInfo.rawOffsetBps} bps
+                  <strong
+                    className={`font-mono ${
+                      offsetInfo.clamped
+                        ? "text-trade-coral"
+                        : "text-content-primary"
+                    }`}
+                  >
+                    {offsetInfo.rawOffsetBps >= 0
+                      ? `+${offsetInfo.rawOffsetBps}`
+                      : offsetInfo.rawOffsetBps}{" "}
+                    bps
                   </strong>
                 </span>
-                <span className={`text-[9px] font-semibold ${offsetInfo.clamped ? "text-trade-coral" : "text-trade-cyan"}`}>
+                <span
+                  className={`text-[9px] font-semibold ${
+                    offsetInfo.clamped ? "text-trade-coral" : "text-trade-cyan"
+                  }`}
+                >
                   {offsetInfo.clamped ? "Outside Collar" : "Moves with oracle"}
                 </span>
               </div>
@@ -530,18 +623,23 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
             <div className="p-2 rounded bg-surface-card/60 text-2xs space-y-0.5">
               <div className="flex items-center justify-between">
                 <span className="text-content-primary font-semibold">
-                  {indicativePreview.isPartial ? "Partial Fill Preview" : "Market Order"}
+                  {indicativePreview.isPartial
+                    ? "Partial Fill Preview"
+                    : "Market Order"}
                 </span>
                 <span
                   className={`font-mono text-2xs ${
-                    indicativePreview.isPartial ? "text-trade-amber" : "text-trade-emerald"
+                    indicativePreview.isPartial
+                      ? "text-trade-amber"
+                      : "text-trade-emerald"
                   }`}
                 >
                   {indicativePreview.indicativeText}
                 </span>
               </div>
               <p className="text-[10px] text-content-muted leading-tight">
-                Uniform clearing price at P* (${indicativePreview.price.toFixed(3)}) + 5 bps fee.
+                Uniform clearing price at P* ($
+                {indicativePreview.price.toFixed(3)}) + 5 bps fee.
               </p>
             </div>
           )}
@@ -550,7 +648,9 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
           <div className="space-y-0.5">
             <div className="flex justify-between text-2xs text-content-secondary">
               <span>Size (SOL)</span>
-              <span className="text-content-primary tabular-nums font-mono">{lots} lots</span>
+              <span className="text-content-primary tabular-nums font-mono">
+                {lots} lots
+              </span>
             </div>
             <Input
               type="number"
@@ -558,7 +658,11 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
               min="0.01"
               value={qtySol}
               onChange={(e) => setQtySol(e.target.value)}
-              rightAdornment={<span className="text-2xs font-mono text-content-muted">SOL</span>}
+              rightAdornment={
+                <span className="text-2xs font-mono text-content-muted">
+                  SOL
+                </span>
+              }
               sizeVariant="md"
               isNumeric
               placeholder="1.00"
@@ -594,7 +698,9 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
               <span className="text-trade-cyan font-mono text-2xs">
                 {lifetimeBatches === 1
                   ? "1 batch (~0.48s)"
-                  : `${lifetimeBatches} batches (~${(lifetimeBatches * 0.48).toFixed(2)}s)`}
+                  : `${lifetimeBatches} batches (~${(
+                      lifetimeBatches * 0.48
+                    ).toFixed(2)}s)`}
               </span>
             </div>
             <div className="grid grid-cols-4 gap-1">
@@ -618,8 +724,10 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
               <div className="p-1.5 rounded bg-trade-amber/10 border border-trade-amber/30 text-2xs text-trade-amber flex items-start gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>
-                  Multi-batch: Places {lifetimeBatches} independent orders. Max exposure:{" "}
-                  <strong>{(numQty * lifetimeBatches).toFixed(2)} SOL</strong> ($
+                  Multi-batch: Places {lifetimeBatches} independent orders. Max
+                  exposure:{" "}
+                  <strong>{(numQty * lifetimeBatches).toFixed(2)} SOL</strong>{" "}
+                  ($
                   {(notionalUsd * lifetimeBatches).toFixed(2)}).
                 </span>
               </div>
@@ -639,7 +747,9 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
             <div className="p-2 rounded bg-trade-coral/15 border border-trade-coral/40 text-2xs text-trade-coral flex items-start justify-between gap-1.5 animate-scale-in">
               <div className="flex items-start gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-trade-coral" />
-                <span className="font-semibold leading-tight">{orderError}</span>
+                <span className="font-semibold leading-tight">
+                  {orderError}
+                </span>
               </div>
               {onClearOrderError && (
                 <button
@@ -669,14 +779,20 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
               </span>
             </div>
             <div className="flex justify-between text-content-secondary">
-              <span className="text-content-muted">Indicative Fill (Batch #{currentBatchId + 1})</span>
+              <span className="text-content-muted">
+                Indicative Fill (Batch #{currentBatchId + 1})
+              </span>
               <span
                 className={`font-mono font-medium ${
-                  indicativePreview?.isCrossing ? "text-trade-cyan" : "text-trade-amber"
+                  indicativePreview?.isCrossing
+                    ? "text-trade-cyan"
+                    : "text-trade-amber"
                 }`}
               >
                 {indicativePreview?.willFill
-                  ? `${indicativePreview.fillPct}% (${((indicativePreview.fillLots ?? 0) * 0.001).toFixed(2)} SOL)`
+                  ? `${indicativePreview.fillPct}% (${(
+                      (indicativePreview.fillLots ?? 0) * 0.001
+                    ).toFixed(2)} SOL)`
                   : "0% (unfilled)"}
               </span>
             </div>

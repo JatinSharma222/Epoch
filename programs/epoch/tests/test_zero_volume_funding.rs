@@ -18,10 +18,16 @@ fn test_zero_volume_batch_funding_accrual_at_oracle_parity() {
 
     let c = CENTER_TICK;
     let offset_star = (i_star as i32 - c as i32) * tick_bps as i32;
-    assert_eq!(offset_star, 0, "Zero-volume batch offset must be exactly 0 bps (oracle parity)");
+    assert_eq!(
+        offset_star, 0,
+        "Zero-volume batch offset must be exactly 0 bps (oracle parity)"
+    );
 
     let params = MarketParams::default();
-    let rate = offset_star.clamp(-(params.funding_cap_bps as i32), params.funding_cap_bps as i32);
+    let rate = offset_star.clamp(
+        -(params.funding_cap_bps as i32),
+        params.funding_cap_bps as i32,
+    );
     assert_eq!(rate, 0);
 
     let funding_period_slots = params.funding_period_slots as i128;
@@ -30,7 +36,10 @@ fn test_zero_volume_batch_funding_accrual_at_oracle_parity() {
     let accrual = (rate as i128 * oracle_price as i128 * n_slots * (F_SCALE / 1000))
         / (10_000 * funding_period_slots);
 
-    assert_eq!(accrual, 0, "Zero volume batch accrues 0 funding delta at oracle parity");
+    assert_eq!(
+        accrual, 0,
+        "Zero volume batch accrues 0 funding delta at oracle parity"
+    );
 }
 
 #[test]

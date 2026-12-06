@@ -5,18 +5,18 @@ import Image from "next/image";
 import { fetchLiveTickers, MarketTicker } from "../lib/marketData";
 
 const ICON_MAP: Record<string, string> = {
-  "SOL": "/icons/sol.svg",
-  "BTC": "/icons/btc.svg",
-  "ETH": "/icons/eth.svg",
-  "JUP": "/icons/jup.svg",
-  "PYTH": "/icons/pyth.svg",
-  "JTO": "/icons/jto.svg",
-  "TIA": "/icons/tia.svg",
-  "SUI": "/icons/sui.svg",
-  "INJ": "/icons/inj.svg",
-  "NEAR": "/icons/near.svg",
-  "RENDER": "/icons/render.svg",
-  "WIF": "/icons/sol.svg",
+  SOL: "/icons/sol.svg",
+  BTC: "/icons/btc.svg",
+  ETH: "/icons/eth.svg",
+  JUP: "/icons/jup.svg",
+  PYTH: "/icons/pyth.svg",
+  JTO: "/icons/jto.svg",
+  TIA: "/icons/tia.svg",
+  SUI: "/icons/sui.svg",
+  INJ: "/icons/inj.svg",
+  NEAR: "/icons/near.svg",
+  RENDER: "/icons/render.svg",
+  WIF: "/icons/sol.svg",
 };
 
 export const ReferencePriceStrip: React.FC = () => {
@@ -115,10 +115,18 @@ export const ReferencePriceStrip: React.FC = () => {
                     className="object-contain"
                   />
                 </div>
-                <span className={`font-semibold ${isSol ? "text-white" : "text-[#B7BDC6]"}`}>
+                <span
+                  className={`font-semibold ${
+                    isSol ? "text-white" : "text-[#B7BDC6]"
+                  }`}
+                >
                   {plainSymbol}
                 </span>
-                <span className={`tabular-nums font-medium ${isStale ? "text-[#848E9C]" : "text-white"}`}>
+                <span
+                  className={`tabular-nums font-medium ${
+                    isStale ? "text-[#848E9C]" : "text-white"
+                  }`}
+                >
                   {t.price}
                 </span>
                 <span

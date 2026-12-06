@@ -78,7 +78,8 @@ export const VENUES: VenueSpec[] = [
     },
     keyNeeded: false,
     parseRest: (d) => (d.price ? parseFloat(d.price) : null),
-    parseWs: (d) => (d.type === "ticker" && d.price ? parseFloat(d.price) : null),
+    parseWs: (d) =>
+      d.type === "ticker" && d.price ? parseFloat(d.price) : null,
   },
   {
     id: "kraken",
@@ -151,7 +152,10 @@ export const VENUES: VenueSpec[] = [
     },
     keyNeeded: false,
     parseRest: (d) => (d.SOL ? parseFloat(d.SOL) : null),
-    parseWs: (d) => (d.channel === "allMids" && d.data?.mids?.SOL ? parseFloat(d.data.mids.SOL) : null),
+    parseWs: (d) =>
+      d.channel === "allMids" && d.data?.mids?.SOL
+        ? parseFloat(d.data.mids.SOL)
+        : null,
   },
   {
     id: "binance",
@@ -175,7 +179,8 @@ export const VENUES: VenueSpec[] = [
     name: "Bybit",
     pair: "SOLUSDC",
     basis: "USDC",
-    restUrl: "https://api.bybit.com/v5/market/tickers?category=spot&symbol=SOLUSDC",
+    restUrl:
+      "https://api.bybit.com/v5/market/tickers?category=spot&symbol=SOLUSDC",
     wsUrl: "wss://stream.bybit.com/v5/public/spot",
     wsSubPayload: {
       op: "subscribe",
@@ -222,7 +227,16 @@ export const VENUES: VenueSpec[] = [
   },
 ];
 
-async function checkRest(v: VenueSpec, timeoutMs = 4000): Promise<{ status: number | string; latency: number; price: number | null; blocked: boolean; reason?: string }> {
+async function checkRest(
+  v: VenueSpec,
+  timeoutMs = 4000
+): Promise<{
+  status: number | string;
+  latency: number;
+  price: number | null;
+  blocked: boolean;
+  reason?: string;
+}> {
   const start = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -244,13 +258,31 @@ async function checkRest(v: VenueSpec, timeoutMs = 4000): Promise<{ status: numb
     const latency = Date.now() - start;
 
     if (res.status === 451) {
-      return { status: 451, latency, price: null, blocked: true, reason: "HTTP 451 (Unavailable For Legal Reasons / Regional Block)" };
+      return {
+        status: 451,
+        latency,
+        price: null,
+        blocked: true,
+        reason: "HTTP 451 (Unavailable For Legal Reasons / Regional Block)",
+      };
     }
     if (res.status === 403) {
-      return { status: 403, latency, price: null, blocked: true, reason: "HTTP 403 (Forbidden / Cloudflare Geoblock)" };
+      return {
+        status: 403,
+        latency,
+        price: null,
+        blocked: true,
+        reason: "HTTP 403 (Forbidden / Cloudflare Geoblock)",
+      };
     }
     if (!res.ok) {
-      return { status: res.status, latency, price: null, blocked: false, reason: `HTTP ${res.status}` };
+      return {
+        status: res.status,
+        latency,
+        price: null,
+        blocked: false,
+        reason: `HTTP ${res.status}`,
+      };
     }
 
     const json = await res.json();
@@ -259,18 +291,29 @@ async function checkRest(v: VenueSpec, timeoutMs = 4000): Promise<{ status: numb
   } catch (err: any) {
     clearTimeout(timer);
     const latency = Date.now() - start;
-    const isTimeout = err?.name === "AbortError" || String(err).includes("timeout");
+    const isTimeout =
+      err?.name === "AbortError" || String(err).includes("timeout");
     return {
       status: isTimeout ? "TIMEOUT" : "CONN_ERR",
       latency,
       price: null,
       blocked: isTimeout,
-      reason: isTimeout ? "Connection timed out (possible DNS or ISP SNI block)" : err?.message || String(err),
+      reason: isTimeout
+        ? "Connection timed out (possible DNS or ISP SNI block)"
+        : err?.message || String(err),
     };
   }
 }
 
-async function checkWs(v: VenueSpec, timeoutMs = 5000): Promise<{ connected: boolean; latency: number; price: number | null; error?: string }> {
+async function checkWs(
+  v: VenueSpec,
+  timeoutMs = 5000
+): Promise<{
+  connected: boolean;
+  latency: number;
+  price: number | null;
+  error?: string;
+}> {
   const start = Date.now();
 
   return new Promise((resolve) => {
@@ -280,8 +323,15 @@ async function checkWs(v: VenueSpec, timeoutMs = 5000): Promise<{ connected: boo
     const timer = setTimeout(() => {
       if (!resolved) {
         resolved = true;
-        try { ws?.close(); } catch {}
-        resolve({ connected: false, latency: Date.now() - start, price: null, error: "WS connection or ticker timeout" });
+        try {
+          ws?.close();
+        } catch {}
+        resolve({
+          connected: false,
+          latency: Date.now() - start,
+          price: null,
+          error: "WS connection or ticker timeout",
+        });
       }
     }, timeoutMs);
 
@@ -306,7 +356,9 @@ async function checkWs(v: VenueSpec, timeoutMs = 5000): Promise<{ connected: boo
             resolved = true;
             clearTimeout(timer);
             const latency = Date.now() - start;
-            try { ws.close(); } catch {}
+            try {
+              ws.close();
+            } catch {}
             resolve({ connected: true, latency, price });
           }
         } catch {}
@@ -316,33 +368,54 @@ async function checkWs(v: VenueSpec, timeoutMs = 5000): Promise<{ connected: boo
         if (!resolved) {
           resolved = true;
           clearTimeout(timer);
-          resolve({ connected: false, latency: Date.now() - start, price: null, error: err?.message || "WebSocket Error" });
+          resolve({
+            connected: false,
+            latency: Date.now() - start,
+            price: null,
+            error: err?.message || "WebSocket Error",
+          });
         }
       };
     } catch (e: any) {
       if (!resolved) {
         resolved = true;
         clearTimeout(timer);
-        resolve({ connected: false, latency: Date.now() - start, price: null, error: e?.message || "Socket initiation error" });
+        resolve({
+          connected: false,
+          latency: Date.now() - start,
+          price: null,
+          error: e?.message || "Socket initiation error",
+        });
       }
     }
   });
 }
 
-export async function runVenueConnectivityCheck(): Promise<{ results: VenueResult[]; medianPrice: number; healthyCount: number }> {
-  console.log("=========================================================================================");
-  console.log("            EPOCH PROTOCOL — MULTI-VENUE ORACLE CONNECTIVITY & TERMS AUDIT              ");
-  console.log("=========================================================================================\n");
-  console.log(`Auditing ${VENUES.length} candidate crypto exchanges from local network environment...\n`);
+export async function runVenueConnectivityCheck(): Promise<{
+  results: VenueResult[];
+  medianPrice: number;
+  healthyCount: number;
+}> {
+  console.log(
+    "========================================================================================="
+  );
+  console.log(
+    "            EPOCH PROTOCOL — MULTI-VENUE ORACLE CONNECTIVITY & TERMS AUDIT              "
+  );
+  console.log(
+    "=========================================================================================\n"
+  );
+  console.log(
+    `Auditing ${VENUES.length} candidate crypto exchanges from local network environment...\n`
+  );
 
   const results: VenueResult[] = [];
 
   for (const v of VENUES) {
-    process.stdout.write(`Checking ${v.name.padEnd(20)} [${v.pair.padEnd(10)}] ... `);
-    const [restRes, wsRes] = await Promise.all([
-      checkRest(v),
-      checkWs(v),
-    ]);
+    process.stdout.write(
+      `Checking ${v.name.padEnd(20)} [${v.pair.padEnd(10)}] ... `
+    );
+    const [restRes, wsRes] = await Promise.all([checkRest(v), checkWs(v)]);
 
     const isBlocked = restRes.blocked && !wsRes.connected;
     const blockReason = restRes.reason || wsRes.error;
@@ -365,13 +438,22 @@ export async function runVenueConnectivityCheck(): Promise<{ results: VenueResul
       termsUrl: v.termsUrl,
     });
 
-    const statusTag = wsRes.connected && restRes.status === 200
-      ? "\x1b[32mOK (REST + WS)\x1b[0m"
-      : wsRes.connected
-      ? "\x1b[33mWS ONLY\x1b[0m"
-      : "\x1b[31mBLOCKED/ERR\x1b[0m";
+    const statusTag =
+      wsRes.connected && restRes.status === 200
+        ? "\x1b[32mOK (REST + WS)\x1b[0m"
+        : wsRes.connected
+        ? "\x1b[33mWS ONLY\x1b[0m"
+        : "\x1b[31mBLOCKED/ERR\x1b[0m";
 
-    console.log(`${statusTag} (REST: ${restRes.status} in ${restRes.latency}ms | WS: ${wsRes.connected ? "PASS" : "FAIL"} in ${wsRes.latency}ms | Price: $${(wsRes.price || restRes.price || 0).toFixed(2)})`);
+    console.log(
+      `${statusTag} (REST: ${restRes.status} in ${restRes.latency}ms | WS: ${
+        wsRes.connected ? "PASS" : "FAIL"
+      } in ${wsRes.latency}ms | Price: $${(
+        wsRes.price ||
+        restRes.price ||
+        0
+      ).toFixed(2)})`
+    );
   }
 
   // Calculate Median Price from active WS / REST prices
@@ -383,54 +465,80 @@ export async function runVenueConnectivityCheck(): Promise<{ results: VenueResul
 
   validPrices.sort((a, b) => a - b);
   const midIdx = Math.floor(validPrices.length / 2);
-  const medianPrice = validPrices.length % 2 === 0
-    ? (validPrices[midIdx - 1] + validPrices[midIdx]) / 2
-    : validPrices[midIdx] || 0;
+  const medianPrice =
+    validPrices.length % 2 === 0
+      ? (validPrices[midIdx - 1] + validPrices[midIdx]) / 2
+      : validPrices[midIdx] || 0;
 
   // Calculate deviations in basis points
   for (const r of results) {
     const p = r.wsPrice || r.restPrice;
     if (p && medianPrice > 0) {
-      r.deviationFromMedianBps = Math.round(((p - medianPrice) / medianPrice) * 10000 * 10) / 10;
+      r.deviationFromMedianBps =
+        Math.round(((p - medianPrice) / medianPrice) * 10000 * 10) / 10;
     }
   }
 
-  const healthyCount = results.filter((r) => r.wsConnected && (r.wsPrice || r.restPrice)).length;
+  const healthyCount = results.filter(
+    (r) => r.wsConnected && (r.wsPrice || r.restPrice)
+  ).length;
 
-  console.log("\n=========================================================================================");
-  console.log("                               SUMMARY & PRICING CONSISTENCY                             ");
-  console.log("=========================================================================================");
-  console.log(`Median Price across active venues: $${medianPrice.toFixed(4)} USD`);
-  console.log(`Healthy WebSocket Streaming Venues: ${healthyCount} / ${VENUES.length}\n`);
+  console.log(
+    "\n========================================================================================="
+  );
+  console.log(
+    "                               SUMMARY & PRICING CONSISTENCY                             "
+  );
+  console.log(
+    "========================================================================================="
+  );
+  console.log(
+    `Median Price across active venues: $${medianPrice.toFixed(4)} USD`
+  );
+  console.log(
+    `Healthy WebSocket Streaming Venues: ${healthyCount} / ${VENUES.length}\n`
+  );
 
   console.log(
     "Venue".padEnd(18) +
-    "Pair".padEnd(11) +
-    "Basis".padEnd(18) +
-    "WS Price".padEnd(12) +
-    "REST Price".padEnd(12) +
-    "Dev (bps)".padEnd(12) +
-    "Key Req".padEnd(9) +
-    "Region Status"
+      "Pair".padEnd(11) +
+      "Basis".padEnd(18) +
+      "WS Price".padEnd(12) +
+      "REST Price".padEnd(12) +
+      "Dev (bps)".padEnd(12) +
+      "Key Req".padEnd(9) +
+      "Region Status"
   );
   console.log("-".repeat(105));
 
   for (const r of results) {
-    const devStr = r.deviationFromMedianBps !== undefined ? `${r.deviationFromMedianBps > 0 ? "+" : ""}${r.deviationFromMedianBps.toFixed(1)} bps` : "N/A";
-    const regStr = r.regionBlocked ? `BLOCKED (${r.blockReason})` : "ACCESSIBLE";
+    const devStr =
+      r.deviationFromMedianBps !== undefined
+        ? `${
+            r.deviationFromMedianBps > 0 ? "+" : ""
+          }${r.deviationFromMedianBps.toFixed(1)} bps`
+        : "N/A";
+    const regStr = r.regionBlocked
+      ? `BLOCKED (${r.blockReason})`
+      : "ACCESSIBLE";
     console.log(
       r.name.padEnd(18) +
-      r.pair.padEnd(11) +
-      r.basis.padEnd(18) +
-      (r.wsPrice ? `$${r.wsPrice.toFixed(2)}` : "ERR").padEnd(12) +
-      (r.restPrice ? `$${r.restPrice.toFixed(2)}` : String(r.restStatus)).padEnd(12) +
-      devStr.padEnd(12) +
-      (r.keyNeeded ? "YES" : "NO").padEnd(9) +
-      regStr
+        r.pair.padEnd(11) +
+        r.basis.padEnd(18) +
+        (r.wsPrice ? `$${r.wsPrice.toFixed(2)}` : "ERR").padEnd(12) +
+        (r.restPrice
+          ? `$${r.restPrice.toFixed(2)}`
+          : String(r.restStatus)
+        ).padEnd(12) +
+        devStr.padEnd(12) +
+        (r.keyNeeded ? "YES" : "NO").padEnd(9) +
+        regStr
     );
   }
 
-  console.log("=========================================================================================\n");
+  console.log(
+    "=========================================================================================\n"
+  );
 
   // Write detailed report to JSON
   const outDir = path.resolve(__dirname, "../../evidence/oracle");
@@ -455,7 +563,11 @@ export async function runVenueConnectivityCheck(): Promise<{ results: VenueResul
   return { results, medianPrice, healthyCount };
 }
 
-if (require.main === module || (typeof process !== "undefined" && process.argv[1]?.endsWith("check_venue_connectivity.ts"))) {
+if (
+  require.main === module ||
+  (typeof process !== "undefined" &&
+    process.argv[1]?.endsWith("check_venue_connectivity.ts"))
+) {
   runVenueConnectivityCheck()
     .then(() => process.exit(0))
     .catch((err) => {

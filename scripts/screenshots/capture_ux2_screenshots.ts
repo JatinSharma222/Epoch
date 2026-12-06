@@ -2,7 +2,8 @@ import puppeteer from "puppeteer-core";
 import * as path from "path";
 import * as fs from "fs";
 
-const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME_PATH =
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const OUTPUT_DIR = path.resolve(__dirname, "../../research/review/ux2");
 
 async function capture() {
@@ -19,7 +20,10 @@ async function capture() {
 
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
-  await page.goto("http://localhost:3000", { waitUntil: "domcontentloaded", timeout: 15000 });
+  await page.goto("http://localhost:3000", {
+    waitUntil: "domcontentloaded",
+    timeout: 15000,
+  });
   await new Promise((r) => setTimeout(r, 2500));
 
   // 1. Terminal Idle (1440x900)
@@ -33,7 +37,9 @@ async function capture() {
   await page.evaluate(() => {
     // Find the price input
     const inputs = Array.from(document.querySelectorAll("input"));
-    const priceInput = inputs.find((i) => i.placeholder === "0.00" || i.step === "0.01");
+    const priceInput = inputs.find(
+      (i) => i.placeholder === "0.00" || i.step === "0.01"
+    );
     if (priceInput) {
       priceInput.value = "110.00"; // Outside the ±0.50% collar band when oracle is ~$119
       priceInput.dispatchEvent(new Event("input", { bubbles: true }));
@@ -48,7 +54,9 @@ async function capture() {
   // Reset price input
   await page.evaluate(() => {
     const inputs = Array.from(document.querySelectorAll("input"));
-    const priceInput = inputs.find((i) => i.placeholder === "0.00" || i.step === "0.01");
+    const priceInput = inputs.find(
+      (i) => i.placeholder === "0.00" || i.step === "0.01"
+    );
     if (priceInput) {
       priceInput.value = "119.60";
       priceInput.dispatchEvent(new Event("input", { bubbles: true }));
@@ -60,7 +68,11 @@ async function capture() {
   console.log("Capturing 3: market_selector_open_1440x900.png...");
   await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll("button"));
-    const marketBtn = buttons.find((b) => b.getAttribute("aria-label") === "Select market" || b.textContent?.includes("SOL-PERP"));
+    const marketBtn = buttons.find(
+      (b) =>
+        b.getAttribute("aria-label") === "Select market" ||
+        b.textContent?.includes("SOL-PERP")
+    );
     marketBtn?.click();
   });
   await new Promise((r) => setTimeout(r, 600));
@@ -71,7 +83,11 @@ async function capture() {
   // Close Market Selector
   await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll("button"));
-    const marketBtn = buttons.find((b) => b.getAttribute("aria-label") === "Select market" || b.textContent?.includes("SOL-PERP"));
+    const marketBtn = buttons.find(
+      (b) =>
+        b.getAttribute("aria-label") === "Select market" ||
+        b.textContent?.includes("SOL-PERP")
+    );
     marketBtn?.click();
   });
   await new Promise((r) => setTimeout(r, 400));
@@ -110,7 +126,12 @@ async function capture() {
 
   // 7. Mobile View (375x812)
   console.log("Capturing 7: mobile_view_375x812.png...");
-  await page.setViewport({ width: 375, height: 812, isMobile: true, hasTouch: true });
+  await page.setViewport({
+    width: 375,
+    height: 812,
+    isMobile: true,
+    hasTouch: true,
+  });
   // Back to Trade screen
   await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll("button"));
@@ -123,7 +144,10 @@ async function capture() {
   });
 
   await browser.close();
-  console.log("\nAll UX-2 screenshots successfully captured and saved to:", OUTPUT_DIR);
+  console.log(
+    "\nAll UX-2 screenshots successfully captured and saved to:",
+    OUTPUT_DIR
+  );
 }
 
 capture().catch((err) => {

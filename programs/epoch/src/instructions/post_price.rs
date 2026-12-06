@@ -1,6 +1,6 @@
-use anchor_lang::prelude::*;
 use crate::errors::EpochError;
 use crate::state::Market;
+use anchor_lang::prelude::*;
 
 /// On-chain Authority oracle price update account layout.
 #[account]
@@ -72,7 +72,10 @@ pub fn compute_continuous_ema(raw_price: u64, prev_ema: u64, slots_elapsed: u64)
     let prev = prev_ema as u128;
     let one_minus_alpha = 10_000u128.saturating_sub(alpha_bps);
 
-    let num = match (alpha_bps.checked_mul(raw), one_minus_alpha.checked_mul(prev)) {
+    let num = match (
+        alpha_bps.checked_mul(raw),
+        one_minus_alpha.checked_mul(prev),
+    ) {
         (Some(a), Some(b)) => a.saturating_add(b).saturating_add(5_000),
         _ => return raw_price,
     };
@@ -150,14 +153,8 @@ pub fn process_price_update(
 
     // 3. Monotonic slot and timestamp validation
     if oracle.publish_slot > 0 {
-        require!(
-            current_slot > oracle.publish_slot,
-            EpochError::OracleStale
-        );
-        require!(
-            publish_time >= oracle.publish_time,
-            EpochError::OracleStale
-        );
+        require!(current_slot > oracle.publish_slot, EpochError::OracleStale);
+        require!(publish_time >= oracle.publish_time, EpochError::OracleStale);
     }
 
     let final_price = if oracle.publish_slot > 0 {
@@ -208,7 +205,8 @@ pub fn process_price_update(
         let min_from_last = oracle.price.saturating_sub(delta_last);
 
         // Compute Tier 2 bounds (deviation from continuous EMA anchor)
-        let delta_anchor = ((oracle.anchor_price as u128 * max_anchor_dev_bps as u128) / 10_000) as u64;
+        let delta_anchor =
+            ((oracle.anchor_price as u128 * max_anchor_dev_bps as u128) / 10_000) as u64;
         let max_from_anchor = oracle.anchor_price.saturating_add(delta_anchor);
         let min_from_anchor = oracle.anchor_price.saturating_sub(delta_anchor);
 

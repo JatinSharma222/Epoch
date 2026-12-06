@@ -12,7 +12,8 @@ use anchor_lang::prelude::Pubkey;
 use epoch::errors::EpochError;
 use epoch::state::constants::F_SCALE;
 use epoch::state::{
-    Batch, BatchStatus, Market, MarketParams, Order, OrderSide, OrderStatus, UserAccount, VaultParams,
+    Batch, BatchStatus, Market, MarketParams, Order, OrderSide, OrderStatus, UserAccount,
+    VaultParams,
 };
 
 fn create_test_user(collateral: i64) -> UserAccount {
@@ -159,13 +160,15 @@ fn test_add1_remediation_idempotent_cancellation_and_ring_reuse() {
         if is_open_vault_order {
             if side == OrderSide::BUY && !allow_bids {
                 batch.bid_qty[tick] = batch.bid_qty[tick].checked_sub(lots).unwrap();
-                vault_user.pending_buy_lots = vault_user.pending_buy_lots.checked_sub(lots).unwrap();
+                vault_user.pending_buy_lots =
+                    vault_user.pending_buy_lots.checked_sub(lots).unwrap();
                 batch.orders[i].status = OrderStatus::CANCELLED;
                 batch.settled_orders = batch.settled_orders.checked_add(1).unwrap();
                 vault_user.active_orders = vault_user.active_orders.checked_sub(1).unwrap();
             } else if side == OrderSide::SELL && !allow_asks {
                 batch.ask_qty[tick] = batch.ask_qty[tick].checked_sub(lots).unwrap();
-                vault_user.pending_sell_lots = vault_user.pending_sell_lots.checked_sub(lots).unwrap();
+                vault_user.pending_sell_lots =
+                    vault_user.pending_sell_lots.checked_sub(lots).unwrap();
                 batch.orders[i].status = OrderStatus::CANCELLED;
                 batch.settled_orders = batch.settled_orders.checked_add(1).unwrap();
                 vault_user.active_orders = vault_user.active_orders.checked_sub(1).unwrap();
@@ -174,9 +177,18 @@ fn test_add1_remediation_idempotent_cancellation_and_ring_reuse() {
     }
 
     // Assert exact counter state after first cancellation:
-    assert_eq!(batch.settled_orders, 3, "Exactly 3 orders settled via cancellation");
-    assert_eq!(vault_user.active_orders, 3, "Vault user active_orders decremented from 6 to 3");
-    assert_eq!(vault_user.pending_buy_lots, 0, "Pending buy lots fully released");
+    assert_eq!(
+        batch.settled_orders, 3,
+        "Exactly 3 orders settled via cancellation"
+    );
+    assert_eq!(
+        vault_user.active_orders, 3,
+        "Vault user active_orders decremented from 6 to 3"
+    );
+    assert_eq!(
+        vault_user.pending_buy_lots, 0,
+        "Pending buy lots fully released"
+    );
     assert_eq!(batch.orders[0].status, OrderStatus::CANCELLED);
     assert_eq!(batch.orders[1].status, OrderStatus::CANCELLED);
     assert_eq!(batch.orders[2].status, OrderStatus::CANCELLED);
@@ -203,9 +215,18 @@ fn test_add1_remediation_idempotent_cancellation_and_ring_reuse() {
     }
 
     // Counters MUST NOT change on repeated execution:
-    assert_eq!(batch.settled_orders, 3, "IDEMPOTENT: settled_orders did NOT double-increment");
-    assert_eq!(vault_user.active_orders, 3, "IDEMPOTENT: active_orders did NOT double-decrement");
-    assert_eq!(vault_user.pending_buy_lots, 0, "IDEMPOTENT: pending lots unchanged");
+    assert_eq!(
+        batch.settled_orders, 3,
+        "IDEMPOTENT: settled_orders did NOT double-increment"
+    );
+    assert_eq!(
+        vault_user.active_orders, 3,
+        "IDEMPOTENT: active_orders did NOT double-decrement"
+    );
+    assert_eq!(
+        vault_user.pending_buy_lots, 0,
+        "IDEMPOTENT: pending lots unchanged"
+    );
 
     // Settle remaining 3 SELL orders
     for i in 3..6 {
@@ -225,7 +246,10 @@ fn test_add1_remediation_idempotent_cancellation_and_ring_reuse() {
         || batch.num_orders == 0
         || (batch.settled_orders >= batch.num_orders);
 
-    assert!(is_reusable, "PROVEN: Ring slot is clean and 100% reusable upon wrap-around!");
+    assert!(
+        is_reusable,
+        "PROVEN: Ring slot is clean and 100% reusable upon wrap-around!"
+    );
 }
 
 /// [ADD-2 REMEDIATION PROOF]
@@ -257,13 +281,19 @@ fn test_add2_remediation_strictly_sequential_clearance() {
     let sequential_batch_id: u64 = 5;
     assert_eq!(sequential_batch_id, market.next_batch_to_clear);
     market.next_batch_to_clear = market.next_batch_to_clear.checked_add(1).unwrap();
-    assert_eq!(market.next_batch_to_clear, 6, "Pointer monotonically advanced to 6");
+    assert_eq!(
+        market.next_batch_to_clear, 6,
+        "Pointer monotonically advanced to 6"
+    );
 
     // Now batch 6 can clear in sequence:
     let next_batch_id: u64 = 6;
     assert_eq!(next_batch_id, market.next_batch_to_clear);
     market.next_batch_to_clear = market.next_batch_to_clear.checked_add(1).unwrap();
-    assert_eq!(market.next_batch_to_clear, 7, "Pointer monotonically advanced to 7");
+    assert_eq!(
+        market.next_batch_to_clear, 7,
+        "Pointer monotonically advanced to 7"
+    );
 }
 
 /// [H-1 REMEDIATION PROOF]
@@ -287,7 +317,10 @@ fn test_h1_remediation_fee_pool_protected_from_negative_funding() {
 
     // REMEDIATED LOGIC: Never debit fee_pool for negative net funding
     if page_funding_rounding_residuals > 0 {
-        market.fee_pool = market.fee_pool.checked_add(page_funding_rounding_residuals).unwrap();
+        market.fee_pool = market
+            .fee_pool
+            .checked_add(page_funding_rounding_residuals)
+            .unwrap();
     }
 
     assert_eq!(
@@ -298,11 +331,15 @@ fn test_h1_remediation_fee_pool_protected_from_negative_funding() {
     // Now test a page with positive rounding residual (+3 micro-USDC)
     let page_rounding_residuals: u64 = 3;
     if page_rounding_residuals > 0 {
-        market.fee_pool = market.fee_pool.checked_add(page_rounding_residuals).unwrap();
+        market.fee_pool = market
+            .fee_pool
+            .checked_add(page_rounding_residuals)
+            .unwrap();
     }
 
     assert_eq!(
-        market.fee_pool, initial_fee_pool + 3,
+        market.fee_pool,
+        initial_fee_pool + 3,
         "PROVEN: Only positive rounding residuals credit fee_pool"
     );
 }
@@ -321,8 +358,14 @@ fn test_h2_h3_remediation_admin_timing_bypasses_removed() {
     let can_clear_admin = current_slot >= close_slot;
     let can_clear_non_admin = current_slot >= close_slot;
 
-    assert!(!can_clear_admin, "Admin CANNOT early clear before close_slot");
-    assert!(!can_clear_non_admin, "Non-admin CANNOT early clear before close_slot");
+    assert!(
+        !can_clear_admin,
+        "Admin CANNOT early clear before close_slot"
+    );
+    assert!(
+        !can_clear_non_admin,
+        "Non-admin CANNOT early clear before close_slot"
+    );
 
     // H-3: Early expire attempt at slot 160 (close_slot 150 + max_delay 20 = 170)
     let current_slot_expire: u64 = 160;
@@ -331,8 +374,14 @@ fn test_h2_h3_remediation_admin_timing_bypasses_removed() {
     let can_expire_admin = current_slot_expire > close_slot.saturating_add(max_delay);
     let can_expire_non_admin = current_slot_expire > close_slot.saturating_add(max_delay);
 
-    assert!(!can_expire_admin, "Admin CANNOT prematurely void before expiration delay");
-    assert!(!can_expire_non_admin, "Non-admin CANNOT prematurely void before expiration delay");
+    assert!(
+        !can_expire_admin,
+        "Admin CANNOT prematurely void before expiration delay"
+    );
+    assert!(
+        !can_expire_non_admin,
+        "Non-admin CANNOT prematurely void before expiration delay"
+    );
 }
 
 /// [ADD-2 EXTENDED PROOF: Sequential Expiration Followed by Clearance]
@@ -351,7 +400,9 @@ fn test_add2_sequential_expiration_followed_by_clearance() {
     // 1. Attempt out-of-order expiration: caller tries to expire older batch 4 when pointer is at 5
     let out_of_order_batch_id: u64 = 4;
     let premature_expire_res = if out_of_order_batch_id >= market.next_batch_to_clear {
-        market.next_batch_to_clear = market.next_batch_to_clear.max(out_of_order_batch_id.checked_add(1).unwrap());
+        market.next_batch_to_clear = market
+            .next_batch_to_clear
+            .max(out_of_order_batch_id.checked_add(1).unwrap());
         Ok(())
     } else {
         Err(EpochError::BatchNotNextInSequence)
@@ -384,14 +435,20 @@ fn test_add2_sequential_expiration_followed_by_clearance() {
     // Transition to VOID and advance pointer
     batch5.status = BatchStatus::VOID;
     market.next_batch_to_clear = market.next_batch_to_clear.checked_add(1).unwrap();
-    assert_eq!(market.next_batch_to_clear, 6, "Pointer monotonically advanced from 5 to 6");
+    assert_eq!(
+        market.next_batch_to_clear, 6,
+        "Pointer monotonically advanced from 5 to 6"
+    );
 
     // 3. Multi-page release on Batch 5:
     // Page 1 releases 2 orders
     batch5.settled_orders = batch5.settled_orders.checked_add(2).unwrap();
     assert_eq!(batch5.status, BatchStatus::VOID);
     // Crucial check: pointer is NOT advanced again on paged release
-    assert_eq!(market.next_batch_to_clear, 6, "Pointer remains at 6 during paged release");
+    assert_eq!(
+        market.next_batch_to_clear, 6,
+        "Pointer remains at 6 during paged release"
+    );
 
     // 4. Batch 6 clears while Batch 5 is still releasing orders!
     let batch6_id: u64 = 6;
@@ -406,7 +463,10 @@ fn test_add2_sequential_expiration_followed_by_clearance() {
     assert_eq!(batch6_id, market.next_batch_to_clear);
     batch6.status = BatchStatus::CLEARED;
     market.next_batch_to_clear = market.next_batch_to_clear.checked_add(1).unwrap();
-    assert_eq!(market.next_batch_to_clear, 7, "Pointer monotonically advanced from 6 to 7 after batch 6 clears");
+    assert_eq!(
+        market.next_batch_to_clear, 7,
+        "Pointer monotonically advanced from 6 to 7 after batch 6 clears"
+    );
 
     // 5. Page 2 releases remaining 2 orders on Batch 5
     batch5.settled_orders = batch5.settled_orders.checked_add(2).unwrap();
@@ -414,7 +474,11 @@ fn test_add2_sequential_expiration_followed_by_clearance() {
     if batch5.settled_orders >= batch5.num_orders {
         batch5.status = BatchStatus::SETTLED;
     }
-    assert_eq!(batch5.status, BatchStatus::SETTLED, "Batch 5 marked SETTLED after final page");
+    assert_eq!(
+        batch5.status,
+        BatchStatus::SETTLED,
+        "Batch 5 marked SETTLED after final page"
+    );
     assert_eq!(market.next_batch_to_clear, 7, "Pointer remains at 7");
 
     // 6. Ring slot reuse verification
@@ -422,5 +486,8 @@ fn test_add2_sequential_expiration_followed_by_clearance() {
         || batch5.status == BatchStatus::SETTLED
         || batch5.num_orders == 0
         || (batch5.settled_orders >= batch5.num_orders);
-    assert!(is_reusable_5, "PROVEN: Voided and settled batch 5 ring slot is 100% reusable");
+    assert!(
+        is_reusable_5,
+        "PROVEN: Voided and settled batch 5 ring slot is 100% reusable"
+    );
 }

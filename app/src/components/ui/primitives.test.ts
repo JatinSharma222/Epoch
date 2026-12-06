@@ -46,9 +46,12 @@ describe("Milestone 1: Design System Tokens & Core Primitives", () => {
   });
 
   it("verifies Button variants adhere to trading color conventions", () => {
-    const buyVariant = "bg-trade-emerald text-surface-canvas hover:bg-trade-emerald-hover font-bold shadow-sm disabled:hover:bg-trade-emerald";
-    const sellVariant = "bg-trade-coral text-surface-canvas hover:bg-trade-coral-hover font-bold shadow-sm disabled:hover:bg-trade-coral";
-    const primaryVariant = "bg-trade-cyan text-surface-canvas hover:bg-trade-cyan-hover font-bold shadow-sm disabled:hover:bg-trade-cyan";
+    const buyVariant =
+      "bg-trade-emerald text-surface-canvas hover:bg-trade-emerald-hover font-bold shadow-sm disabled:hover:bg-trade-emerald";
+    const sellVariant =
+      "bg-trade-coral text-surface-canvas hover:bg-trade-coral-hover font-bold shadow-sm disabled:hover:bg-trade-coral";
+    const primaryVariant =
+      "bg-trade-cyan text-surface-canvas hover:bg-trade-cyan-hover font-bold shadow-sm disabled:hover:bg-trade-cyan";
 
     expect(buyVariant).toContain("trade-emerald");
     expect(sellVariant).toContain("trade-coral");
@@ -73,11 +76,15 @@ describe("Milestone 1: Design System Tokens & Core Primitives", () => {
 
   it("verifies Badge variant classes adhere to design tokens", () => {
     const badgeVariants = {
-      default: "bg-surface-elevated text-content-secondary border border-line-default font-medium",
-      emerald: "bg-trade-emerald/10 text-trade-emerald border border-trade-emerald/30 font-semibold",
-      coral: "bg-trade-coral/10 text-trade-coral border border-trade-coral/30 font-semibold",
+      default:
+        "bg-surface-elevated text-content-secondary border border-line-default font-medium",
+      emerald:
+        "bg-trade-emerald/10 text-trade-emerald border border-trade-emerald/30 font-semibold",
+      coral:
+        "bg-trade-coral/10 text-trade-coral border border-trade-coral/30 font-semibold",
       cyan: "bg-trade-cyan/10 text-trade-cyan border border-trade-cyan/30 font-semibold",
-      amber: "bg-trade-amber/10 text-trade-amber border border-trade-amber/30 font-semibold",
+      amber:
+        "bg-trade-amber/10 text-trade-amber border border-trade-amber/30 font-semibold",
     };
 
     expect(badgeVariants.emerald).toContain("text-trade-emerald");

@@ -102,24 +102,32 @@ impl ProductionOracleGovernor {
         };
 
         // Compute allowable bounds:
-        let max_from_last = self.price as u128 + (self.price as u128 * allowed_single_move_bps) / 10_000;
-        let min_from_last = self.price as u128 - (self.price as u128 * allowed_single_move_bps) / 10_000;
+        let max_from_last =
+            self.price as u128 + (self.price as u128 * allowed_single_move_bps) / 10_000;
+        let min_from_last =
+            self.price as u128 - (self.price as u128 * allowed_single_move_bps) / 10_000;
 
-        let max_from_anchor = self.anchor_price as u128 + (self.anchor_price as u128 * 30u128) / 10_000;
-        let min_from_anchor = self.anchor_price as u128 - (self.anchor_price as u128 * 30u128) / 10_000;
+        let max_from_anchor =
+            self.anchor_price as u128 + (self.anchor_price as u128 * 30u128) / 10_000;
+        let min_from_anchor =
+            self.anchor_price as u128 - (self.anchor_price as u128 * 30u128) / 10_000;
 
-        let max_from_window = self.window_start_price as u128 + (self.window_start_price as u128 * 60u128) / 10_000;
-        let min_from_window = self.window_start_price as u128 - (self.window_start_price as u128 * 60u128) / 10_000;
+        let max_from_window =
+            self.window_start_price as u128 + (self.window_start_price as u128 * 60u128) / 10_000;
+        let min_from_window =
+            self.window_start_price as u128 - (self.window_start_price as u128 * 60u128) / 10_000;
 
         let upper_bound = if is_prolonged_outage {
-            let max_outage = self.anchor_price as u128 + (self.anchor_price as u128 * 100u128) / 10_000;
+            let max_outage =
+                self.anchor_price as u128 + (self.anchor_price as u128 * 100u128) / 10_000;
             max_from_last.min(max_outage)
         } else {
             max_from_last.min(max_from_anchor).min(max_from_window)
         };
 
         let lower_bound = if is_prolonged_outage {
-            let min_outage = self.anchor_price as u128 - (self.anchor_price as u128 * 100u128) / 10_000;
+            let min_outage =
+                self.anchor_price as u128 - (self.anchor_price as u128 * 100u128) / 10_000;
             min_from_last.max(min_outage)
         } else {
             min_from_last.max(min_from_anchor).max(min_from_window)
@@ -133,7 +141,11 @@ impl ProductionOracleGovernor {
         self.publish_slot = slot;
 
         // Continuous EMA anchor update (H-5 §2.2)
-        self.anchor_price = epoch::instructions::post_price::compute_continuous_ema(clamped, self.anchor_price, anchor_slots);
+        self.anchor_price = epoch::instructions::post_price::compute_continuous_ema(
+            clamped,
+            self.anchor_price,
+            anchor_slots,
+        );
         self.anchor_slot = slot;
 
         Ok(clamped)
@@ -153,16 +165,26 @@ fn test_h5_large_post_outage_jump_is_bounded() {
     let market_pump_price = 225_000_000u64;
 
     // Post-outage update: must NOT jump to $225! It must be clamped to at most 100 bps from pre-outage anchor ($151.50)
-    let updated = gov.post_price(market_pump_price, 50_000, post_outage_slot, post_outage_time)
+    let updated = gov
+        .post_price(
+            market_pump_price,
+            50_000,
+            post_outage_slot,
+            post_outage_time,
+        )
         .expect("Post outage update should succeed with clamping");
 
     let max_allowable = initial_price + (initial_price * 100) / 10_000; // $151.50
     assert!(
         updated <= max_allowable,
         "Post-outage jump must be bounded by 100 bps: updated {} <= max {}",
-        updated, max_allowable
+        updated,
+        max_allowable
     );
-    assert_eq!(updated, 151_500_000, "Clamped exactly at +100 bps ceiling ($151.50)");
+    assert_eq!(
+        updated, 151_500_000,
+        "Clamped exactly at +100 bps ceiling ($151.50)"
+    );
 }
 
 #[test]
@@ -182,7 +204,8 @@ fn test_h5_repeated_outage_resets_cannot_bypass_rate_governor() {
         let prev_price = gov.price;
         let pump_attempt = gov.price + 30_000_000; // Attacker tries +$30 jump
 
-        let post_outage_price = gov.post_price(pump_attempt, 50_000, current_slot, current_time)
+        let post_outage_price = gov
+            .post_price(pump_attempt, 50_000, current_slot, current_time)
             .expect("Should clamp safely");
 
         // Every single post-outage jump must be <= 100 bps from pre-outage price!
@@ -190,7 +213,9 @@ fn test_h5_repeated_outage_resets_cannot_bypass_rate_governor() {
         assert!(
             post_outage_price <= max_step,
             "Outage #{} jump exceeded 100 bps: got {}, max {}",
-            i, post_outage_price, max_step
+            i,
+            post_outage_price,
+            max_step
         );
     }
 }
@@ -210,14 +235,16 @@ fn test_h5_alternating_price_movements_do_not_pin_oracle() {
         // Up move: +15 bps
         current_slot += 2;
         current_time += 1;
-        let p_up = gov.post_price(initial_price + 225_000, 50_000, current_slot, current_time)
+        let p_up = gov
+            .post_price(initial_price + 225_000, 50_000, current_slot, current_time)
             .expect("Up move should succeed");
         assert_eq!(p_up, initial_price + 225_000);
 
         // Down move: back to baseline
         current_slot += 2;
         current_time += 1;
-        let p_down = gov.post_price(initial_price, 50_000, current_slot, current_time)
+        let p_down = gov
+            .post_price(initial_price, 50_000, current_slot, current_time)
             .expect("Down move should succeed");
         assert_eq!(p_down, initial_price);
     }
@@ -225,7 +252,8 @@ fn test_h5_alternating_price_movements_do_not_pin_oracle() {
     // After 20 alternating updates, oracle is STILL active and accepts valid prices!
     current_slot += 2;
     current_time += 1;
-    let next_price = gov.post_price(initial_price + 100_000, 50_000, current_slot, current_time)
+    let next_price = gov
+        .post_price(initial_price + 100_000, 50_000, current_slot, current_time)
         .expect("Oracle must NOT be pinned by alternating oscillations");
     assert_eq!(next_price, initial_price + 100_000);
 }
@@ -243,14 +271,17 @@ fn test_h5_repeated_small_updates_strictly_bounded_to_60bps_per_window() {
     for _ in 1..=50 {
         current_slot += 2;
         current_time += 1;
-        let _ = gov.post_price(gov.price + 75_000, 50_000, current_slot, current_time).unwrap();
+        let _ = gov
+            .post_price(gov.price + 75_000, 50_000, current_slot, current_time)
+            .unwrap();
     }
 
     let max_window_price = initial_price + (initial_price * 60) / 10_000; // $150.90
     assert!(
         gov.price <= max_window_price,
         "Total drift across window must be <= 60 bps: got {}, max {}",
-        gov.price, max_window_price
+        gov.price,
+        max_window_price
     );
 }
 
@@ -265,16 +296,26 @@ fn test_h5_variable_solana_slot_duration_handling() {
     // After 70 slots, 70 seconds have elapsed (time >= 60s triggered even though slots < 150)
     let slot_a = 170;
     let time_a = 1070; // 70 seconds
-    let _ = gov.post_price(initial_price + 100_000, 50_000, slot_a, time_a).unwrap();
+    let _ = gov
+        .post_price(initial_price + 100_000, 50_000, slot_a, time_a)
+        .unwrap();
 
-    assert_eq!(gov.window_start_slot, slot_a, "Window rolled based on wall-clock time >= 60s");
+    assert_eq!(
+        gov.window_start_slot, slot_a,
+        "Window rolled based on wall-clock time >= 60s"
+    );
 
     // Scenario B: Fast cluster where 160 slots take only 40 seconds (slots >= 150 triggered)
     let slot_b = slot_a + 160;
     let time_b = time_a + 40; // 40 seconds
-    let _ = gov.post_price(gov.price + 100_000, 50_000, slot_b, time_b).unwrap();
+    let _ = gov
+        .post_price(gov.price + 100_000, 50_000, slot_b, time_b)
+        .unwrap();
 
-    assert_eq!(gov.window_start_slot, slot_b, "Window rolled based on slot count >= 150");
+    assert_eq!(
+        gov.window_start_slot, slot_b,
+        "Window rolled based on slot count >= 150"
+    );
 }
 
 #[test]
@@ -287,34 +328,67 @@ fn test_h5_production_process_price_update_direct_instruction_logic() {
     let initial_time = 1000i64;
 
     // 1. Initial bootstrap
-    let p0 = process_price_update(&mut oracle, initial_price, 50_000, initial_time, initial_slot)
-        .expect("Bootstrap must succeed");
+    let p0 = process_price_update(
+        &mut oracle,
+        initial_price,
+        50_000,
+        initial_time,
+        initial_slot,
+    )
+    .expect("Bootstrap must succeed");
     assert_eq!(p0, initial_price);
     assert_eq!(oracle.anchor_price, initial_price);
     assert_eq!(oracle.last_anchor_update_slot, initial_slot);
     assert_eq!(oracle.velocity_accumulator_bps, 0);
 
     // 2. Same-slot update strictly rejected
-    let err_same_slot = process_price_update(&mut oracle, initial_price + 100_000, 50_000, initial_time + 1, initial_slot);
+    let err_same_slot = process_price_update(
+        &mut oracle,
+        initial_price + 100_000,
+        50_000,
+        initial_time + 1,
+        initial_slot,
+    );
     assert_eq!(err_same_slot.unwrap_err(), EpochError::OracleStale.into());
 
     // 3. Out-of-order slot rejected
-    let err_past_slot = process_price_update(&mut oracle, initial_price + 100_000, 50_000, initial_time + 1, initial_slot - 1);
+    let err_past_slot = process_price_update(
+        &mut oracle,
+        initial_price + 100_000,
+        50_000,
+        initial_time + 1,
+        initial_slot - 1,
+    );
     assert_eq!(err_past_slot.unwrap_err(), EpochError::OracleStale.into());
 
     // 4. Out-of-order timestamp rejected
-    let err_past_time = process_price_update(&mut oracle, initial_price + 100_000, 50_000, initial_time - 1, initial_slot + 2);
+    let err_past_time = process_price_update(
+        &mut oracle,
+        initial_price + 100_000,
+        50_000,
+        initial_time - 1,
+        initial_slot + 2,
+    );
     assert_eq!(err_past_time.unwrap_err(), EpochError::OracleStale.into());
 
     // 5. Large legitimate market jump (+20% from $150 to $180) clamped safely
     let jump_target = 180_000_000u64;
-    let p1 = process_price_update(&mut oracle, jump_target, 50_000, initial_time + 1, initial_slot + 2)
-        .expect("Clamping allows safe price progression");
+    let p1 = process_price_update(
+        &mut oracle,
+        jump_target,
+        50_000,
+        initial_time + 1,
+        initial_slot + 2,
+    )
+    .expect("Clamping allows safe price progression");
 
     // Standard 2-slot cadence allows +15 bps = +225_000 micro-USDC ($150.225)
     assert_eq!(p1, 150_225_000, "Price clamped to exact +15 bps ceiling");
     assert_eq!(oracle.velocity_accumulator_bps, 15);
-    assert!(oracle.anchor_price > initial_price, "Continuous EMA anchor stepped upward");
+    assert!(
+        oracle.anchor_price > initial_price,
+        "Continuous EMA anchor stepped upward"
+    );
     assert_eq!(oracle.last_anchor_update_slot, initial_slot + 2);
 
     // 6. Rapid updates cannot exceed 60 bps velocity per window
@@ -323,7 +397,8 @@ fn test_h5_production_process_price_update_direct_instruction_logic() {
     for _ in 1..=10 {
         current_slot += 2;
         current_time += 1;
-        let _ = process_price_update(&mut oracle, jump_target, 50_000, current_time, current_slot).unwrap();
+        let _ = process_price_update(&mut oracle, jump_target, 50_000, current_time, current_slot)
+            .unwrap();
     }
     let total_drift_bps = ((oracle.price - initial_price) * 10_000) / initial_price;
     assert!(
@@ -343,7 +418,14 @@ fn test_h5_cumulative_bounds_across_repeated_outages() {
     let mut current_time = 1000i64;
 
     // Bootstrap
-    let _ = process_price_update(&mut oracle, initial_price, 50_000, current_time, current_slot).unwrap();
+    let _ = process_price_update(
+        &mut oracle,
+        initial_price,
+        50_000,
+        current_time,
+        current_slot,
+    )
+    .unwrap();
 
     // Attacker triggers 10 consecutive prolonged outages of 500 slots and 200 seconds each.
     // In each recovery, attacker attempts to push the price up by +50% ($225.00).
@@ -352,15 +434,17 @@ fn test_h5_cumulative_bounds_across_repeated_outages() {
         current_slot += 500; // 500-slot outage (> 150 slot window)
         current_time += 200; // 200s outage (> 60s window)
 
-        let p_outage = process_price_update(&mut oracle, 225_000_000, 50_000, current_time, current_slot)
-            .expect("Outage recovery succeeds via clamping");
+        let p_outage =
+            process_price_update(&mut oracle, 225_000_000, 50_000, current_time, current_slot)
+                .expect("Outage recovery succeeds via clamping");
 
         // Single outage recovery must be strictly bounded by Tier 2 anchor deviation (<= 30 bps)
         let step_bps = ((p_outage - pre_outage_price) * 10_000) / pre_outage_price;
         assert!(
             step_bps <= 30,
             "Outage cycle #{} step {} bps exceeded 30 bps anchor bound",
-            i, step_bps
+            i,
+            step_bps
         );
     }
 
@@ -383,11 +467,17 @@ fn test_h5_extreme_values_and_overflow_protection() {
 
     // 1. Zero price rejected
     let err_zero_price = process_price_update(&mut oracle, 0, 50_000, 1000, 100);
-    assert_eq!(err_zero_price.unwrap_err(), EpochError::InvalidOraclePrice.into());
+    assert_eq!(
+        err_zero_price.unwrap_err(),
+        EpochError::InvalidOraclePrice.into()
+    );
 
     // 2. Zero confidence rejected
     let err_zero_conf = process_price_update(&mut oracle, initial_price, 0, 1000, 100);
-    assert_eq!(err_zero_conf.unwrap_err(), EpochError::OracleConfidenceTooLow.into());
+    assert_eq!(
+        err_zero_conf.unwrap_err(),
+        EpochError::OracleConfidenceTooLow.into()
+    );
 
     // 3. Bootstrap with valid parameters
     let p0 = process_price_update(&mut oracle, initial_price, 50_000, 1000, 100).unwrap();
@@ -403,12 +493,17 @@ fn test_h5_extreme_values_and_overflow_protection() {
     let p_huge_gap = process_price_update(&mut oracle, 200_000_000, 50_000, 10_000_000, 10_000_102)
         .expect("Massive slot gap safely processed");
     let gap_step_bps = ((p_huge_gap - oracle.anchor_price) * 10_000) / oracle.anchor_price;
-    assert!(gap_step_bps <= 30, "Massive gap still bounded by anchor deviation limit");
+    assert!(
+        gap_step_bps <= 30,
+        "Massive gap still bounded by anchor deviation limit"
+    );
 }
 
 #[test]
 fn test_h5_continuous_ema_anchor_tamper_resistance() {
-    use epoch::instructions::post_price::{compute_continuous_ema, process_price_update, AuthorityPriceUpdate};
+    use epoch::instructions::post_price::{
+        compute_continuous_ema, process_price_update, AuthorityPriceUpdate,
+    };
 
     let mut oracle = AuthorityPriceUpdate::default();
     let initial_price = 100_000_000u64; // $100.00
@@ -417,10 +512,16 @@ fn test_h5_continuous_ema_anchor_tamper_resistance() {
     // Verify mathematical decay properties of continuous EMA:
     // Calibrated to 1 - 1/e ≈ 63.21% time constant at 75 slots
     let ema_1 = compute_continuous_ema(110_000_000, 100_000_000, 1);
-    assert_eq!(ema_1, 100_084_000, "1 slot elapsed gives exactly 84 bps response");
+    assert_eq!(
+        ema_1, 100_084_000,
+        "1 slot elapsed gives exactly 84 bps response"
+    );
 
     let ema_75 = compute_continuous_ema(110_000_000, 100_000_000, 75);
-    assert_eq!(ema_75, 106_321_000, "75 slots elapsed gives exact 1 - 1/e (63.21%) response");
+    assert_eq!(
+        ema_75, 106_321_000,
+        "75 slots elapsed gives exact 1 - 1/e (63.21%) response"
+    );
 
     // Verify that alternating price updates smoothly center the anchor without bias
     let ema_up = compute_continuous_ema(100_300_000, 100_000_000, 2);
@@ -428,5 +529,3 @@ fn test_h5_continuous_ema_anchor_tamper_resistance() {
     // Symmetric 30 bps excursion returns cleanly to near $100.00
     assert!((99_990_000..=100_010_000).contains(&ema_down));
 }
-
-

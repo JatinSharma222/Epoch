@@ -57,12 +57,15 @@ interface TxRecord {
 }
 
 async function main() {
-  const rpcUrl =
-    process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
-  console.log("=================================================================");
+  const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
+  console.log(
+    "================================================================="
+  );
   console.log("  Epoch Protocol — Gate G3 Live Devnet Verification");
   console.log(`  RPC URL: ${rpcUrl}`);
-  console.log("=================================================================\n");
+  console.log(
+    "=================================================================\n"
+  );
 
   const connection = new Connection(rpcUrl, "confirmed");
 
@@ -76,9 +79,13 @@ async function main() {
   const adminBal = await connection.getBalance(admin.publicKey);
   console.log(`Admin SOL Balance: ${(adminBal / 1e9).toFixed(4)} SOL\n`);
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
 
   const [marketPda] = getMarketPda();
@@ -92,7 +99,12 @@ async function main() {
   );
 
   const records: TxRecord[] = [];
-  const recordTx = (step: string, sig: string, slot: number, cu: number = 0) => {
+  const recordTx = (
+    step: string,
+    sig: string,
+    slot: number,
+    cu: number = 0
+  ) => {
     const rec: TxRecord = {
       step,
       signature: sig,
@@ -108,7 +120,9 @@ async function main() {
   };
 
   // Helper: fetch tx CU
-  const getTxCu = async (sig: string): Promise<{ slot: number; cu: number }> => {
+  const getTxCu = async (
+    sig: string
+  ): Promise<{ slot: number; cu: number }> => {
     try {
       const txInfo = await connection.getTransaction(sig, {
         commitment: "confirmed",
@@ -124,8 +138,12 @@ async function main() {
   };
 
   // Helper: fast send with priority fee and skipPreflight
-  const sendFastTx = async (tx: Transaction, signers: Keypair[]): Promise<string> => {
-    const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
+  const sendFastTx = async (
+    tx: Transaction,
+    signers: Keypair[]
+  ): Promise<string> => {
+    const { blockhash, lastValidBlockHeight } =
+      await connection.getLatestBlockhash("confirmed");
     tx.recentBlockhash = blockhash;
     tx.feePayer = admin.publicKey;
     tx.sign(...signers);
@@ -147,8 +165,12 @@ async function main() {
 
   // 1. Ensure Backstop Vault has collateral
   console.log("--- Step 1: Fund Backstop Vault ---");
-  const vaultUserAcc = await (program.account as any).userAccount.fetch(vaultUserPda);
-  console.log(`Current Vault Collateral: ${vaultUserAcc.collateral.toString()} micro-USDC`);
+  const vaultUserAcc = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
+  console.log(
+    `Current Vault Collateral: ${vaultUserAcc.collateral.toString()} micro-USDC`
+  );
 
   const adminAta = getAssociatedTokenAddressSync(quoteMintPda, admin.publicKey);
   const adminAtaInfo = await connection.getAccountInfo(adminAta);
@@ -161,8 +183,12 @@ async function main() {
         quoteMintPda
       )
     );
-    const sig = await sendAndConfirmTransaction(connection, createAtaTx, [admin]);
-    console.log(`Created Admin Quote ATA: ${adminAta.toBase58()} (sig: ${sig})`);
+    const sig = await sendAndConfirmTransaction(connection, createAtaTx, [
+      admin,
+    ]);
+    console.log(
+      `Created Admin Quote ATA: ${adminAta.toBase58()} (sig: ${sig})`
+    );
   }
 
   if (vaultUserAcc.collateral.toNumber() < 50_000_000) {
@@ -195,7 +221,12 @@ async function main() {
       })
       .rpc();
     const fundMeta = await getTxCu(fundSig);
-    recordTx("Fund Backstop Vault ($10,000 USDC)", fundSig, fundMeta.slot, fundMeta.cu);
+    recordTx(
+      "Fund Backstop Vault ($10,000 USDC)",
+      fundSig,
+      fundMeta.slot,
+      fundMeta.cu
+    );
   } else {
     console.log("Backstop Vault already sufficiently funded.\n");
   }
@@ -218,9 +249,16 @@ async function main() {
       lamports: 150_000_000,
     })
   );
-  const fundSolSig = await sendAndConfirmTransaction(connection, fundSolTx, [admin]);
+  const fundSolSig = await sendAndConfirmTransaction(connection, fundSolTx, [
+    admin,
+  ]);
   const fundSolMeta = await getTxCu(fundSolSig);
-  recordTx("Fund User1 & User2 SOL", fundSolSig, fundSolMeta.slot, fundSolMeta.cu);
+  recordTx(
+    "Fund User1 & User2 SOL",
+    fundSolSig,
+    fundSolMeta.slot,
+    fundSolMeta.cu
+  );
 
   const [user1Pda] = getUserPda(user1.publicKey);
   const [user2Pda] = getUserPda(user2.publicKey);
@@ -229,12 +267,31 @@ async function main() {
 
   // Create ATAs
   const createAtasTx = new Transaction().add(
-    createAssociatedTokenAccountInstruction(admin.publicKey, user1Ata, user1.publicKey, quoteMintPda),
-    createAssociatedTokenAccountInstruction(admin.publicKey, user2Ata, user2.publicKey, quoteMintPda)
+    createAssociatedTokenAccountInstruction(
+      admin.publicKey,
+      user1Ata,
+      user1.publicKey,
+      quoteMintPda
+    ),
+    createAssociatedTokenAccountInstruction(
+      admin.publicKey,
+      user2Ata,
+      user2.publicKey,
+      quoteMintPda
+    )
   );
-  const createAtasSig = await sendAndConfirmTransaction(connection, createAtasTx, [admin]);
+  const createAtasSig = await sendAndConfirmTransaction(
+    connection,
+    createAtasTx,
+    [admin]
+  );
   const atasMeta = await getTxCu(createAtasSig);
-  recordTx("Create User1 & User2 Quote ATAs", createAtasSig, atasMeta.slot, atasMeta.cu);
+  recordTx(
+    "Create User1 & User2 Quote ATAs",
+    createAtasSig,
+    atasMeta.slot,
+    atasMeta.cu
+  );
 
   // Mint mock USDC via Faucet
   const faucetUser1Sig = await program.methods
@@ -249,7 +306,12 @@ async function main() {
     .signers([user1])
     .rpc();
   const fU1Meta = await getTxCu(faucetUser1Sig);
-  recordTx("Faucet User 1 (5,000 USDC)", faucetUser1Sig, fU1Meta.slot, fU1Meta.cu);
+  recordTx(
+    "Faucet User 1 (5,000 USDC)",
+    faucetUser1Sig,
+    fU1Meta.slot,
+    fU1Meta.cu
+  );
 
   const faucetUser2Sig = await program.methods
     .faucet(new anchor.BN(5_000_000_000))
@@ -263,7 +325,12 @@ async function main() {
     .signers([user2])
     .rpc();
   const fU2Meta = await getTxCu(faucetUser2Sig);
-  recordTx("Faucet User 2 (5,000 USDC)", faucetUser2Sig, fU2Meta.slot, fU2Meta.cu);
+  recordTx(
+    "Faucet User 2 (5,000 USDC)",
+    faucetUser2Sig,
+    fU2Meta.slot,
+    fU2Meta.cu
+  );
 
   // Create User Accounts on-chain
   const createUser1Sig = await program.methods
@@ -276,7 +343,12 @@ async function main() {
     .signers([user1])
     .rpc();
   const cU1Meta = await getTxCu(createUser1Sig);
-  recordTx("Create User 1 Account PDA", createUser1Sig, cU1Meta.slot, cU1Meta.cu);
+  recordTx(
+    "Create User 1 Account PDA",
+    createUser1Sig,
+    cU1Meta.slot,
+    cU1Meta.cu
+  );
 
   const createUser2Sig = await program.methods
     .createUser()
@@ -288,7 +360,12 @@ async function main() {
     .signers([user2])
     .rpc();
   const cU2Meta = await getTxCu(createUser2Sig);
-  recordTx("Create User 2 Account PDA", createUser2Sig, cU2Meta.slot, cU2Meta.cu);
+  recordTx(
+    "Create User 2 Account PDA",
+    createUser2Sig,
+    cU2Meta.slot,
+    cU2Meta.cu
+  );
 
   // 3. User 1 & User 2 Deposit Collateral
   console.log("--- Step 3: Deposit Collateral ---");
@@ -305,7 +382,12 @@ async function main() {
     .signers([user1])
     .rpc();
   const dU1Meta = await getTxCu(depositUser1Sig);
-  recordTx("Deposit User 1 ($1,000 USDC)", depositUser1Sig, dU1Meta.slot, dU1Meta.cu);
+  recordTx(
+    "Deposit User 1 ($1,000 USDC)",
+    depositUser1Sig,
+    dU1Meta.slot,
+    dU1Meta.cu
+  );
 
   const depositUser2Sig = await program.methods
     .deposit(new anchor.BN(1_000_000_000)) // $1,000 USDC
@@ -320,13 +402,24 @@ async function main() {
     .signers([user2])
     .rpc();
   const dU2Meta = await getTxCu(depositUser2Sig);
-  recordTx("Deposit User 2 ($1,000 USDC)", depositUser2Sig, dU2Meta.slot, dU2Meta.cu);
+  recordTx(
+    "Deposit User 2 ($1,000 USDC)",
+    depositUser2Sig,
+    dU2Meta.slot,
+    dU2Meta.cu
+  );
 
   // 4. Target Batch Resolution & Bundled Order Placement
-  console.log("--- Step 4 & 5: Backstop Vault Quoting & Order Placement (Target-Ahead Bundle) ---");
+  console.log(
+    "--- Step 4 & 5: Backstop Vault Quoting & Order Placement (Target-Ahead Bundle) ---"
+  );
   const oracleService = new PythOracleService(connection);
   const oracleData = await oracleService.getLatestPrice();
-  console.log(`Oracle SOL/USD: $${(oracleData.price.toNumber() / 1e6).toFixed(4)} (Conf: ±$${(oracleData.conf.toNumber() / 1e6).toFixed(4)})`);
+  console.log(
+    `Oracle SOL/USD: $${(oracleData.price.toNumber() / 1e6).toFixed(
+      4
+    )} (Conf: ±$${(oracleData.conf.toNumber() / 1e6).toFixed(4)})`
+  );
 
   const market = await (program.account as any).market.fetch(marketPda);
   const currentSlot = await connection.getSlot("processed");
@@ -340,7 +433,9 @@ async function main() {
   console.log(`Current Slot: ${currentSlot}, Current Batch: #${currentBatch}`);
   console.log(`Targeting Batch: #${targetBatch} (Ring Index: ${ringIndex})`);
 
-  const prioIx = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 });
+  const prioIx = ComputeBudgetProgram.setComputeUnitPrice({
+    microLamports: 100_000,
+  });
   const limitIx = ComputeBudgetProgram.setComputeUnitLimit({ units: 600_000 });
 
   // Build bundled transaction containing vault quote + User 1 BUY + User 2 SELL
@@ -402,7 +497,12 @@ async function main() {
   const bundleTx = new Transaction().add(prioIx, limitIx, vqIx, po1Ix, po2Ix);
   const bundleSig = await sendFastTx(bundleTx, [admin, user1, user2]);
   const bundleMeta = await getTxCu(bundleSig);
-  recordTx(`Bundle: Vault Quote + User 1 BUY + User 2 SELL (Batch #${targetBatch})`, bundleSig, bundleMeta.slot, bundleMeta.cu);
+  recordTx(
+    `Bundle: Vault Quote + User 1 BUY + User 2 SELL (Batch #${targetBatch})`,
+    bundleSig,
+    bundleMeta.slot,
+    bundleMeta.cu
+  );
 
   // 6. Wait for Batch Close Slot & Clear Batch
   console.log("--- Step 6: Wait for Batch Close & Clear Batch ---");
@@ -412,7 +512,9 @@ async function main() {
     await new Promise((r) => setTimeout(r, 400));
   }
   const slotAfterClose = await connection.getSlot("confirmed");
-  console.log(`Batch #${targetBatch} closed at slot ${slotAfterClose} (close_slot=${closeSlot}).`);
+  console.log(
+    `Batch #${targetBatch} closed at slot ${slotAfterClose} (close_slot=${closeSlot}).`
+  );
 
   // Cranker clears batch with fresh Pyth price
   const clearOracle = await oracleService.getLatestPrice();
@@ -437,15 +539,32 @@ async function main() {
   );
   const clearBatchSig = await sendFastTx(clearTx, [admin]);
   const cbMeta = await getTxCu(clearBatchSig);
-  recordTx(`Clear Batch #${targetBatch} (NONZERO FILLS)`, clearBatchSig, cbMeta.slot, cbMeta.cu);
+  recordTx(
+    `Clear Batch #${targetBatch} (NONZERO FILLS)`,
+    clearBatchSig,
+    cbMeta.slot,
+    cbMeta.cu
+  );
 
   // Inspect cleared batch
-  const clearedBatchAcc = await (program.account as any).batch.fetch(targetBatchPda);
+  const clearedBatchAcc = await (program.account as any).batch.fetch(
+    targetBatchPda
+  );
   console.log("=== Cleared Batch Results ===");
-  console.log(`Status:        ${clearedBatchAcc.status === 2 ? "CLEARED" : clearedBatchAcc.status}`);
-  console.log(`Matched Lots:  ${clearedBatchAcc.matchedLots.toString()} lots (NONZERO) [MEASURED]`);
+  console.log(
+    `Status:        ${
+      clearedBatchAcc.status === 2 ? "CLEARED" : clearedBatchAcc.status
+    }`
+  );
+  console.log(
+    `Matched Lots:  ${clearedBatchAcc.matchedLots.toString()} lots (NONZERO) [MEASURED]`
+  );
   console.log(`Clearing Tick: ${clearedBatchAcc.clearingTick} (Center=50)`);
-  console.log(`Clearing Price:${(clearedBatchAcc.clearingPrice.toNumber() / 1e6).toFixed(4)} USD\n`);
+  console.log(
+    `Clearing Price:${(clearedBatchAcc.clearingPrice.toNumber() / 1e6).toFixed(
+      4
+    )} USD\n`
+  );
 
   // 7. Settle Users
   console.log("--- Step 7: Settle Users ---");
@@ -469,18 +588,33 @@ async function main() {
   );
   const settleSig = await sendFastTx(settleTx, [admin]);
   const suMeta = await getTxCu(settleSig);
-  recordTx(`Settle Users (User1, User2, VaultUser, Batch #${targetBatch})`, settleSig, suMeta.slot, suMeta.cu);
+  recordTx(
+    `Settle Users (User1, User2, VaultUser, Batch #${targetBatch})`,
+    settleSig,
+    suMeta.slot,
+    suMeta.cu
+  );
 
   // 8. Verify Positions On-Chain
   console.log("--- Step 8: Verify Positions On-Chain ---");
   const user1Post = await (program.account as any).userAccount.fetch(user1Pda);
   const user2Post = await (program.account as any).userAccount.fetch(user2Pda);
-  const vaultPost = await (program.account as any).userAccount.fetch(vaultUserPda);
+  const vaultPost = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
 
-  console.log(`User 1 Position: ${user1Post.basePosition.toString()} lots (Bought 10 lots) [MEASURED]`);
-  console.log(`User 1 Quote Position: ${user1Post.quotePosition.toString()} micro-USDC`);
-  console.log(`User 2 Position: ${user2Post.basePosition.toString()} lots (Sold 10 lots) [MEASURED]`);
-  console.log(`Vault Position:  ${vaultPost.basePosition.toString()} lots (Counterparty) [MEASURED]\n`);
+  console.log(
+    `User 1 Position: ${user1Post.basePosition.toString()} lots (Bought 10 lots) [MEASURED]`
+  );
+  console.log(
+    `User 1 Quote Position: ${user1Post.quotePosition.toString()} micro-USDC`
+  );
+  console.log(
+    `User 2 Position: ${user2Post.basePosition.toString()} lots (Sold 10 lots) [MEASURED]`
+  );
+  console.log(
+    `Vault Position:  ${vaultPost.basePosition.toString()} lots (Counterparty) [MEASURED]\n`
+  );
 
   // 9. Flatten Position & Withdraw
   console.log("--- Step 9: Flatten Position and Withdraw ---");
@@ -492,7 +626,9 @@ async function main() {
   const [targetBatchPda2] = getBatchPda(ringIndex2);
 
   console.log(`Current Slot: ${curSlot2}, Current Batch: #${currentBatch2}`);
-  console.log(`Flattening in Target Batch: #${targetBatch2} (Ring Index: ${ringIndex2})...`);
+  console.log(
+    `Flattening in Target Batch: #${targetBatch2} (Ring Index: ${ringIndex2})...`
+  );
 
   // Build bundled flattening transaction: Vault Quote + User 1 SELL (10 lots @ tick 38 to cross vault bid)
   const vq2Ix = await program.methods
@@ -538,7 +674,12 @@ async function main() {
   );
   const flattenBundleSig = await sendFastTx(flattenBundleTx, [admin, user1]);
   const fbMeta = await getTxCu(flattenBundleSig);
-  recordTx(`Bundle: Vault Quote + User 1 Flatten SELL (Batch #${targetBatch2})`, flattenBundleSig, fbMeta.slot, fbMeta.cu);
+  recordTx(
+    `Bundle: Vault Quote + User 1 Flatten SELL (Batch #${targetBatch2})`,
+    flattenBundleSig,
+    fbMeta.slot,
+    fbMeta.cu
+  );
 
   // Wait close & clear
   const closeSlot2 = startSlot + (targetBatch2 + 1) * batchSlots;
@@ -567,7 +708,12 @@ async function main() {
   );
   const clear2Sig = await sendFastTx(clear2Tx, [admin]);
   const c2Meta = await getTxCu(clear2Sig);
-  recordTx(`Clear Batch #${targetBatch2} (Flattening)`, clear2Sig, c2Meta.slot, c2Meta.cu);
+  recordTx(
+    `Clear Batch #${targetBatch2} (Flattening)`,
+    clear2Sig,
+    c2Meta.slot,
+    c2Meta.cu
+  );
 
   // Settle
   const settle2Ix = await program.methods
@@ -589,11 +735,22 @@ async function main() {
   );
   const settle2Sig = await sendFastTx(settle2Tx, [admin]);
   const s2Meta = await getTxCu(settle2Sig);
-  recordTx(`Settle Users (Batch #${targetBatch2})`, settle2Sig, s2Meta.slot, s2Meta.cu);
+  recordTx(
+    `Settle Users (Batch #${targetBatch2})`,
+    settle2Sig,
+    s2Meta.slot,
+    s2Meta.cu
+  );
 
   const user1Flat = await (program.account as any).userAccount.fetch(user1Pda);
-  console.log(`User 1 Position after Flatten: ${user1Flat.basePosition.toString()} lots (Flat) [MEASURED]`);
-  console.log(`User 1 Available Collateral: ${(user1Flat.collateral.toNumber() / 1e6).toFixed(4)} USDC`);
+  console.log(
+    `User 1 Position after Flatten: ${user1Flat.basePosition.toString()} lots (Flat) [MEASURED]`
+  );
+  console.log(
+    `User 1 Available Collateral: ${(
+      user1Flat.collateral.toNumber() / 1e6
+    ).toFixed(4)} USDC`
+  );
 
   // Withdraw collateral back to user1 ATA
   const withdrawAmount = new anchor.BN(500_000_000); // Withdraw $500 USDC
@@ -619,7 +776,9 @@ async function main() {
   recordTx("User 1 Withdraw ($500 USDC)", withdrawSig, wMeta.slot, wMeta.cu);
 
   const user1FinalAta = await connection.getTokenAccountBalance(user1Ata);
-  console.log(`User 1 Final Mock USDC ATA Balance: ${user1FinalAta.value.uiAmountString} USDC\n`);
+  console.log(
+    `User 1 Final Mock USDC ATA Balance: ${user1FinalAta.value.uiAmountString} USDC\n`
+  );
 
   // 10. Audit devnet batch status
   console.log("--- Step 10: Audit Devnet Batches Status ---");
@@ -647,7 +806,9 @@ async function main() {
   }
 
   console.log(`Total Active Ring Batches Inspected: ${summaries.length}`);
-  console.log(`Cleared / Settled Batches: ${clearedCount} (Empty: ${emptyClearedCount}, Nonzero Fills: ${filledClearedCount}) [MEASURED]`);
+  console.log(
+    `Cleared / Settled Batches: ${clearedCount} (Empty: ${emptyClearedCount}, Nonzero Fills: ${filledClearedCount}) [MEASURED]`
+  );
   console.log(`VOID Batches: ${voidCount} [MEASURED]`);
 
   // Export results JSON
@@ -664,7 +825,12 @@ async function main() {
     lifecycle_verified: true,
   };
 
-  const g3OutFile = path.join(__dirname, "../..", "evidence", "gate_g3_live_devnet.json");
+  const g3OutFile = path.join(
+    __dirname,
+    "../..",
+    "evidence",
+    "gate_g3_live_devnet.json"
+  );
   fs.writeFileSync(g3OutFile, JSON.stringify(auditReport, null, 2));
   console.log(`\nAudit saved to: ${g3OutFile}`);
 }

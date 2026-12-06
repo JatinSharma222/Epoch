@@ -15,7 +15,10 @@ export interface FeedConfig {
   subPayload?: any;
   pingIntervalMs?: number;
   pingPayload?: any;
-  parse: (raw: any, recvMs: number) => { bid: number; ask: number; exchTimeMs?: number } | null;
+  parse: (
+    raw: any,
+    recvMs: number
+  ) => { bid: number; ask: number; exchTimeMs?: number } | null;
 }
 
 export class VenueFeed {
@@ -78,13 +81,19 @@ export class VenueFeed {
     if (this.state !== "CONNECTED") return false;
     const now = Date.now();
     const age = now - this.lastMessageMs;
-    return age <= maxHeartbeatAgeMs && this.latestPrice !== null && this.latestPrice.mid > 0;
+    return (
+      age <= maxHeartbeatAgeMs &&
+      this.latestPrice !== null &&
+      this.latestPrice.mid > 0
+    );
   }
 
   /**
    * Returns the last valid mid price if the venue connection is healthy and active.
    */
-  public getEffectivePrice(maxHeartbeatAgeMs: number = 10_000): VenuePrice | null {
+  public getEffectivePrice(
+    maxHeartbeatAgeMs: number = 10_000
+  ): VenuePrice | null {
     if (!this.isActive(maxHeartbeatAgeMs)) {
       return null;
     }
@@ -199,7 +208,10 @@ export class VenueFeed {
     this.reconnectAttempts++;
 
     // Exponential backoff: 500ms, 1000ms, 2000ms, 4000ms... up to 10s max, with jitter
-    const baseDelay = Math.min(10000, 500 * Math.pow(1.8, this.reconnectAttempts - 1));
+    const baseDelay = Math.min(
+      10000,
+      500 * Math.pow(1.8, this.reconnectAttempts - 1)
+    );
     const jitter = Math.random() * 300;
     const delay = Math.round(baseDelay + jitter);
 

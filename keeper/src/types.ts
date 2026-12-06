@@ -26,7 +26,13 @@ export interface OraclePriceData {
 
 export interface TxLogEntry {
   signature: string;
-  kind: "clear_batch" | "settle_users" | "place_order" | "vault_quote" | "liquidate" | "clear_and_settle";
+  kind:
+    | "clear_batch"
+    | "settle_users"
+    | "place_order"
+    | "vault_quote"
+    | "liquidate"
+    | "clear_and_settle";
   source: "keeper" | "loadgen" | "landing_test";
   network: string;
   method?: string;
@@ -62,5 +68,3 @@ export interface VaultStatus {
   equityMicroUsdc?: number;
   activeOrders: number;
 }
-
-

@@ -14,8 +14,21 @@
  * 9. Launches Next.js frontend on localhost:3000.
  */
 
-import { Connection, Keypair, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction, LAMPORTS_PER_SOL, SYSVAR_RENT_PUBKEY } from "@solana/web3.js";
-import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, createAssociatedTokenAccountInstruction } from "@solana/spl-token";
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+  sendAndConfirmTransaction,
+  LAMPORTS_PER_SOL,
+  SYSVAR_RENT_PUBKEY,
+} from "@solana/web3.js";
+import {
+  TOKEN_PROGRAM_ID,
+  getAssociatedTokenAddressSync,
+  createAssociatedTokenAccountInstruction,
+} from "@solana/spl-token";
 import * as anchor from "@coral-xyz/anchor";
 import { spawn, execSync } from "child_process";
 import * as fs from "fs";
@@ -40,7 +53,10 @@ function runSync(cmd: string, desc: string) {
   }
 }
 
-async function waitForRpc(rpcUrl: string, timeoutMs: number = 30_000): Promise<Connection> {
+async function waitForRpc(
+  rpcUrl: string,
+  timeoutMs: number = 30_000
+): Promise<Connection> {
   const connection = new Connection(rpcUrl, "confirmed");
   const start = Date.now();
   console.log(`[local:up] Waiting for local validator at ${rpcUrl}...`);
@@ -58,10 +74,18 @@ async function waitForRpc(rpcUrl: string, timeoutMs: number = 30_000): Promise<C
 }
 
 async function main() {
-  console.log("===============================================================================");
-  console.log("             EPOCH PROTOCOL LOCAL ENVIRONMENT ORCHESTRATION                    ");
-  console.log("                   (Authority Oracle Mode Local Build)                         ");
-  console.log("===============================================================================");
+  console.log(
+    "==============================================================================="
+  );
+  console.log(
+    "             EPOCH PROTOCOL LOCAL ENVIRONMENT ORCHESTRATION                    "
+  );
+  console.log(
+    "                   (Authority Oracle Mode Local Build)                         "
+  );
+  console.log(
+    "==============================================================================="
+  );
 
   if (!fs.existsSync(LOG_DIR)) {
     fs.mkdirSync(LOG_DIR, { recursive: true });
@@ -75,7 +99,10 @@ async function main() {
 
   // 2. Ensure Keypairs exist (Auto-provision on fresh machines or empty HOME)
   console.log("[local:up] Checking / provisioning keypairs...");
-  const keysDir = path.resolve(process.env.HOME || "", ".config/solana/epoch-v1-keys");
+  const keysDir = path.resolve(
+    process.env.HOME || "",
+    ".config/solana/epoch-v1-keys"
+  );
   if (!fs.existsSync(keysDir)) {
     fs.mkdirSync(keysDir, { recursive: true });
   }
@@ -88,14 +115,19 @@ async function main() {
     if (!fs.existsSync(filePath)) {
       const kp = Keypair.generate();
       fs.writeFileSync(filePath, JSON.stringify(Array.from(kp.secretKey)));
-      console.log(`[local:up] Auto-generated fresh ${desc} keypair at ${filePath} (${kp.publicKey.toBase58()})`);
+      console.log(
+        `[local:up] Auto-generated fresh ${desc} keypair at ${filePath} (${kp.publicKey.toBase58()})`
+      );
       return kp;
     }
     const secret = JSON.parse(fs.readFileSync(filePath, "utf-8"));
     return Keypair.fromSecretKey(Uint8Array.from(secret));
   }
 
-  const genesisPayerPath = path.resolve(process.env.HOME || "", ".config/solana/id.json");
+  const genesisPayerPath = path.resolve(
+    process.env.HOME || "",
+    ".config/solana/id.json"
+  );
   const genesisPayer = getOrCreateKey(genesisPayerPath, "Genesis Payer");
 
   const authKeyPath = path.resolve(keysDir, "epoch-authority-keypair.json");
@@ -104,16 +136,27 @@ async function main() {
   const keeperKeyPath = path.resolve(keysDir, "epoch-keeper-keypair.json");
   const keeperKeypair = getOrCreateKey(keeperKeyPath, "Keeper");
 
-  const oracleAuthKeyPath = path.resolve(keysDir, "epoch-oracle-authority-keypair.json");
-  const oracleAuthorityKeypair = getOrCreateKey(oracleAuthKeyPath, "Oracle Authority");
+  const oracleAuthKeyPath = path.resolve(
+    keysDir,
+    "epoch-oracle-authority-keypair.json"
+  );
+  const oracleAuthorityKeypair = getOrCreateKey(
+    oracleAuthKeyPath,
+    "Oracle Authority"
+  );
 
   // Program Keypair resolution:
   // 1. Check process.env.EPOCH_PROGRAM_KEYPAIR_PATH
   // 2. Check keysDir/epoch-program-keypair.json
   // 3. Check git-ignored workspace keys/epoch-program-keypair.json
   // Tracked files (Anchor.toml, declare_id!, IDLs) remain untouched.
-  const repoProgramKeyPath = path.resolve(__dirname, "../../keys/epoch-program-keypair.json");
-  const programKeyPath = process.env.EPOCH_PROGRAM_KEYPAIR_PATH || path.resolve(keysDir, "epoch-program-keypair.json");
+  const repoProgramKeyPath = path.resolve(
+    __dirname,
+    "../../keys/epoch-program-keypair.json"
+  );
+  const programKeyPath =
+    process.env.EPOCH_PROGRAM_KEYPAIR_PATH ||
+    path.resolve(keysDir, "epoch-program-keypair.json");
 
   let programKeypair: Keypair;
   if (fs.existsSync(programKeyPath)) {
@@ -123,13 +166,17 @@ async function main() {
     const secret = JSON.parse(fs.readFileSync(repoProgramKeyPath, "utf-8"));
     programKeypair = Keypair.fromSecretKey(Uint8Array.from(secret));
     fs.writeFileSync(programKeyPath, JSON.stringify(secret));
-    console.log(`[local:up] Sourced canonical program keypair from keys/ (${programKeypair.publicKey.toBase58()})`);
+    console.log(
+      `[local:up] Sourced canonical program keypair from keys/ (${programKeypair.publicKey.toBase58()})`
+    );
   } else {
     programKeypair = getOrCreateKey(programKeyPath, "Program");
   }
 
   const programIdStr = programKeypair.publicKey.toBase58();
-  console.log(`[local:up] Using Program ID: ${programIdStr} (Tracked files untouched)`);
+  console.log(
+    `[local:up] Using Program ID: ${programIdStr} (Tracked files untouched)`
+  );
 
   // 3. Spawn solana-test-validator in background
   console.log("[local:up] Spawning solana-test-validator in background...");
@@ -140,7 +187,9 @@ async function main() {
   });
   validatorProc.unref();
   const validatorPid = validatorProc.pid!;
-  console.log(`[local:up] solana-test-validator spawned (PID: ${validatorPid})`);
+  console.log(
+    `[local:up] solana-test-validator spawned (PID: ${validatorPid})`
+  );
 
   // 4. Wait for RPC health
   const connection = await waitForRpc("http://127.0.0.1:8899");
@@ -150,7 +199,9 @@ async function main() {
   const slotParams = await measureLocalSlotTime(connection, 15);
 
   // 6. Build SBF program with authority-oracle feature
-  console.log("\n>>> Step 2: Compiling SBF program with authority-oracle feature...");
+  console.log(
+    "\n>>> Step 2: Compiling SBF program with authority-oracle feature..."
+  );
   runSync(
     "cargo build-sbf --manifest-path programs/epoch/Cargo.toml --features authority-oracle",
     "Building epoch.so (authority-oracle)"
@@ -159,8 +210,13 @@ async function main() {
   // Ensure genesis payer has sufficient SOL for deployment and funding
   const genBal = await connection.getBalance(genesisPayer.publicKey);
   if (genBal < 200 * LAMPORTS_PER_SOL) {
-    console.log(`[local:up] Requesting airdrop of 500 SOL to Genesis Payer (${genesisPayer.publicKey.toBase58()})...`);
-    const sig = await connection.requestAirdrop(genesisPayer.publicKey, 500 * LAMPORTS_PER_SOL);
+    console.log(
+      `[local:up] Requesting airdrop of 500 SOL to Genesis Payer (${genesisPayer.publicKey.toBase58()})...`
+    );
+    const sig = await connection.requestAirdrop(
+      genesisPayer.publicKey,
+      500 * LAMPORTS_PER_SOL
+    );
     await connection.confirmTransaction(sig, "confirmed");
   }
 
@@ -190,25 +246,60 @@ async function main() {
       lamports: 50 * LAMPORTS_PER_SOL,
     })
   );
-  await sendAndConfirmTransaction(connection, fundTx, [genesisPayer], { commitment: "confirmed" });
-  console.log(`  ✓ Funded Authority        (${authorityKeypair.publicKey.toBase58()}): 50 SOL`);
-  console.log(`  ✓ Funded Keeper           (${keeperKeypair.publicKey.toBase58()}): 50 SOL`);
-  console.log(`  ✓ Funded Oracle Authority (${oracleAuthorityKeypair.publicKey.toBase58()}): 50 SOL`);
+  await sendAndConfirmTransaction(connection, fundTx, [genesisPayer], {
+    commitment: "confirmed",
+  });
+  console.log(
+    `  ✓ Funded Authority        (${authorityKeypair.publicKey.toBase58()}): 50 SOL`
+  );
+  console.log(
+    `  ✓ Funded Keeper           (${keeperKeypair.publicKey.toBase58()}): 50 SOL`
+  );
+  console.log(
+    `  ✓ Funded Oracle Authority (${oracleAuthorityKeypair.publicKey.toBase58()}): 50 SOL`
+  );
 
   // 8. Initialize Market with dynamic parameters
-  console.log("\n>>> Step 5: Initializing Market, Ring Batches, and Vault User...");
+  console.log(
+    "\n>>> Step 5: Initializing Market, Ring Batches, and Vault User..."
+  );
   const authWallet = new anchor.Wallet(authorityKeypair);
-  const provider = new anchor.AnchorProvider(connection, authWallet, { commitment: "confirmed" });
-  const freshIdl = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../app/src/lib/epoch_idl.json"), "utf-8"));
+  const provider = new anchor.AnchorProvider(connection, authWallet, {
+    commitment: "confirmed",
+  });
+  const freshIdl = JSON.parse(
+    fs.readFileSync(
+      path.resolve(__dirname, "../../app/src/lib/epoch_idl.json"),
+      "utf-8"
+    )
+  );
   freshIdl.address = programKeypair.publicKey.toBase58();
   const program = new anchor.Program(freshIdl as any, provider);
 
-  const [marketPda] = PublicKey.findProgramAddressSync([Buffer.from("market")], program.programId);
-  const [quoteMintPda] = PublicKey.findProgramAddressSync([Buffer.from("quote_mint")], program.programId);
-  const [collateralVaultPda] = PublicKey.findProgramAddressSync([Buffer.from("collateral_vault")], program.programId);
-  const [vaultAuthorityPda] = PublicKey.findProgramAddressSync([Buffer.from("vault")], program.programId);
-  const [vaultUserPda] = PublicKey.findProgramAddressSync([Buffer.from("user"), vaultAuthorityPda.toBuffer()], program.programId);
-  const [mintAuthorityPda] = PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], program.programId);
+  const [marketPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("market")],
+    program.programId
+  );
+  const [quoteMintPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("quote_mint")],
+    program.programId
+  );
+  const [collateralVaultPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("collateral_vault")],
+    program.programId
+  );
+  const [vaultAuthorityPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("vault")],
+    program.programId
+  );
+  const [vaultUserPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("user"), vaultAuthorityPda.toBuffer()],
+    program.programId
+  );
+  const [mintAuthorityPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    program.programId
+  );
 
   const marketArgs = {
     baseLot: new anchor.BN(1000),
@@ -221,8 +312,8 @@ async function main() {
     kTicks: 101,
     tickBps: 1,
     imrBps: 1000, // 10%
-    mmrBps: 500,  // 5%
-    feeBps: 5,    // 5 bps
+    mmrBps: 500, // 5%
+    feeBps: 5, // 5 bps
     liqPenaltyBps: 100, // 1%
     maxOracleAgeSecs: slotParams.maxOracleAgeSecs,
     maxConfBps: 20,
@@ -233,7 +324,11 @@ async function main() {
 
   const dummyOracleFeed = new Array(32).fill(0);
   await program.methods
-    .initializeMarket(marketArgs, dummyOracleFeed, oracleAuthorityKeypair.publicKey)
+    .initializeMarket(
+      marketArgs,
+      dummyOracleFeed,
+      oracleAuthorityKeypair.publicKey
+    )
     .accounts({
       market: marketPda,
       mintAuthority: mintAuthorityPda,
@@ -246,7 +341,9 @@ async function main() {
     })
     .rpc();
   console.log(`  ✓ Market PDA initialized: ${marketPda.toBase58()}`);
-  console.log(`  ✓ Dedicated Oracle Authority set: ${oracleAuthorityKeypair.publicKey.toBase58()}`);
+  console.log(
+    `  ✓ Dedicated Oracle Authority set: ${oracleAuthorityKeypair.publicKey.toBase58()}`
+  );
 
   for (let r = 0; r < 8; r++) {
     const [batchPda] = PublicKey.findProgramAddressSync(
@@ -275,13 +372,19 @@ async function main() {
       systemProgram: SystemProgram.programId,
     })
     .rpc();
-  console.log(`  ✓ Initialized Backstop Vault User: ${vaultUserPda.toBase58()}`);
+  console.log(
+    `  ✓ Initialized Backstop Vault User: ${vaultUserPda.toBase58()}`
+  );
 
   // Configure Backstop Vault Depth: 3.5 SOL (3,500 lots across rungs [1000, 1000, 1500])
   await program.methods
     .updateVaultParams({
       quoteOffsetBps: [12, 18, 25],
-      quoteLots: [new anchor.BN(1000), new anchor.BN(1000), new anchor.BN(1500)],
+      quoteLots: [
+        new anchor.BN(1000),
+        new anchor.BN(1000),
+        new anchor.BN(1500),
+      ],
       maxInventoryLots: new anchor.BN(15000),
       skewBps: 5,
       maxConfBps: 20,
@@ -292,11 +395,18 @@ async function main() {
       admin: authorityKeypair.publicKey,
     })
     .rpc();
-  console.log(`  ✓ Configured Backstop Vault Depth: 3.5 SOL (3,500 lots across [1000, 1000, 1500] rungs)`);
+  console.log(
+    `  ✓ Configured Backstop Vault Depth: 3.5 SOL (3,500 lots across [1000, 1000, 1500] rungs)`
+  );
 
   // 9. Fund Backstop Vault Collateral ($10,000 USDC)
-  console.log("\n>>> Step 6: Funding Backstop Vault with $10,000 USDC Collateral...");
-  const authAta = getAssociatedTokenAddressSync(quoteMintPda, authorityKeypair.publicKey);
+  console.log(
+    "\n>>> Step 6: Funding Backstop Vault with $10,000 USDC Collateral..."
+  );
+  const authAta = getAssociatedTokenAddressSync(
+    quoteMintPda,
+    authorityKeypair.publicKey
+  );
   const ataTx = new Transaction().add(
     createAssociatedTokenAccountInstruction(
       authorityKeypair.publicKey,
@@ -349,14 +459,20 @@ async function main() {
     EPOCH_PROGRAM_ID: programIdStr,
     EPOCH_KEEPER_KEYPAIR_PATH: oracleAuthKeyPath,
   };
-  const keeperProc = spawn("bun", ["run", "keeper/src/index.ts", "--authority", "--local"], {
-    detached: true,
-    env: keeperEnv,
-    stdio: ["ignore", keeperLog, keeperLog],
-  });
+  const keeperProc = spawn(
+    "bun",
+    ["run", "keeper/src/index.ts", "--authority", "--local"],
+    {
+      detached: true,
+      env: keeperEnv,
+      stdio: ["ignore", keeperLog, keeperLog],
+    }
+  );
   keeperProc.unref();
   const keeperPid = keeperProc.pid!;
-  console.log(`  ✓ Aggregator Keeper running (PID: ${keeperPid}) [LOGS: logs/keeper.log]`);
+  console.log(
+    `  ✓ Aggregator Keeper running (PID: ${keeperPid}) [LOGS: logs/keeper.log]`
+  );
 
   // 11. Launch Frontend App
   console.log("\n>>> Step 8: Launching Next.js UI on http://localhost:3000...");
@@ -375,7 +491,9 @@ async function main() {
   });
   appProc.unref();
   const appPid = appProc.pid!;
-  console.log(`  ✓ Next.js Frontend running (PID: ${appPid}) [LOGS: logs/app.log]`);
+  console.log(
+    `  ✓ Next.js Frontend running (PID: ${appPid}) [LOGS: logs/app.log]`
+  );
 
   // 12. Save tracked PIDs
   const pidData = {
@@ -389,18 +507,38 @@ async function main() {
   };
   fs.writeFileSync(PID_FILE, JSON.stringify(pidData, null, 2));
 
-  console.log("\n===============================================================================");
-  console.log("            EPOCH LOCAL ENVIRONMENT IS READY AND ACTIVE!                       ");
-  console.log("===============================================================================");
+  console.log(
+    "\n==============================================================================="
+  );
+  console.log(
+    "            EPOCH LOCAL ENVIRONMENT IS READY AND ACTIVE!                       "
+  );
+  console.log(
+    "==============================================================================="
+  );
   console.log(`RPC Endpoint:        http://127.0.0.1:8899`);
   console.log(`Frontend UI:         http://localhost:3000`);
-  console.log(`Measured Slot Time:  ${slotParams.measuredSlotTimeMs} ms/slot [MEASURED]`);
-  console.log(`Batch Slots:         ${slotParams.batchSlots} slots (~${Math.round(slotParams.batchSlots * slotParams.measuredSlotTimeMs)} ms)`);
-  console.log(`Clear Window:        ${slotParams.clearWindowSlots} slots (~${Math.round(slotParams.clearWindowSlots * slotParams.measuredSlotTimeMs)} ms)`);
-  console.log(`Oracle Mode:         Trusted Multi-Venue Median (Coinbase, Kraken, Bybit, Backpack, Hyperliquid, Binance)`);
+  console.log(
+    `Measured Slot Time:  ${slotParams.measuredSlotTimeMs} ms/slot [MEASURED]`
+  );
+  console.log(
+    `Batch Slots:         ${slotParams.batchSlots} slots (~${Math.round(
+      slotParams.batchSlots * slotParams.measuredSlotTimeMs
+    )} ms)`
+  );
+  console.log(
+    `Clear Window:        ${slotParams.clearWindowSlots} slots (~${Math.round(
+      slotParams.clearWindowSlots * slotParams.measuredSlotTimeMs
+    )} ms)`
+  );
+  console.log(
+    `Oracle Mode:         Trusted Multi-Venue Median (Coinbase, Kraken, Bybit, Backpack, Hyperliquid, Binance)`
+  );
   console.log(`Market PDA:          ${marketPda.toBase58()}`);
   console.log(`Collateral Vault:    ${collateralVaultPda.toBase58()}`);
-  console.log("===============================================================================");
+  console.log(
+    "==============================================================================="
+  );
   console.log("To stop the environment cleanly, run: bun run local:down\n");
 }
 

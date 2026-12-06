@@ -2,7 +2,8 @@
 
 import React from "react";
 
-export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
+export interface TableProps
+  extends React.TableHTMLAttributes<HTMLTableElement> {
   dense?: boolean;
 }
 

@@ -106,7 +106,8 @@ fn test_anchor_instruction_regime_a_partial_liquidation_and_quarantine() {
     let program_id = epoch::ID;
     let market_key = Pubkey::new_unique();
     let mut market_lamports = 1_000_000_000u64;
-    let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, create_default_market(255));
+    let mut market_buf =
+        AlignedAccountBuffer::new(Market::DISCRIMINATOR, create_default_market(255));
     let market_slice = market_buf.as_account_slice_mut();
     let market_info = AccountInfo::new(
         &market_key,
@@ -121,22 +122,26 @@ fn test_anchor_instruction_regime_a_partial_liquidation_and_quarantine() {
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0,
-        funding_snapshot: 0,
-        owner: vault_owner,
-        collateral: 1_000_000_000,
-        base_position: 0,
-        pending_buy_lots: 0,
-        pending_sell_lots: 0,
-        active_orders: 0,
-        flags: UserFlags::NONE,
-        _pad: [0; 6],
-        _reserved: [0; 64],
-        _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: UserFlags::NONE,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
     let vault_user_info = AccountInfo::new(
         &vault_user_key,
@@ -151,22 +156,26 @@ fn test_anchor_instruction_regime_a_partial_liquidation_and_quarantine() {
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000,
-        funding_snapshot: 0,
-        owner: liquidatee_owner,
-        collateral: 10_000_000,
-        base_position: 1_000,
-        pending_buy_lots: 0,
-        pending_sell_lots: 0,
-        active_orders: 0,
-        flags: UserFlags::NONE,
-        _pad: [0; 6],
-        _reserved: [0; 64],
-        _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: UserFlags::NONE,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
     let user_info = AccountInfo::new(
         &liquidatee_key,
@@ -233,22 +242,26 @@ fn test_anchor_instruction_regime_b_with_remaining_accounts_adl() {
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0,
-        funding_snapshot: 0,
-        owner: vault_owner,
-        collateral: 1_000_000_000,
-        base_position: 0,
-        pending_buy_lots: 0,
-        pending_sell_lots: 0,
-        active_orders: 0,
-        flags: UserFlags::NONE,
-        _pad: [0; 6],
-        _reserved: [0; 64],
-        _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: UserFlags::NONE,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
     let vault_user_info = AccountInfo::new(
         &vault_user_key,
@@ -263,22 +276,26 @@ fn test_anchor_instruction_regime_b_with_remaining_accounts_adl() {
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000,
-        funding_snapshot: 0,
-        owner: liquidatee_owner,
-        collateral: 10_000_000,
-        base_position: 1_000,
-        pending_buy_lots: 0,
-        pending_sell_lots: 0,
-        active_orders: 0,
-        flags: UserFlags::NONE,
-        _pad: [0; 6],
-        _reserved: [0; 64],
-        _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: UserFlags::NONE,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
     let user_info = AccountInfo::new(
         &liquidatee_key,
@@ -296,20 +313,23 @@ fn test_anchor_instruction_regime_b_with_remaining_accounts_adl() {
     let cp_owner = Pubkey::new_unique();
     let (cp_key, _) = Pubkey::find_program_address(&[b"user", cp_owner.as_ref()], &program_id);
     let mut cp_lamports = 1_000_000_000u64;
-    let mut cp_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 150_000_000,
-        funding_snapshot: 0,
-        owner: cp_owner,
-        collateral: 100_000_000,
-        base_position: -1_000,
-        pending_buy_lots: 0,
-        pending_sell_lots: 0,
-        active_orders: 0,
-        flags: UserFlags::NONE,
-        _pad: [0; 6],
-        _reserved: [0; 64],
-        _pad2: [0; 8],
-    });
+    let mut cp_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 150_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: -1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: UserFlags::NONE,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice = cp_buf.as_account_slice_mut();
     let cp_info = AccountInfo::new(
         &cp_key,
@@ -339,7 +359,10 @@ fn test_anchor_instruction_regime_b_with_remaining_accounts_adl() {
 
     assert!(!res.is_solvent);
     assert_eq!(res.adl_executed_lots, 1_000);
-    assert_eq!(res.insurance_covered, 0, "Pure ADL uses zero insurance fund");
+    assert_eq!(
+        res.insurance_covered, 0,
+        "Pure ADL uses zero insurance fund"
+    );
     assert_eq!(res.bad_debt, 0, "Zero bad debt generated");
 
     let user_post = user_loader.load().unwrap();
@@ -360,48 +383,147 @@ fn test_anchor_instruction_rejects_duplicate_remaining_account() {
     market.vault_params.max_inventory_lots = 0;
     let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, market);
     let market_slice = market_buf.as_account_slice_mut();
-    let market_info = AccountInfo::new(&market_key, false, true, &mut market_lamports, market_slice, &program_id, false, 0);
+    let market_info = AccountInfo::new(
+        &market_key,
+        false,
+        true,
+        &mut market_lamports,
+        market_slice,
+        &program_id,
+        false,
+        0,
+    );
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0, funding_snapshot: 0, owner: vault_owner, collateral: 1_000_000_000, base_position: 0,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
-    let vault_user_info = AccountInfo::new(&vault_user_key, false, true, &mut vault_lamports, vault_slice, &program_id, false, 0);
+    let vault_user_info = AccountInfo::new(
+        &vault_user_key,
+        false,
+        true,
+        &mut vault_lamports,
+        vault_slice,
+        &program_id,
+        false,
+        0,
+    );
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000, funding_snapshot: 0, owner: liquidatee_owner, collateral: 10_000_000, base_position: 1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
-    let user_info = AccountInfo::new(&liquidatee_key, false, true, &mut user_lamports, user_slice, &program_id, false, 0);
+    let user_info = AccountInfo::new(
+        &liquidatee_key,
+        false,
+        true,
+        &mut user_lamports,
+        user_slice,
+        &program_id,
+        false,
+        0,
+    );
     let user_loader = AccountLoader::<UserAccount>::try_from(&user_info).unwrap();
 
     let cp_owner = Pubkey::new_unique();
     let (cp_key, _) = Pubkey::find_program_address(&[b"user", cp_owner.as_ref()], &program_id);
     let mut cp_lamports1 = 1_000_000_000u64;
     let mut cp_lamports2 = 1_000_000_000u64;
-    let mut cp_buf1 = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 150_000_000, funding_snapshot: 0, owner: cp_owner, collateral: 100_000_000, base_position: -1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_buf1 = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 150_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: -1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice1 = cp_buf1.as_account_slice_mut();
-    let mut cp_buf2 = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 150_000_000, funding_snapshot: 0, owner: cp_owner, collateral: 100_000_000, base_position: -1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_buf2 = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 150_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: -1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice2 = cp_buf2.as_account_slice_mut();
 
-    let cp_info1 = AccountInfo::new(&cp_key, false, true, &mut cp_lamports1, cp_slice1, &program_id, false, 0);
-    let cp_info2 = AccountInfo::new(&cp_key, false, true, &mut cp_lamports2, cp_slice2, &program_id, false, 0);
+    let cp_info1 = AccountInfo::new(
+        &cp_key,
+        false,
+        true,
+        &mut cp_lamports1,
+        cp_slice1,
+        &program_id,
+        false,
+        0,
+    );
+    let cp_info2 = AccountInfo::new(
+        &cp_key,
+        false,
+        true,
+        &mut cp_lamports2,
+        cp_slice2,
+        &program_id,
+        false,
+        0,
+    );
 
     let remaining_accounts = [cp_info1, cp_info2];
 
@@ -428,41 +550,118 @@ fn test_anchor_instruction_rejects_non_writable_remaining_account() {
     market.vault_params.max_inventory_lots = 0;
     let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, market);
     let market_slice = market_buf.as_account_slice_mut();
-    let market_info = AccountInfo::new(&market_key, false, true, &mut market_lamports, market_slice, &program_id, false, 0);
+    let market_info = AccountInfo::new(
+        &market_key,
+        false,
+        true,
+        &mut market_lamports,
+        market_slice,
+        &program_id,
+        false,
+        0,
+    );
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0, funding_snapshot: 0, owner: vault_owner, collateral: 1_000_000_000, base_position: 0,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
-    let vault_user_info = AccountInfo::new(&vault_user_key, false, true, &mut vault_lamports, vault_slice, &program_id, false, 0);
+    let vault_user_info = AccountInfo::new(
+        &vault_user_key,
+        false,
+        true,
+        &mut vault_lamports,
+        vault_slice,
+        &program_id,
+        false,
+        0,
+    );
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000, funding_snapshot: 0, owner: liquidatee_owner, collateral: 10_000_000, base_position: 1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
-    let user_info = AccountInfo::new(&liquidatee_key, false, true, &mut user_lamports, user_slice, &program_id, false, 0);
+    let user_info = AccountInfo::new(
+        &liquidatee_key,
+        false,
+        true,
+        &mut user_lamports,
+        user_slice,
+        &program_id,
+        false,
+        0,
+    );
     let user_loader = AccountLoader::<UserAccount>::try_from(&user_info).unwrap();
 
     let cp_owner = Pubkey::new_unique();
     let (cp_key, _) = Pubkey::find_program_address(&[b"user", cp_owner.as_ref()], &program_id);
     let mut cp_lamports = 1_000_000_000u64;
-    let mut cp_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 150_000_000, funding_snapshot: 0, owner: cp_owner, collateral: 100_000_000, base_position: -1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 150_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: -1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice = cp_buf.as_account_slice_mut();
     // Non-writable account info: is_writable = false!
-    let cp_info = AccountInfo::new(&cp_key, false, false, &mut cp_lamports, cp_slice, &program_id, false, 0);
+    let cp_info = AccountInfo::new(
+        &cp_key,
+        false,
+        false,
+        &mut cp_lamports,
+        cp_slice,
+        &program_id,
+        false,
+        0,
+    );
 
     let remaining_accounts = [cp_info];
 
@@ -489,41 +688,118 @@ fn test_anchor_instruction_rejects_same_direction_counterparty() {
     market.vault_params.max_inventory_lots = 0;
     let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, market);
     let market_slice = market_buf.as_account_slice_mut();
-    let market_info = AccountInfo::new(&market_key, false, true, &mut market_lamports, market_slice, &program_id, false, 0);
+    let market_info = AccountInfo::new(
+        &market_key,
+        false,
+        true,
+        &mut market_lamports,
+        market_slice,
+        &program_id,
+        false,
+        0,
+    );
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0, funding_snapshot: 0, owner: vault_owner, collateral: 1_000_000_000, base_position: 0,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
-    let vault_user_info = AccountInfo::new(&vault_user_key, false, true, &mut vault_lamports, vault_slice, &program_id, false, 0);
+    let vault_user_info = AccountInfo::new(
+        &vault_user_key,
+        false,
+        true,
+        &mut vault_lamports,
+        vault_slice,
+        &program_id,
+        false,
+        0,
+    );
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000, funding_snapshot: 0, owner: liquidatee_owner, collateral: 10_000_000, base_position: 1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
-    let user_info = AccountInfo::new(&liquidatee_key, false, true, &mut user_lamports, user_slice, &program_id, false, 0);
+    let user_info = AccountInfo::new(
+        &liquidatee_key,
+        false,
+        true,
+        &mut user_lamports,
+        user_slice,
+        &program_id,
+        false,
+        0,
+    );
     let user_loader = AccountLoader::<UserAccount>::try_from(&user_info).unwrap();
 
     // Counterparty is also LONG (+500 lots) instead of opposing SHORT!
     let cp_owner = Pubkey::new_unique();
     let (cp_key, _) = Pubkey::find_program_address(&[b"user", cp_owner.as_ref()], &program_id);
     let mut cp_lamports = 1_000_000_000u64;
-    let mut cp_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -75_000_000, funding_snapshot: 0, owner: cp_owner, collateral: 100_000_000, base_position: 500,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -75_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: 500,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice = cp_buf.as_account_slice_mut();
-    let cp_info = AccountInfo::new(&cp_key, false, true, &mut cp_lamports, cp_slice, &program_id, false, 0);
+    let cp_info = AccountInfo::new(
+        &cp_key,
+        false,
+        true,
+        &mut cp_lamports,
+        cp_slice,
+        &program_id,
+        false,
+        0,
+    );
 
     let remaining_accounts = [cp_info];
 
@@ -550,52 +826,153 @@ fn test_anchor_instruction_deterministic_protocol_ranking() {
     market.vault_params.max_inventory_lots = 0;
     let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, market);
     let market_slice = market_buf.as_account_slice_mut();
-    let market_info = AccountInfo::new(&market_key, false, true, &mut market_lamports, market_slice, &program_id, false, 0);
+    let market_info = AccountInfo::new(
+        &market_key,
+        false,
+        true,
+        &mut market_lamports,
+        market_slice,
+        &program_id,
+        false,
+        0,
+    );
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0, funding_snapshot: 0, owner: vault_owner, collateral: 1_000_000_000, base_position: 0,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
-    let vault_user_info = AccountInfo::new(&vault_user_key, false, true, &mut vault_lamports, vault_slice, &program_id, false, 0);
+    let vault_user_info = AccountInfo::new(
+        &vault_user_key,
+        false,
+        true,
+        &mut vault_lamports,
+        vault_slice,
+        &program_id,
+        false,
+        0,
+    );
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -75_000_000, funding_snapshot: 0, owner: liquidatee_owner, collateral: 5_000_000, base_position: 500,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -75_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 5_000_000,
+            base_position: 500,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
-    let user_info = AccountInfo::new(&liquidatee_key, false, true, &mut user_lamports, user_slice, &program_id, false, 0);
+    let user_info = AccountInfo::new(
+        &liquidatee_key,
+        false,
+        true,
+        &mut user_lamports,
+        user_slice,
+        &program_id,
+        false,
+        0,
+    );
     let user_loader = AccountLoader::<UserAccount>::try_from(&user_info).unwrap();
 
     // CP Low (score ~ 0.13)
     let cp_low_owner = Pubkey::new_unique();
-    let (cp_low_key, _) = Pubkey::find_program_address(&[b"user", cp_low_owner.as_ref()], &program_id);
+    let (cp_low_key, _) =
+        Pubkey::find_program_address(&[b"user", cp_low_owner.as_ref()], &program_id);
     let mut cp_low_lamports = 1_000_000_000u64;
-    let mut cp_low_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 75_000_000, funding_snapshot: 0, owner: cp_low_owner, collateral: 100_000_000, base_position: -500,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_low_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 75_000_000,
+            funding_snapshot: 0,
+            owner: cp_low_owner,
+            collateral: 100_000_000,
+            base_position: -500,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_low_slice = cp_low_buf.as_account_slice_mut();
-    let cp_low_info = AccountInfo::new(&cp_low_key, false, true, &mut cp_low_lamports, cp_low_slice, &program_id, false, 0);
+    let cp_low_info = AccountInfo::new(
+        &cp_low_key,
+        false,
+        true,
+        &mut cp_low_lamports,
+        cp_low_slice,
+        &program_id,
+        false,
+        0,
+    );
 
     // CP High (score = 0.60)
     let cp_high_owner = Pubkey::new_unique();
-    let (cp_high_key, _) = Pubkey::find_program_address(&[b"user", cp_high_owner.as_ref()], &program_id);
+    let (cp_high_key, _) =
+        Pubkey::find_program_address(&[b"user", cp_high_owner.as_ref()], &program_id);
     let mut cp_high_lamports = 1_000_000_000u64;
-    let mut cp_high_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 75_000_000, funding_snapshot: 0, owner: cp_high_owner, collateral: 10_000_000, base_position: -500,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_high_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 75_000_000,
+            funding_snapshot: 0,
+            owner: cp_high_owner,
+            collateral: 10_000_000,
+            base_position: -500,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_high_slice = cp_high_buf.as_account_slice_mut();
-    let cp_high_info = AccountInfo::new(&cp_high_key, false, true, &mut cp_high_lamports, cp_high_slice, &program_id, false, 0);
+    let cp_high_info = AccountInfo::new(
+        &cp_high_key,
+        false,
+        true,
+        &mut cp_high_lamports,
+        cp_high_slice,
+        &program_id,
+        false,
+        0,
+    );
 
     // Caller passes [cp_low, cp_high] in adverse order!
     let remaining_accounts = [cp_low_info, cp_high_info];
@@ -616,12 +993,18 @@ fn test_anchor_instruction_deterministic_protocol_ranking() {
     // Verify CP High was absorbed first and flattened
     let cp_high_loader = AccountLoader::<UserAccount>::try_from(&remaining_accounts[1]).unwrap();
     let cp_high_post = cp_high_loader.load().unwrap();
-    assert_eq!(cp_high_post.base_position, 0, "Highest score counterparty must be absorbed first");
+    assert_eq!(
+        cp_high_post.base_position, 0,
+        "Highest score counterparty must be absorbed first"
+    );
 
     // Verify CP Low was spared
     let cp_low_loader = AccountLoader::<UserAccount>::try_from(&remaining_accounts[0]).unwrap();
     let cp_low_post = cp_low_loader.load().unwrap();
-    assert_eq!(cp_low_post.base_position, -500, "Lower score counterparty must be spared");
+    assert_eq!(
+        cp_low_post.base_position, -500,
+        "Lower score counterparty must be spared"
+    );
 }
 
 #[test]
@@ -646,13 +1029,31 @@ fn test_anchor_deposit_curing_restores_quarantined_user() {
 
     // Deposit curing test 1: Insufficient deposit does NOT clear quarantine
     user.collateral += 1_000_000; // Adds $1.00 (Total equity $2.00 < $3.55 MMR)
-    apply_deposit_curing(&mut user, &market, market.last_oracle_slot, market.last_oracle_timestamp);
-    assert_ne!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine remains active if equity < MMR");
+    apply_deposit_curing(
+        &mut user,
+        &market,
+        market.last_oracle_slot,
+        market.last_oracle_timestamp,
+    );
+    assert_ne!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine remains active if equity < MMR"
+    );
 
     // Deposit curing test 2: Sufficient deposit cures and clears quarantine
     user.collateral += 10_000_000; // Adds $10.00 (Total equity $12.00 >= $3.55 MMR)
-    apply_deposit_curing(&mut user, &market, market.last_oracle_slot, market.last_oracle_timestamp);
-    assert_eq!(user.flags & UserFlags::LIQUIDATING, 0, "Quarantine cleared once equity >= MMR");
+    apply_deposit_curing(
+        &mut user,
+        &market,
+        market.last_oracle_slot,
+        market.last_oracle_timestamp,
+    );
+    assert_eq!(
+        user.flags & UserFlags::LIQUIDATING,
+        0,
+        "Quarantine cleared once equity >= MMR"
+    );
 }
 
 #[test]
@@ -664,41 +1065,118 @@ fn test_anchor_instruction_rejects_uninitialized_remaining_account() {
     market.vault_params.max_inventory_lots = 0;
     let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, market);
     let market_slice = market_buf.as_account_slice_mut();
-    let market_info = AccountInfo::new(&market_key, false, true, &mut market_lamports, market_slice, &program_id, false, 0);
+    let market_info = AccountInfo::new(
+        &market_key,
+        false,
+        true,
+        &mut market_lamports,
+        market_slice,
+        &program_id,
+        false,
+        0,
+    );
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0, funding_snapshot: 0, owner: vault_owner, collateral: 1_000_000_000, base_position: 0,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
-    let vault_user_info = AccountInfo::new(&vault_user_key, false, true, &mut vault_lamports, vault_slice, &program_id, false, 0);
+    let vault_user_info = AccountInfo::new(
+        &vault_user_key,
+        false,
+        true,
+        &mut vault_lamports,
+        vault_slice,
+        &program_id,
+        false,
+        0,
+    );
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000, funding_snapshot: 0, owner: liquidatee_owner, collateral: 10_000_000, base_position: 1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
-    let user_info = AccountInfo::new(&liquidatee_key, false, true, &mut user_lamports, user_slice, &program_id, false, 0);
+    let user_info = AccountInfo::new(
+        &liquidatee_key,
+        false,
+        true,
+        &mut user_lamports,
+        user_slice,
+        &program_id,
+        false,
+        0,
+    );
     let user_loader = AccountLoader::<UserAccount>::try_from(&user_info).unwrap();
 
     // Adversarial counterparty account with zeroed discriminator (uninitialized)
     let cp_owner = Pubkey::new_unique();
     let (cp_key, _) = Pubkey::find_program_address(&[b"user", cp_owner.as_ref()], &program_id);
     let mut cp_lamports = 1_000_000_000u64;
-    let mut cp_buf = AlignedAccountBuffer::new(&[0u8; 8], UserAccount {
-        quote_position: 150_000_000, funding_snapshot: 0, owner: cp_owner, collateral: 100_000_000, base_position: -1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_buf = AlignedAccountBuffer::new(
+        &[0u8; 8],
+        UserAccount {
+            quote_position: 150_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: -1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice = cp_buf.as_account_slice_mut();
-    let cp_info = AccountInfo::new(&cp_key, false, true, &mut cp_lamports, cp_slice, &program_id, false, 0);
+    let cp_info = AccountInfo::new(
+        &cp_key,
+        false,
+        true,
+        &mut cp_lamports,
+        cp_slice,
+        &program_id,
+        false,
+        0,
+    );
 
     let remaining_accounts = [cp_info];
 
@@ -725,41 +1203,118 @@ fn test_anchor_instruction_rejects_forged_pda_remaining_account() {
     market.vault_params.max_inventory_lots = 0;
     let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, market);
     let market_slice = market_buf.as_account_slice_mut();
-    let market_info = AccountInfo::new(&market_key, false, true, &mut market_lamports, market_slice, &program_id, false, 0);
+    let market_info = AccountInfo::new(
+        &market_key,
+        false,
+        true,
+        &mut market_lamports,
+        market_slice,
+        &program_id,
+        false,
+        0,
+    );
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0, funding_snapshot: 0, owner: vault_owner, collateral: 1_000_000_000, base_position: 0,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
-    let vault_user_info = AccountInfo::new(&vault_user_key, false, true, &mut vault_lamports, vault_slice, &program_id, false, 0);
+    let vault_user_info = AccountInfo::new(
+        &vault_user_key,
+        false,
+        true,
+        &mut vault_lamports,
+        vault_slice,
+        &program_id,
+        false,
+        0,
+    );
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000, funding_snapshot: 0, owner: liquidatee_owner, collateral: 10_000_000, base_position: 1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
-    let user_info = AccountInfo::new(&liquidatee_key, false, true, &mut user_lamports, user_slice, &program_id, false, 0);
+    let user_info = AccountInfo::new(
+        &liquidatee_key,
+        false,
+        true,
+        &mut user_lamports,
+        user_slice,
+        &program_id,
+        false,
+        0,
+    );
     let user_loader = AccountLoader::<UserAccount>::try_from(&user_info).unwrap();
 
     // Adversarial counterparty account with forged key that is NOT derived from seeds [b"user", owner]
     let cp_owner = Pubkey::new_unique();
     let forged_key = Pubkey::new_unique(); // Arbitrary key!
     let mut cp_lamports = 1_000_000_000u64;
-    let mut cp_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 150_000_000, funding_snapshot: 0, owner: cp_owner, collateral: 100_000_000, base_position: -1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 150_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: -1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice = cp_buf.as_account_slice_mut();
-    let cp_info = AccountInfo::new(&forged_key, false, true, &mut cp_lamports, cp_slice, &program_id, false, 0);
+    let cp_info = AccountInfo::new(
+        &forged_key,
+        false,
+        true,
+        &mut cp_lamports,
+        cp_slice,
+        &program_id,
+        false,
+        0,
+    );
 
     let remaining_accounts = [cp_info];
 
@@ -786,42 +1341,119 @@ fn test_anchor_instruction_residual_position_retained_in_quarantine() {
     market.vault_params.max_inventory_lots = 0; // Vault 0 headroom
     let mut market_buf = AlignedAccountBuffer::new(Market::DISCRIMINATOR, market);
     let market_slice = market_buf.as_account_slice_mut();
-    let market_info = AccountInfo::new(&market_key, false, true, &mut market_lamports, market_slice, &program_id, false, 0);
+    let market_info = AccountInfo::new(
+        &market_key,
+        false,
+        true,
+        &mut market_lamports,
+        market_slice,
+        &program_id,
+        false,
+        0,
+    );
     let market_loader = AccountLoader::<Market>::try_from(&market_info).unwrap();
 
     let vault_owner = Pubkey::new_unique();
-    let (vault_user_key, _) = Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
+    let (vault_user_key, _) =
+        Pubkey::find_program_address(&[b"user", vault_owner.as_ref()], &program_id);
     let mut vault_lamports = 1_000_000_000u64;
-    let mut vault_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 0, funding_snapshot: 0, owner: vault_owner, collateral: 1_000_000_000, base_position: 0,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut vault_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 0,
+            funding_snapshot: 0,
+            owner: vault_owner,
+            collateral: 1_000_000_000,
+            base_position: 0,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let vault_slice = vault_buf.as_account_slice_mut();
-    let vault_user_info = AccountInfo::new(&vault_user_key, false, true, &mut vault_lamports, vault_slice, &program_id, false, 0);
+    let vault_user_info = AccountInfo::new(
+        &vault_user_key,
+        false,
+        true,
+        &mut vault_lamports,
+        vault_slice,
+        &program_id,
+        false,
+        0,
+    );
     let vault_user_loader = AccountLoader::<UserAccount>::try_from(&vault_user_info).unwrap();
 
     // Bankrupt Long: 1,000 lots
     let liquidatee_owner = Pubkey::new_unique();
-    let (liquidatee_key, _) = Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
+    let (liquidatee_key, _) =
+        Pubkey::find_program_address(&[b"user", liquidatee_owner.as_ref()], &program_id);
     let mut user_lamports = 1_000_000_000u64;
-    let mut user_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: -150_000_000, funding_snapshot: 0, owner: liquidatee_owner, collateral: 10_000_000, base_position: 1_000,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut user_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: -150_000_000,
+            funding_snapshot: 0,
+            owner: liquidatee_owner,
+            collateral: 10_000_000,
+            base_position: 1_000,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let user_slice = user_buf.as_account_slice_mut();
-    let user_info = AccountInfo::new(&liquidatee_key, false, true, &mut user_lamports, user_slice, &program_id, false, 0);
+    let user_info = AccountInfo::new(
+        &liquidatee_key,
+        false,
+        true,
+        &mut user_lamports,
+        user_slice,
+        &program_id,
+        false,
+        0,
+    );
     let user_loader = AccountLoader::<UserAccount>::try_from(&user_info).unwrap();
 
     // Counterparty has ONLY 400 lots
     let cp_owner = Pubkey::new_unique();
     let (cp_key, _) = Pubkey::find_program_address(&[b"user", cp_owner.as_ref()], &program_id);
     let mut cp_lamports = 1_000_000_000u64;
-    let mut cp_buf = AlignedAccountBuffer::new(UserAccount::DISCRIMINATOR, UserAccount {
-        quote_position: 60_000_000, funding_snapshot: 0, owner: cp_owner, collateral: 100_000_000, base_position: -400,
-        pending_buy_lots: 0, pending_sell_lots: 0, active_orders: 0, flags: 0, _pad: [0; 6], _reserved: [0; 64], _pad2: [0; 8],
-    });
+    let mut cp_buf = AlignedAccountBuffer::new(
+        UserAccount::DISCRIMINATOR,
+        UserAccount {
+            quote_position: 60_000_000,
+            funding_snapshot: 0,
+            owner: cp_owner,
+            collateral: 100_000_000,
+            base_position: -400,
+            pending_buy_lots: 0,
+            pending_sell_lots: 0,
+            active_orders: 0,
+            flags: 0,
+            _pad: [0; 6],
+            _reserved: [0; 64],
+            _pad2: [0; 8],
+        },
+    );
     let cp_slice = cp_buf.as_account_slice_mut();
-    let cp_info = AccountInfo::new(&cp_key, false, true, &mut cp_lamports, cp_slice, &program_id, false, 0);
+    let cp_info = AccountInfo::new(
+        &cp_key,
+        false,
+        true,
+        &mut cp_lamports,
+        cp_slice,
+        &program_id,
+        false,
+        0,
+    );
 
     let remaining_accounts = [cp_info];
 
@@ -841,9 +1473,16 @@ fn test_anchor_instruction_residual_position_retained_in_quarantine() {
 
     // Liquidatee RETAINS residual 600 lots in account
     let user_post = user_loader.load().unwrap();
-    assert_eq!(user_post.base_position, 600, "User must retain residual 600 lots");
+    assert_eq!(
+        user_post.base_position, 600,
+        "User must retain residual 600 lots"
+    );
     // Liquidatee REMAINS in quarantine
-    assert_ne!(user_post.flags & UserFlags::LIQUIDATING, 0, "User must remain quarantined in LIQUIDATING state");
+    assert_ne!(
+        user_post.flags & UserFlags::LIQUIDATING,
+        0,
+        "User must remain quarantined in LIQUIDATING state"
+    );
 
     // Counterparty flattened
     let cp_loader = AccountLoader::<UserAccount>::try_from(&remaining_accounts[0]).unwrap();

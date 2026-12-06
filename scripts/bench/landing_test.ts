@@ -40,12 +40,15 @@ interface LatencyRecord {
 }
 
 async function main() {
-  const rpcUrl =
-    process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
-  console.log("=================================================================");
+  const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
+  console.log(
+    "================================================================="
+  );
   console.log("  Epoch — Landing Latency Benchmark Test Harness (T-17 / L-1)");
   console.log(`  RPC URL: ${rpcUrl}`);
-  console.log("=================================================================\n");
+  console.log(
+    "=================================================================\n"
+  );
 
   const connection = new Connection(rpcUrl, "confirmed");
 
@@ -87,7 +90,9 @@ async function main() {
         ComputeBudgetProgram.setComputeUnitLimit({ units: 100_000 }),
         ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1_000 }),
         new TransactionInstruction({
-          keys: [{ pubkey: payer.publicKey, isSigner: true, isWritable: false }],
+          keys: [
+            { pubkey: payer.publicKey, isSigner: true, isWritable: false },
+          ],
           programId: memoProgramId,
           data: Buffer.from(`epoch_landing_test_${i}_${submitTimeMs}`),
         })
@@ -114,7 +119,10 @@ async function main() {
       const latencyMs = confirmTimeMs - submitTimeMs;
 
       if (confirmResult.value.err) {
-        console.warn(`[trial ${i + 1}/${numTrials}] Tx failed:`, confirmResult.value.err);
+        console.warn(
+          `[trial ${i + 1}/${numTrials}] Tx failed:`,
+          confirmResult.value.err
+        );
         continue;
       }
 
@@ -124,7 +132,8 @@ async function main() {
         maxSupportedTransactionVersion: 0,
       });
 
-      const landedSlot = txInfo?.slot || (await connection.getSlot("confirmed"));
+      const landedSlot =
+        txInfo?.slot || (await connection.getSlot("confirmed"));
       const deltaSlots = Math.max(0, landedSlot - submitSlot);
       const cuConsumed = txInfo?.meta?.computeUnitsConsumed || 0;
       const feeLamports = txInfo?.meta?.fee || 5000;
@@ -145,7 +154,12 @@ async function main() {
 
       records.push(record);
       console.log(
-        `[trial ${i + 1}/${numTrials}] Landed in ${deltaSlots} slots (${(latencyMs / 1000).toFixed(2)}s, ${cuConsumed} CU) [MEASURED] | sig=${signature.slice(0, 16)}...`
+        `[trial ${i + 1}/${numTrials}] Landed in ${deltaSlots} slots (${(
+          latencyMs / 1000
+        ).toFixed(2)}s, ${cuConsumed} CU) [MEASURED] | sig=${signature.slice(
+          0,
+          16
+        )}...`
       );
 
       // Brief delay between transactions
@@ -166,7 +180,10 @@ async function main() {
   const cus = records.map((r) => r.cu_consumed).sort((a, b) => a - b);
 
   const percentile = (arr: number[], p: number) => {
-    const idx = Math.min(arr.length - 1, Math.max(0, Math.floor((p / 100) * arr.length)));
+    const idx = Math.min(
+      arr.length - 1,
+      Math.max(0, Math.floor((p / 100) * arr.length))
+    );
     return arr[idx];
   };
 
@@ -205,7 +222,8 @@ async function main() {
   if (!fs.existsSync(EVIDENCE_DIR)) {
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
   }
-  const csvHeaders = "index,signature,submit_slot,landed_slot,delta_slots,latency_ms,cu_consumed,fee_lamports,network\n";
+  const csvHeaders =
+    "index,signature,submit_slot,landed_slot,delta_slots,latency_ms,cu_consumed,fee_lamports,network\n";
   const csvRows = records
     .map(
       (r) =>
@@ -215,14 +233,22 @@ async function main() {
   fs.writeFileSync(CSV_FILE, csvHeaders + csvRows + "\n");
   fs.writeFileSync(SUMMARY_FILE, JSON.stringify(summary, null, 2));
 
-  console.log("\n=================== BENCHMARK RESULTS [MEASURED] ===================");
+  console.log(
+    "\n=================== BENCHMARK RESULTS [MEASURED] ==================="
+  );
   console.log(`Trials Completed: ${records.length}/${numTrials}`);
-  console.log(`Landing Slots:   P50=${summary.landing_slots.p50} slots | P90=${summary.landing_slots.p90} slots | P99=${summary.landing_slots.p99} slots`);
-  console.log(`Latency (ms):    P50=${summary.latency_wall_clock_ms.p50}ms | P90=${summary.latency_wall_clock_ms.p90}ms | P99=${summary.latency_wall_clock_ms.p99}ms`);
+  console.log(
+    `Landing Slots:   P50=${summary.landing_slots.p50} slots | P90=${summary.landing_slots.p90} slots | P99=${summary.landing_slots.p99} slots`
+  );
+  console.log(
+    `Latency (ms):    P50=${summary.latency_wall_clock_ms.p50}ms | P90=${summary.latency_wall_clock_ms.p90}ms | P99=${summary.latency_wall_clock_ms.p99}ms`
+  );
   console.log(`Mean CU Consumed:${summary.compute_units.mean} CU`);
   console.log(`CSV Export:      ${CSV_FILE}`);
   console.log(`Summary Export:  ${SUMMARY_FILE}`);
-  console.log("====================================================================");
+  console.log(
+    "===================================================================="
+  );
 }
 
 main().catch((err) => {

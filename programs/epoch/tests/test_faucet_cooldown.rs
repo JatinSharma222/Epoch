@@ -9,7 +9,10 @@ fn test_faucet_first_claim_succeeds() {
     let last_claim_time = 0i64;
     let now = 1_700_000_000i64;
     let res = validate_faucet_cooldown(last_claim_time, now, FAUCET_COOLDOWN_SECONDS);
-    assert!(res.is_ok(), "First claim with no prior history should succeed");
+    assert!(
+        res.is_ok(),
+        "First claim with no prior history should succeed"
+    );
 }
 
 #[test]

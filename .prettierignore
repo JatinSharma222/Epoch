@@ -1,7 +1,15 @@
-.anchor
-.DS_Store
-target
+# Build output and dependencies
 node_modules
+target
+.anchor
+test-ledger
 dist
 build
-test-ledger
+.next
+
+# Local-only material (git-ignored)
+research
+context
+design
+scratch
+logs

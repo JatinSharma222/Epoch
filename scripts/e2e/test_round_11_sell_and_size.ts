@@ -40,7 +40,10 @@ import { clear, clearingPrice } from "../../app/src/lib/clearingEngine";
 import { PythOracleService } from "../../keeper/src/oracle";
 
 function getMintAuthorityPda(programId: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], programId);
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    programId
+  );
 }
 
 interface OrderRunResult {
@@ -94,11 +97,7 @@ function computeTicketPreview(
   }
 
   const orderTick =
-    orderType === "market"
-      ? side === "BUY"
-        ? 100
-        : 0
-      : 50 + limitOffsetBps;
+    orderType === "market" ? (side === "BUY" ? 100 : 0) : 50 + limitOffsetBps;
 
   if (side === "BUY") {
     simBids[orderTick] = (simBids[orderTick] || 0) + lots;
@@ -132,7 +131,9 @@ function computeTicketPreview(
   const filledSol = (res.matched * 0.001).toFixed(1);
   const requestedSol = numQtySol.toFixed(1);
   const partialText = `fills ${filledSol} of ${requestedSol} SOL`;
-  const fullText = `Indicative price: oracle ${offsetStr} bps for ${numQtySol.toFixed(2)} SOL`;
+  const fullText = `Indicative price: oracle ${offsetStr} bps for ${numQtySol.toFixed(
+    2
+  )} SOL`;
   const indicativeText = isPartial ? partialText : fullText;
 
   return {
@@ -145,13 +146,22 @@ function computeTicketPreview(
 }
 
 async function main() {
-  console.log("=========================================================================");
-  console.log("   EPOCH PROTOCOL — ROUND 11 REQUIREMENT 1: SELL SIDE & SIZE DEVNET TEST ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "   EPOCH PROTOCOL — ROUND 11 REQUIREMENT 1: SELL SIDE & SIZE DEVNET TEST "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const wsUrl = process.env.EPOCH_WS_URL || "wss://api.devnet.solana.com";
-  const connection = new Connection(rpcUrl, { commitment: "confirmed", wsEndpoint: wsUrl });
+  const connection = new Connection(rpcUrl, {
+    commitment: "confirmed",
+    wsEndpoint: wsUrl,
+  });
 
   const adminKeyPath =
     process.env.ANCHOR_WALLET ||
@@ -178,7 +188,10 @@ async function main() {
   // 1. Generate Fresh Wallet
   const freshUser = Keypair.generate();
   const [userPda] = getUserPda(freshUser.publicKey);
-  const userAta = getAssociatedTokenAddressSync(quoteMintPda, freshUser.publicKey);
+  const userAta = getAssociatedTokenAddressSync(
+    quoteMintPda,
+    freshUser.publicKey
+  );
 
   console.log(`[Fresh Wallet] Public Key: ${freshUser.publicKey.toBase58()}`);
   console.log(`[Fresh Wallet] User PDA:   ${userPda.toBase58()}`);
@@ -204,7 +217,9 @@ async function main() {
   );
   await provider.sendAndConfirm(createAtaTx, [admin]);
 
-  console.log("Fauceting 2,000 mock USDC (2 calls = 4,000 USDC) to user ATA...");
+  console.log(
+    "Fauceting 2,000 mock USDC (2 calls = 4,000 USDC) to user ATA..."
+  );
   for (let i = 0; i < 2; i++) {
     const faucetTx = new Transaction().add(
       await program.methods
@@ -280,9 +295,15 @@ async function main() {
     numQtySol: number,
     limitOffsetBps: number = 0
   ): Promise<OrderRunResult> {
-    console.log(`-------------------------------------------------------------------------`);
-    console.log(`>>> ${stepName.toUpperCase()}: ${numQtySol} SOL (${lots} lots) ${orderType.toUpperCase()} ${side}`);
-    console.log(`-------------------------------------------------------------------------`);
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
+    console.log(
+      `>>> ${stepName.toUpperCase()}: ${numQtySol} SOL (${lots} lots) ${orderType.toUpperCase()} ${side}`
+    );
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
 
     const curOracle = await oracleService.getLatestPrice();
     const oraclePriceUsd = curOracle.price.toNumber() / 1_000_000;
@@ -303,24 +324,25 @@ async function main() {
     console.log(`  Displayed Text:   "${preview.indicativeText}"`);
     console.log(`  Expected Offset:  ${preview.offsetBps} bps`);
     console.log(`  Expected Matched: ${preview.matchedLots} / ${lots} lots`);
-    console.log(`  Partial Warning:  ${preview.isPartial ? "YES ('fills 3.5 of 5.0 SOL')" : "NO"}`);
+    console.log(
+      `  Partial Warning:  ${
+        preview.isPartial ? "YES ('fills 3.5 of 5.0 SOL')" : "NO"
+      }`
+    );
 
     let placeSig = "";
     let targetBatch = 0;
     let ringIndex = 0;
     let targetBatchPda: PublicKey = PublicKey.default;
     const orderTick =
-      orderType === "market"
-        ? side === "BUY"
-          ? 100
-          : 0
-        : 50 + limitOffsetBps;
+      orderType === "market" ? (side === "BUY" ? 100 : 0) : 50 + limitOffsetBps;
 
     while (!placeSig) {
       try {
         const oracleData = await oracleService.getLatestPrice();
         const curBatch = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         targetBatch = curBatch + 3;
         ringIndex = targetBatch % 8;
@@ -368,10 +390,15 @@ async function main() {
           orderIx
         );
 
-        placeSig = await sendAndConfirmTransaction(connection, tx, [admin, freshUser], {
-          commitment: "confirmed",
-          skipPreflight: true,
-        });
+        placeSig = await sendAndConfirmTransaction(
+          connection,
+          tx,
+          [admin, freshUser],
+          {
+            commitment: "confirmed",
+            skipPreflight: true,
+          }
+        );
         console.log(`✓ Order placed in Batch #${targetBatch}! Tx: ${placeSig}`);
       } catch (err: any) {
         console.log(`Retrying order placement: ${err.message?.slice(0, 60)}`);
@@ -429,7 +456,9 @@ async function main() {
           commitment: "confirmed",
           skipPreflight: true,
         });
-        console.log(`✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`);
+        console.log(
+          `✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`
+        );
       } catch (err: any) {
         console.log(`Retrying clear/settle: ${err.message?.slice(0, 60)}`);
         await new Promise((r) => setTimeout(r, 300));
@@ -449,8 +478,14 @@ async function main() {
     const totalCostBps = Math.abs(clearingOffsetBps) + protocolFeeBps;
 
     console.log(`[Execution Outcome]:`);
-    console.log(`  Matched Lots:     ${matchedLots} / ${lots} (${fillRatePct}% fill)`);
-    console.log(`  Clearing Tick:    ${clearingTick} (Offset: ${clearingOffsetBps >= 0 ? "+" : ""}${clearingOffsetBps} bps)`);
+    console.log(
+      `  Matched Lots:     ${matchedLots} / ${lots} (${fillRatePct}% fill)`
+    );
+    console.log(
+      `  Clearing Tick:    ${clearingTick} (Offset: ${
+        clearingOffsetBps >= 0 ? "+" : ""
+      }${clearingOffsetBps} bps)`
+    );
     console.log(`  Clearing Price:   $${clearingPriceUsd.toFixed(3)}`);
     console.log(`  Protocol Fee:     ${protocolFeeBps} bps`);
     console.log(`  Total Taker Cost: ${totalCostBps} bps\n`);
@@ -485,7 +520,8 @@ async function main() {
       try {
         const clearOracle = await oracleService.getLatestPrice();
         const curB = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         const nextTargetBatch = curB + 3;
         const nextRingIndex = nextTargetBatch % 8;
@@ -533,10 +569,15 @@ async function main() {
           flattenOrderIx
         );
 
-        await sendAndConfirmTransaction(connection, flattenTx, [admin, freshUser], {
-          commitment: "confirmed",
-          skipPreflight: true,
-        });
+        await sendAndConfirmTransaction(
+          connection,
+          flattenTx,
+          [admin, freshUser],
+          {
+            commitment: "confirmed",
+            skipPreflight: true,
+          }
+        );
 
         const flattenCloseSlot =
           marketAcc.startSlot.toNumber() +
@@ -573,7 +614,9 @@ async function main() {
 
         flatSig = await provider.sendAndConfirm(
           new Transaction().add(
-            ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 150_000 }),
+            ComputeBudgetProgram.setComputeUnitPrice({
+              microLamports: 150_000,
+            }),
             ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }),
             flatClearIx,
             flatSettleIx
@@ -592,19 +635,47 @@ async function main() {
   }
 
   // --- Run 1: Market Sell at 0.10 SOL (100 lots) ---
-  const res1 = await executeStep("Market Sell 0.10 SOL", "SELL", "market", 100, 0.1, 0);
+  const res1 = await executeStep(
+    "Market Sell 0.10 SOL",
+    "SELL",
+    "market",
+    100,
+    0.1,
+    0
+  );
   results.push(res1);
 
   // --- Run 2: Market Sell at 1.00 SOL (1,000 lots) ---
-  const res2 = await executeStep("Market Sell 1.00 SOL", "SELL", "market", 1000, 1.0, 0);
+  const res2 = await executeStep(
+    "Market Sell 1.00 SOL",
+    "SELL",
+    "market",
+    1000,
+    1.0,
+    0
+  );
   results.push(res2);
 
   // --- Run 3: Limit Buy at Clearing Offset (+14 bps for 100 lots) ---
-  const res3 = await executeStep("Limit Buy 0.10 SOL @ +14 bps", "BUY", "limit", 100, 0.1, 14);
+  const res3 = await executeStep(
+    "Limit Buy 0.10 SOL @ +14 bps",
+    "BUY",
+    "limit",
+    100,
+    0.1,
+    14
+  );
   results.push(res3);
 
   // --- Run 4: 5.00 SOL Market Buy Exceeding Vault Depth (3.5 SOL) ---
-  const res4 = await executeStep("Market Buy 5.00 SOL (Depth Exceeded)", "BUY", "market", 5000, 5.0, 0);
+  const res4 = await executeStep(
+    "Market Buy 5.00 SOL (Depth Exceeded)",
+    "BUY",
+    "market",
+    5000,
+    5.0,
+    0
+  );
   results.push(res4);
 
   // Summary & Evidence File Generation
@@ -626,22 +697,39 @@ async function main() {
     runs: results,
   };
 
-  const reportPath = path.resolve(__dirname, "../../evidence/round_11_sell_and_size_report.json");
+  const reportPath = path.resolve(
+    __dirname,
+    "../../evidence/round_11_sell_and_size_report.json"
+  );
   fs.writeFileSync(reportPath, JSON.stringify(summary, null, 2));
 
-  console.log("=========================================================================");
-  console.log("             ROUND 11 SELL SIDE & SIZE TEST SUMMARY                      ");
-  console.log("=========================================================================");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "             ROUND 11 SELL SIDE & SIZE TEST SUMMARY                      "
+  );
+  console.log(
+    "========================================================================="
+  );
   for (const r of results) {
     console.log(`[${r.step}]:`);
     console.log(`  Preview Before Order: "${r.ticketPreviewText}"`);
-    console.log(`  Filled Lots:          ${r.matchedLots} / ${r.lots} (${r.fillRatePct}%)`);
-    console.log(`  Clearing Offset:      ${r.clearingOffsetBps >= 0 ? "+" : ""}${r.clearingOffsetBps} bps`);
+    console.log(
+      `  Filled Lots:          ${r.matchedLots} / ${r.lots} (${r.fillRatePct}%)`
+    );
+    console.log(
+      `  Clearing Offset:      ${r.clearingOffsetBps >= 0 ? "+" : ""}${
+        r.clearingOffsetBps
+      } bps`
+    );
     console.log(`  Total Taker Cost:     ${r.totalCostBps} bps`);
     console.log(`  Tx Signature:         ${r.txClearSig}`);
   }
   console.log(`Evidence written to: ${reportPath}`);
-  console.log("=========================================================================\n");
+  console.log(
+    "=========================================================================\n"
+  );
 
   process.exit(0);
 }

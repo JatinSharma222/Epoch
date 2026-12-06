@@ -6,7 +6,9 @@ fn test_place_order_aggregate_checked_add_overflow() {
     // NOT panic with unwrap().
     let existing_qty: u64 = u64::MAX - 10;
     let add_lots: u64 = 20;
-    let res = existing_qty.checked_add(add_lots).ok_or(EpochError::MathOverflow);
+    let res = existing_qty
+        .checked_add(add_lots)
+        .ok_or(EpochError::MathOverflow);
     assert_eq!(res.unwrap_err(), EpochError::MathOverflow);
 }
 

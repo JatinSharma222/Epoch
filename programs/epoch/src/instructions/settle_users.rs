@@ -134,15 +134,18 @@ pub fn handle_settle_users<'info>(
 
             // Release user pending lots & active order count using checked arithmetic
             if side == OrderSide::BUY {
-                user.pending_buy_lots = user.pending_buy_lots
+                user.pending_buy_lots = user
+                    .pending_buy_lots
                     .checked_sub(lots)
                     .ok_or(EpochError::MathOverflow)?;
             } else {
-                user.pending_sell_lots = user.pending_sell_lots
+                user.pending_sell_lots = user
+                    .pending_sell_lots
                     .checked_sub(lots)
                     .ok_or(EpochError::MathOverflow)?;
             }
-            user.active_orders = user.active_orders
+            user.active_orders = user
+                .active_orders
                 .checked_sub(1)
                 .ok_or(EpochError::MathOverflow)?;
 
@@ -194,7 +197,8 @@ pub fn handle_settle_users<'info>(
 
             // Mark order settled and increment settled count using checked arithmetic
             order.status = OrderStatus::SETTLED;
-            batch.settled_orders = batch.settled_orders
+            batch.settled_orders = batch
+                .settled_orders
                 .checked_add(1)
                 .ok_or(EpochError::MathOverflow)?;
         }
@@ -209,9 +213,11 @@ pub fn handle_settle_users<'info>(
         // If user position became flat through auction settlement, clear liquidation quarantine flags (H4-2)
         // and fold realized PnL into collateral
         if user.base_position == 0 {
-            user.flags &= !(crate::state::UserFlags::LIQUIDATING | crate::state::UserFlags::LIQUIDATION_LOCKED);
+            user.flags &= !(crate::state::UserFlags::LIQUIDATING
+                | crate::state::UserFlags::LIQUIDATION_LOCKED);
             if user.quote_position != 0 {
-                let quote_pnl = i64::try_from(user.quote_position).map_err(|_| EpochError::MathOverflow)?;
+                let quote_pnl =
+                    i64::try_from(user.quote_position).map_err(|_| EpochError::MathOverflow)?;
                 user.collateral = user
                     .collateral
                     .checked_add(quote_pnl)

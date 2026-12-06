@@ -42,7 +42,8 @@ const databaseUrl = process.env.EPOCH_DATABASE_URL;
 
 const isOnce = process.argv.includes("--once");
 const oracleMode: "pyth" | "authority" =
-  process.argv.includes("--authority") || process.env.EPOCH_ORACLE_MODE === "authority"
+  process.argv.includes("--authority") ||
+  process.env.EPOCH_ORACLE_MODE === "authority"
     ? "authority"
     : "pyth";
 const pollIntervalMs = parseInt(
@@ -73,7 +74,9 @@ async function main() {
   console.log(`Program ID:  ${config.programId.toBase58()}`);
   console.log(`Oracle Mode: ${config.oracleMode} [CONFIGURED]`);
   console.log(`Network:     ${config.network} [SOURCED]`);
-  console.log(`Mode:        ${isOnce ? "Single Tick (--once)" : "Continuous Loop"}`);
+  console.log(
+    `Mode:        ${isOnce ? "Single Tick (--once)" : "Continuous Loop"}`
+  );
   console.log("======================================");
 
   const keeper = new EpochKeeper(config);

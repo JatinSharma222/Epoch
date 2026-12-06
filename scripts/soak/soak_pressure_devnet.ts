@@ -141,16 +141,29 @@ interface SoakPressureReport {
 }
 
 async function main() {
-  const targetDurationSeconds = parseInt(process.env.SOAK_DURATION || "600", 10);
+  const targetDurationSeconds = parseInt(
+    process.env.SOAK_DURATION || "600",
+    10
+  );
   const rpcUrl = "https://api.devnet.solana.com";
   const wsUrl = "wss://api.devnet.solana.com";
 
-  console.log("=================================================================");
-  console.log("    Epoch Protocol — 10-Minute Devnet Pressure Soak (Report 6)  ");
-  console.log(`    Target Duration: ${targetDurationSeconds}s (${(targetDurationSeconds / 60).toFixed(1)} mins)`);
+  console.log(
+    "================================================================="
+  );
+  console.log(
+    "    Epoch Protocol — 10-Minute Devnet Pressure Soak (Report 6)  "
+  );
+  console.log(
+    `    Target Duration: ${targetDurationSeconds}s (${(
+      targetDurationSeconds / 60
+    ).toFixed(1)} mins)`
+  );
   console.log(`    RPC Endpoint:    ${rpcUrl}`);
   console.log(`    WebSocket Feed:  ${wsUrl}`);
-  console.log("=================================================================\n");
+  console.log(
+    "=================================================================\n"
+  );
 
   let rpcCallCount = 0;
   const rawConnection = new Connection(rpcUrl, {
@@ -181,7 +194,9 @@ async function main() {
   while (latestSlot === 0) {
     await new Promise((r) => setTimeout(r, 100));
   }
-  console.log(`✓ Real-time WebSocket slot feed active (initial slot=${latestSlot})`);
+  console.log(
+    `✓ Real-time WebSocket slot feed active (initial slot=${latestSlot})`
+  );
 
   let currentBlockhash = await connection.getLatestBlockhash("confirmed");
   const bhInterval = setInterval(async () => {
@@ -196,19 +211,27 @@ async function main() {
   const adminSecret = JSON.parse(fs.readFileSync(keypairPath, "utf-8"));
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
 
   // Dedicated data connection for heavy RPC queries (userAccount.all) to avoid rate limits
   const dataConnection = new Connection(
-    process.env.EPOCH_DATA_RPC_URL || process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com",
+    process.env.EPOCH_DATA_RPC_URL ||
+      process.env.EPOCH_RPC_URL ||
+      "https://api.devnet.solana.com",
     "confirmed"
   );
   const dataProgram = new anchor.Program(
     epochIdl as any,
-    new anchor.AnchorProvider(dataConnection, new anchor.Wallet(admin), { commitment: "confirmed" })
+    new anchor.AnchorProvider(dataConnection, new anchor.Wallet(admin), {
+      commitment: "confirmed",
+    })
   );
 
   const [marketPda] = getMarketPda();
@@ -294,26 +317,40 @@ async function main() {
       (rpcCallCount / Math.max(0.1, elapsedSecs / 60)).toFixed(2)
     );
     report.rpc_telemetry.sol_spent = parseFloat(
-      Math.max(0, report.rpc_telemetry.start_balance_sol - report.rpc_telemetry.current_balance_sol).toFixed(5)
+      Math.max(
+        0,
+        report.rpc_telemetry.start_balance_sol -
+          report.rpc_telemetry.current_balance_sol
+      ).toFixed(5)
     );
 
     const samples = report.latency_telemetry.samples;
     if (samples.length > 0) {
-      const slotDeltas = samples.map((s) => s.close_to_settled_slots).sort((a, b) => a - b);
-      const msDeltas = samples.map((s) => s.close_to_settled_ms).sort((a, b) => a - b);
+      const slotDeltas = samples
+        .map((s) => s.close_to_settled_slots)
+        .sort((a, b) => a - b);
+      const msDeltas = samples
+        .map((s) => s.close_to_settled_ms)
+        .sort((a, b) => a - b);
 
       report.latency_telemetry.close_to_settled_slots.min = slotDeltas[0];
-      report.latency_telemetry.close_to_settled_slots.max = slotDeltas[slotDeltas.length - 1];
-      report.latency_telemetry.close_to_settled_slots.p50 = slotDeltas[Math.floor(slotDeltas.length * 0.5)];
-      report.latency_telemetry.close_to_settled_slots.p90 = slotDeltas[Math.floor(slotDeltas.length * 0.9)];
+      report.latency_telemetry.close_to_settled_slots.max =
+        slotDeltas[slotDeltas.length - 1];
+      report.latency_telemetry.close_to_settled_slots.p50 =
+        slotDeltas[Math.floor(slotDeltas.length * 0.5)];
+      report.latency_telemetry.close_to_settled_slots.p90 =
+        slotDeltas[Math.floor(slotDeltas.length * 0.9)];
       report.latency_telemetry.close_to_settled_slots.mean = parseFloat(
         (slotDeltas.reduce((a, b) => a + b, 0) / slotDeltas.length).toFixed(2)
       );
 
       report.latency_telemetry.close_to_settled_ms.min = msDeltas[0];
-      report.latency_telemetry.close_to_settled_ms.max = msDeltas[msDeltas.length - 1];
-      report.latency_telemetry.close_to_settled_ms.p50 = msDeltas[Math.floor(msDeltas.length * 0.5)];
-      report.latency_telemetry.close_to_settled_ms.p90 = msDeltas[Math.floor(msDeltas.length * 0.9)];
+      report.latency_telemetry.close_to_settled_ms.max =
+        msDeltas[msDeltas.length - 1];
+      report.latency_telemetry.close_to_settled_ms.p50 =
+        msDeltas[Math.floor(msDeltas.length * 0.5)];
+      report.latency_telemetry.close_to_settled_ms.p90 =
+        msDeltas[Math.floor(msDeltas.length * 0.9)];
       report.latency_telemetry.close_to_settled_ms.mean = parseFloat(
         (msDeltas.reduce((a, b) => a + b, 0) / msDeltas.length).toFixed(2)
       );
@@ -325,7 +362,13 @@ async function main() {
   const sendTx = async (
     tx: Transaction,
     signers: Keypair[]
-  ): Promise<{ sig: string; ok: boolean; landedSlot?: number; cu?: number; err?: string }> => {
+  ): Promise<{
+    sig: string;
+    ok: boolean;
+    landedSlot?: number;
+    cu?: number;
+    err?: string;
+  }> => {
     report.transactions.total_submitted++;
     try {
       const bh = currentBlockhash;
@@ -338,13 +381,18 @@ async function main() {
         maxRetries: 3,
       });
       const res = await connection.confirmTransaction(
-        { signature: sig, blockhash: bh.blockhash, lastValidBlockHeight: bh.lastValidBlockHeight },
+        {
+          signature: sig,
+          blockhash: bh.blockhash,
+          lastValidBlockHeight: bh.lastValidBlockHeight,
+        },
         "confirmed"
       );
       if (res.value.err) {
         const cause = JSON.stringify(res.value.err);
         report.transactions.failed++;
-        report.transactions.failure_causes[cause] = (report.transactions.failure_causes[cause] || 0) + 1;
+        report.transactions.failure_causes[cause] =
+          (report.transactions.failure_causes[cause] || 0) + 1;
 
         if (cause.includes("6007")) {
           report.ring_capacity.ring_slot_busy_6007_count++;
@@ -370,7 +418,8 @@ async function main() {
     } catch (e: any) {
       const msg = e.message || String(e);
       report.transactions.failed++;
-      report.transactions.failure_causes[msg] = (report.transactions.failure_causes[msg] || 0) + 1;
+      report.transactions.failure_causes[msg] =
+        (report.transactions.failure_causes[msg] || 0) + 1;
 
       if (msg.includes("6007")) {
         report.ring_capacity.ring_slot_busy_6007_count++;
@@ -392,7 +441,9 @@ async function main() {
     hash.update(Buffer.from([idx, 77, 99])); // deterministic seed
     return Keypair.fromSeed(hash.digest());
   });
-  const traderAtas = traders.map((t) => getAssociatedTokenAddressSync(quoteMintPda, t.publicKey));
+  const traderAtas = traders.map((t) =>
+    getAssociatedTokenAddressSync(quoteMintPda, t.publicKey)
+  );
   const [t1Pda] = getUserPda(traders[0].publicKey);
   const [t2Pda] = getUserPda(traders[1].publicKey);
   const [t3Pda] = getUserPda(traders[2].publicKey);
@@ -472,7 +523,9 @@ async function main() {
   const batchSlotsN = market.params.batchSlots;
   const startSlot = market.startSlot.toNumber();
 
-  console.log(`Starting continuous pressure soak loop (L=${lookaheadL}, N=${batchSlotsN} slots)...`);
+  console.log(
+    `Starting continuous pressure soak loop (L=${lookaheadL}, N=${batchSlotsN} slots)...`
+  );
   loopStartTime = Date.now();
   report.start_time = new Date(loopStartTime).toISOString();
   saveReport();
@@ -513,8 +566,12 @@ async function main() {
 
     // Fetch oracle data
     const oracleData = await oracleService.getLatestPrice();
-    const prioIx = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 150_000 });
-    const limitIx = ComputeBudgetProgram.setComputeUnitLimit({ units: 650_000 });
+    const prioIx = ComputeBudgetProgram.setComputeUnitPrice({
+      microLamports: 150_000,
+    });
+    const limitIx = ComputeBudgetProgram.setComputeUnitLimit({
+      units: 650_000,
+    });
 
     const orderBundleTx = new Transaction().add(prioIx, limitIx);
 
@@ -599,9 +656,16 @@ async function main() {
     );
 
     // Send order bundle immediately
-    const placeRes = await sendTx(orderBundleTx, [admin, traders[0], traders[1], traders[2]]);
+    const placeRes = await sendTx(orderBundleTx, [
+      admin,
+      traders[0],
+      traders[1],
+      traders[2],
+    ]);
     if (!placeRes.ok) {
-      console.warn(`  [Round ${loopIteration}] Place order bundle failed: ${placeRes.err}`);
+      console.warn(
+        `  [Round ${loopIteration}] Place order bundle failed: ${placeRes.err}`
+      );
     }
 
     // Measure occupancy right after placement
@@ -621,8 +685,14 @@ async function main() {
       batchData = await (program.account as any).batch.fetch(targetBatchPda);
     } catch {}
 
-    if (!batchData || batchData.batchId.toNumber() !== targetBatch || batchData.status !== 1) {
-      console.log(`  Batch #${targetBatch} not OPEN (status=${batchData?.status}), skipping bundled clearing`);
+    if (
+      !batchData ||
+      batchData.batchId.toNumber() !== targetBatch ||
+      batchData.status !== 1
+    ) {
+      console.log(
+        `  Batch #${targetBatch} not OPEN (status=${batchData?.status}), skipping bundled clearing`
+      );
       report.batches.empty_batches++;
       saveReport();
       loopIteration++;
@@ -692,7 +762,9 @@ async function main() {
       const closeToSettledSlots = Math.max(0, settleTxLandedSlot - closeSlot);
       const closeToSettledMs = bundleSendEnd - closeStartTime;
 
-      const settledBatch = await (program.account as any).batch.fetch(targetBatchPda);
+      const settledBatch = await (program.account as any).batch.fetch(
+        targetBatchPda
+      );
       const matchedLots = settledBatch.matchedLots.toNumber();
       const numOrders = settledBatch.numOrders;
 
@@ -714,7 +786,8 @@ async function main() {
       if (settledBatch.status === 3) {
         report.batches.void_batches++;
         const reason = `reason_${settledBatch.voidReason || 0}`;
-        report.batches.void_reasons[reason] = (report.batches.void_reasons[reason] || 0) + 1;
+        report.batches.void_reasons[reason] =
+          (report.batches.void_reasons[reason] || 0) + 1;
       } else if (matchedLots === 0) {
         report.batches.empty_batches++;
       } else {
@@ -742,7 +815,8 @@ async function main() {
 
           const feePool = BigInt(currentMarket.feePool.toString());
           const insuranceFund = BigInt(currentMarket.insuranceFund.toString());
-          const expectedVaultBalance = sumCollateral + sumQuote + feePool + insuranceFund;
+          const expectedVaultBalance =
+            sumCollateral + sumQuote + feePool + insuranceFund;
           const diff = vaultBalance - expectedVaultBalance;
 
           if (diff === 0n) {
@@ -779,7 +853,11 @@ async function main() {
           }
         }
 
-        if (sumBuyFills === matchedLots && sumSellFills === matchedLots && matchedLots > 0) {
+        if (
+          sumBuyFills === matchedLots &&
+          sumSellFills === matchedLots &&
+          matchedLots > 0
+        ) {
           report.invariants.i4_passed++;
         } else {
           report.invariants.i4_failed++;
@@ -793,7 +871,8 @@ async function main() {
         // =====================================================================
         report.invariants.i12_order_settlement_checks++;
         const isBatchSettled = settledBatch.status === 4; // SETTLED
-        const allOrdersSettled = settledBatch.settledOrders === settledBatch.numOrders;
+        const allOrdersSettled =
+          settledBatch.settledOrders === settledBatch.numOrders;
         let ordersValid = true;
         for (let i = 0; i < settledBatch.numOrders; i++) {
           const ord = settledBatch.orders[i];
@@ -821,26 +900,38 @@ async function main() {
         // INVARIANT I-13: Clearing Tick Bounds (0 <= t* <= 100)
         // =====================================================================
         report.invariants.i13_tick_bounds_checks++;
-        if (settledBatch.clearingTick >= 0 && settledBatch.clearingTick <= 100) {
+        if (
+          settledBatch.clearingTick >= 0 &&
+          settledBatch.clearingTick <= 100
+        ) {
           report.invariants.i13_passed++;
         } else {
           report.invariants.i13_failed++;
-          console.error(`[Invariant I-13 Violation] Tick out of bounds: ${settledBatch.clearingTick}`);
+          console.error(
+            `[Invariant I-13 Violation] Tick out of bounds: ${settledBatch.clearingTick}`
+          );
         }
       }
     } else {
-      console.warn(`  [Round ${loopIteration}] Bundled clear+settle failed: ${clearSettleRes.err}`);
+      console.warn(
+        `  [Round ${loopIteration}] Bundled clear+settle failed: ${clearSettleRes.err}`
+      );
     }
 
-    report.rpc_telemetry.current_balance_sol = (await connection.getBalance(admin.publicKey)) / 1e9;
+    report.rpc_telemetry.current_balance_sol =
+      (await connection.getBalance(admin.publicKey)) / 1e9;
     saveReport();
 
     const elapsed = Math.floor((Date.now() - loopStartTime) / 1000);
     const rem = Math.max(0, targetDurationSeconds - elapsed);
     console.log(
       `[Pressure Soak ${loopIteration}] Batch #${targetBatch} | Landed Slots Latency: ${
-        report.latency_telemetry.samples[report.latency_telemetry.samples.length - 1]?.close_to_settled_slots ?? "N/A"
-      } slots | Max Ring Occupancy: ${report.ring_capacity.max_ring_occupancy_observed}/8 | I-1/4/12/13: PASS | Elapsed: ${elapsed}s / ${targetDurationSeconds}s`
+        report.latency_telemetry.samples[
+          report.latency_telemetry.samples.length - 1
+        ]?.close_to_settled_slots ?? "N/A"
+      } slots | Max Ring Occupancy: ${
+        report.ring_capacity.max_ring_occupancy_observed
+      }/8 | I-1/4/12/13: PASS | Elapsed: ${elapsed}s / ${targetDurationSeconds}s`
     );
 
     loopIteration++;
@@ -853,21 +944,45 @@ async function main() {
   report.status = "COMPLETED";
   saveReport();
 
-  console.log("\n=================== PRESSURE SOAK COMPLETED ===================");
+  console.log(
+    "\n=================== PRESSURE SOAK COMPLETED ==================="
+  );
   console.log(`Telemetry Report Saved To: ${REPORT_FILE}`);
   console.log(`Batches Evaluated:        ${report.batches.total_evaluated}`);
   console.log(`Non-Empty Cleared:        ${report.batches.non_empty_cleared}`);
-  console.log(`Bundled Clear+Settle Txs: ${report.transactions.bundled_clear_settle_txs}`);
-  console.log(`Max Ring Occupancy:       ${report.ring_capacity.max_ring_occupancy_observed} / 8`);
-  console.log(`RingSlotBusy (6007):      ${report.ring_capacity.ring_slot_busy_6007_count}`);
-  console.log(`BatchClosed (6008):       ${report.ring_capacity.batch_closed_6008_count}`);
-  console.log(`Close->Settled P50:       ${report.latency_telemetry.close_to_settled_slots.p50} slots (${report.latency_telemetry.close_to_settled_ms.p50} ms)`);
-  console.log(`Close->Settled P90:       ${report.latency_telemetry.close_to_settled_slots.p90} slots (${report.latency_telemetry.close_to_settled_ms.p90} ms)`);
-  console.log(`Invariant I-1 Passed:     ${report.invariants.i1_passed} / ${report.invariants.i1_conservation_checks}`);
-  console.log(`Invariant I-4 Passed:     ${report.invariants.i4_passed} / ${report.invariants.i4_volume_balance_checks}`);
-  console.log(`Invariant I-12 Passed:    ${report.invariants.i12_passed} / ${report.invariants.i12_order_settlement_checks}`);
-  console.log(`Invariant I-13 Passed:    ${report.invariants.i13_passed} / ${report.invariants.i13_tick_bounds_checks}`);
-  console.log("===============================================================");
+  console.log(
+    `Bundled Clear+Settle Txs: ${report.transactions.bundled_clear_settle_txs}`
+  );
+  console.log(
+    `Max Ring Occupancy:       ${report.ring_capacity.max_ring_occupancy_observed} / 8`
+  );
+  console.log(
+    `RingSlotBusy (6007):      ${report.ring_capacity.ring_slot_busy_6007_count}`
+  );
+  console.log(
+    `BatchClosed (6008):       ${report.ring_capacity.batch_closed_6008_count}`
+  );
+  console.log(
+    `Close->Settled P50:       ${report.latency_telemetry.close_to_settled_slots.p50} slots (${report.latency_telemetry.close_to_settled_ms.p50} ms)`
+  );
+  console.log(
+    `Close->Settled P90:       ${report.latency_telemetry.close_to_settled_slots.p90} slots (${report.latency_telemetry.close_to_settled_ms.p90} ms)`
+  );
+  console.log(
+    `Invariant I-1 Passed:     ${report.invariants.i1_passed} / ${report.invariants.i1_conservation_checks}`
+  );
+  console.log(
+    `Invariant I-4 Passed:     ${report.invariants.i4_passed} / ${report.invariants.i4_volume_balance_checks}`
+  );
+  console.log(
+    `Invariant I-12 Passed:    ${report.invariants.i12_passed} / ${report.invariants.i12_order_settlement_checks}`
+  );
+  console.log(
+    `Invariant I-13 Passed:    ${report.invariants.i13_passed} / ${report.invariants.i13_tick_bounds_checks}`
+  );
+  console.log(
+    "==============================================================="
+  );
 }
 
 main().catch((err) => {

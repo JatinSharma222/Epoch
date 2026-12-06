@@ -103,7 +103,11 @@ pub fn calculate_bankruptcy_price_from_entry_notional(
         return 0;
     }
     let abs_q = base_position_lots.unsigned_abs() as i128;
-    let sign_q = if base_position_lots > 0 { 1i128 } else { -1i128 };
+    let sign_q = if base_position_lots > 0 {
+        1i128
+    } else {
+        -1i128
+    };
     let net_cash = collateral as i128 - funding_accrued as i128;
 
     let numerator = entry_notional as i128 - sign_q * net_cash;
@@ -349,7 +353,8 @@ pub fn execute_liquidation(
 
         // Fold quote_position into collateral if position reached flat
         if user.base_position == 0 {
-            let quote_pnl = i64::try_from(user.quote_position).map_err(|_| EpochError::MathOverflow)?;
+            let quote_pnl =
+                i64::try_from(user.quote_position).map_err(|_| EpochError::MathOverflow)?;
             user.collateral = user
                 .collateral
                 .checked_add(quote_pnl)
@@ -360,9 +365,11 @@ pub fn execute_liquidation(
         // Liquidation penalty (capped by user equity)
         if user_equity > 0 {
             let raw_penalty = (notional as u128 * market.params.liq_penalty_bps as u128) / 10_000;
-            let actual_penalty = u64::try_from(raw_penalty.min(user_equity as u128)).map_err(|_| EpochError::MathOverflow)?;
+            let actual_penalty = u64::try_from(raw_penalty.min(user_equity as u128))
+                .map_err(|_| EpochError::MathOverflow)?;
             if actual_penalty > 0 {
-                let actual_penalty_i64 = i64::try_from(actual_penalty).map_err(|_| EpochError::MathOverflow)?;
+                let actual_penalty_i64 =
+                    i64::try_from(actual_penalty).map_err(|_| EpochError::MathOverflow)?;
                 user.collateral = user
                     .collateral
                     .checked_sub(actual_penalty_i64)
@@ -389,7 +396,9 @@ pub fn execute_liquidation(
             let rem_pos_val = (user.base_position as i128 * oracle_price as i128) / 1000;
             let rem_equity = user.collateral as i128 + user.quote_position + rem_pos_val;
             let rem_abs_base = user.base_position.unsigned_abs() as u128;
-            let rem_mmr = (market.params.mmr_bps as u128 * rem_abs_base * oracle_price as u128) / 1000 / 10_000;
+            let rem_mmr = (market.params.mmr_bps as u128 * rem_abs_base * oracle_price as u128)
+                / 1000
+                / 10_000;
 
             if rem_equity >= rem_mmr as i128 && delta_lots == target_lots {
                 user.flags &= !UserFlags::LIQUIDATION_LOCKED;
@@ -401,7 +410,8 @@ pub fn execute_liquidation(
         }
     } else {
         // ── REGIME B: Insolvent Bankruptcy (E < 0) ──
-        p_bk = calculate_bankruptcy_price(user.collateral, user.quote_position, user.base_position, 0);
+        p_bk =
+            calculate_bankruptcy_price(user.collateral, user.quote_position, user.base_position, 0);
 
         let bankrupt_lots = abs_base as u64;
         let vault_absorbed = bankrupt_lots.min(avail_lots);
@@ -439,14 +449,16 @@ pub fn execute_liquidation(
                 }
 
                 // Credit liquidatee collateral with the covered deficit to preserve Invariant I-1 and undistorted P_bk
-                let deficit_i64 = i64::try_from(vault_deficit).map_err(|_| EpochError::MathOverflow)?;
+                let deficit_i64 =
+                    i64::try_from(vault_deficit).map_err(|_| EpochError::MathOverflow)?;
                 user.collateral = user
                     .collateral
                     .checked_add(deficit_i64)
                     .ok_or(EpochError::MathOverflow)?;
             }
 
-            let vault_step_i64 = i64::try_from(vault_absorbed).map_err(|_| EpochError::MathOverflow)?;
+            let vault_step_i64 =
+                i64::try_from(vault_absorbed).map_err(|_| EpochError::MathOverflow)?;
             if old_user_base > 0 {
                 user.base_position = user
                     .base_position
@@ -560,7 +572,8 @@ pub fn execute_liquidation(
             // Reconcile actual cash obligation:
             let net_cash = (user.collateral as i128) + user.quote_position;
             if net_cash < 0 {
-                let actual_deficit = u64::try_from(net_cash.unsigned_abs()).map_err(|_| EpochError::MathOverflow)?;
+                let actual_deficit =
+                    u64::try_from(net_cash.unsigned_abs()).map_err(|_| EpochError::MathOverflow)?;
                 let covered = actual_deficit.min(market.insurance_fund);
                 if covered > 0 {
                     market.insurance_fund = market
@@ -588,15 +601,33 @@ pub fn execute_liquidation(
     }
 
     // Update Market Open Interest based on long position changes
-    let old_longs = (if old_user_base > 0 { old_user_base as u64 } else { 0 })
-        + (if old_vault_base > 0 { old_vault_base as u64 } else { 0 });
-    let new_longs = (if user.base_position > 0 { user.base_position as u64 } else { 0 })
-        + (if vault_user.base_position > 0 { vault_user.base_position as u64 } else { 0 });
+    let old_longs = (if old_user_base > 0 {
+        old_user_base as u64
+    } else {
+        0
+    }) + (if old_vault_base > 0 {
+        old_vault_base as u64
+    } else {
+        0
+    });
+    let new_longs = (if user.base_position > 0 {
+        user.base_position as u64
+    } else {
+        0
+    }) + (if vault_user.base_position > 0 {
+        vault_user.base_position as u64
+    } else {
+        0
+    });
 
     if new_longs > old_longs {
-        market.open_interest_lots = market.open_interest_lots.saturating_add(new_longs - old_longs);
+        market.open_interest_lots = market
+            .open_interest_lots
+            .saturating_add(new_longs - old_longs);
     } else if old_longs > new_longs {
-        market.open_interest_lots = market.open_interest_lots.saturating_sub(old_longs - new_longs);
+        market.open_interest_lots = market
+            .open_interest_lots
+            .saturating_sub(old_longs - new_longs);
     }
 
     market.last_oracle_price = oracle_price;
@@ -639,11 +670,7 @@ where
     let mut vault_user = vault_user_loader.load_mut()?;
 
     // 2. Liquidatee identity verification
-    require_keys_eq!(
-        user.owner,
-        *liquidatee_key,
-        EpochError::Unauthorized
-    );
+    require_keys_eq!(user.owner, *liquidatee_key, EpochError::Unauthorized);
 
     let old_user_base = user.base_position;
     let is_bankrupt_long = old_user_base > 0;
@@ -665,8 +692,16 @@ where
         }
 
         // 2. Reject self or vault as counterparty
-        require_keys_neq!(acc_info.key(), user_loader.key(), EpochError::InvalidUserAccount);
-        require_keys_neq!(acc_info.key(), vault_user_loader.key(), EpochError::InvalidUserAccount);
+        require_keys_neq!(
+            acc_info.key(),
+            user_loader.key(),
+            EpochError::InvalidUserAccount
+        );
+        require_keys_neq!(
+            acc_info.key(),
+            vault_user_loader.key(),
+            EpochError::InvalidUserAccount
+        );
 
         // 3. Ownership and writable validation
         require_keys_eq!(*acc_info.owner, crate::ID, EpochError::Unauthorized);
@@ -686,10 +721,14 @@ where
         }
         let cp_loader = AccountLoader::<UserAccount>::try_from(acc_info)?;
         let cp = cp_loader.load()?;
-        require!(cp.owner != Pubkey::default(), EpochError::AccountNotInitialized);
+        require!(
+            cp.owner != Pubkey::default(),
+            EpochError::AccountNotInitialized
+        );
 
         // 5. Market / PDA derivation verification
-        let expected_pda = Pubkey::find_program_address(&[b"user", cp.owner.as_ref()], &crate::ID).0;
+        let expected_pda =
+            Pubkey::find_program_address(&[b"user", cp.owner.as_ref()], &crate::ID).0;
         require_keys_eq!(acc_info.key(), expected_pda, EpochError::Unauthorized);
 
         // 6. Direction check: must be opposing
@@ -707,7 +746,10 @@ where
         let cp_upnl = cp.quote_position + cp_pos_val;
 
         // Only profitable positions with positive equity are eligible for ADL
-        require!(cp_equity > 0 && cp_upnl > 0, EpochError::InvalidAdlCounterparty);
+        require!(
+            cp_equity > 0 && cp_upnl > 0,
+            EpochError::InvalidAdlCounterparty
+        );
 
         let score = ((cp_upnl as u128) * 1_000_000) / (cp_equity as u128);
         candidates.push(RankedCandidate {
@@ -816,7 +858,12 @@ where
 mod tests {
     use super::*;
 
-    fn create_test_market(mmr_bps: u16, liq_penalty_bps: u16, insurance_fund: u64, max_inv: u64) -> Market {
+    fn create_test_market(
+        mmr_bps: u16,
+        liq_penalty_bps: u16,
+        insurance_fund: u64,
+        max_inv: u64,
+    ) -> Market {
         Market {
             funding_index: 0,
             admin: Pubkey::new_unique(),
@@ -848,7 +895,12 @@ mod tests {
         }
     }
 
-    fn create_test_user(owner: Pubkey, collateral: i64, quote_position: i128, base_position: i64) -> UserAccount {
+    fn create_test_user(
+        owner: Pubkey,
+        collateral: i64,
+        quote_position: i128,
+        base_position: i64,
+    ) -> UserAccount {
         UserAccount {
             quote_position,
             funding_snapshot: 0,
@@ -871,7 +923,14 @@ mod tests {
         let mut user = create_test_user(Pubkey::new_unique(), 500_000_000, 0, 10_000);
         let mut vault_user = create_test_user(Pubkey::new_unique(), 1_000_000_000, 0, 0);
 
-        let res = execute_liquidation(&mut market, &mut user, &mut vault_user, &mut [], 150_000_000, 100);
+        let res = execute_liquidation(
+            &mut market,
+            &mut user,
+            &mut vault_user,
+            &mut [],
+            150_000_000,
+            100,
+        );
         assert_eq!(res.unwrap_err(), EpochError::NotLiquidatable.into());
     }
 
@@ -881,11 +940,21 @@ mod tests {
         let mut user = create_test_user(Pubkey::new_unique(), 220_000_000, -1_500_000_000, 10_000);
         let mut vault_user = create_test_user(Pubkey::new_unique(), 1_000_000_000, 0, 0);
 
-        let res = execute_liquidation(&mut market, &mut user, &mut vault_user, &mut [], 130_000_000, 100)
-            .expect("Liquidation should succeed");
+        let res = execute_liquidation(
+            &mut market,
+            &mut user,
+            &mut vault_user,
+            &mut [],
+            130_000_000,
+            100,
+        )
+        .expect("Liquidation should succeed");
 
         assert!(res.is_solvent);
-        assert_eq!(res.delta_lots, 5_000, "Partial liquidation closes 50% = 5,000 lots");
+        assert_eq!(
+            res.delta_lots, 5_000,
+            "Partial liquidation closes 50% = 5,000 lots"
+        );
         assert_eq!(user.base_position, 5_000);
         assert_eq!(vault_user.base_position, 5_000);
         assert!(res.penalty > 0);
@@ -899,8 +968,15 @@ mod tests {
         let mut user = create_test_user(Pubkey::new_unique(), 290_000_000, -1_500_000_000, 10_000);
         let mut vault_user = create_test_user(Pubkey::new_unique(), 1_000_000_000, 0, 0);
 
-        let res = execute_liquidation(&mut market, &mut user, &mut vault_user, &mut [], 120_000_000, 100)
-            .expect("Bankrupt liquidation should succeed");
+        let res = execute_liquidation(
+            &mut market,
+            &mut user,
+            &mut vault_user,
+            &mut [],
+            120_000_000,
+            100,
+        )
+        .expect("Bankrupt liquidation should succeed");
 
         assert!(!res.is_solvent);
         assert_eq!(user.base_position, 0);
@@ -915,12 +991,22 @@ mod tests {
         let mut user = create_test_user(Pubkey::new_unique(), 350_000_000, -1_500_000_000, 10_000);
         let mut vault_user = create_test_user(Pubkey::new_unique(), 1_000_000_000, 0, 0);
 
-        let res = execute_liquidation(&mut market, &mut user, &mut vault_user, &mut [], 110_000_000, 100)
-            .expect("Bankrupt liquidation exceeding IF should succeed");
+        let res = execute_liquidation(
+            &mut market,
+            &mut user,
+            &mut vault_user,
+            &mut [],
+            110_000_000,
+            100,
+        )
+        .expect("Bankrupt liquidation exceeding IF should succeed");
 
         assert!(!res.is_solvent);
         assert_eq!(market.insurance_fund, 0, "Insurance fund exhausted");
-        assert_eq!(res.bad_debt, 40_000_000, "Remaining deficit recorded as bad debt");
+        assert_eq!(
+            res.bad_debt, 40_000_000,
+            "Remaining deficit recorded as bad debt"
+        );
         assert_eq!(user.collateral, 0, "Bankrupt user collateral wiped to 0");
     }
 
@@ -930,8 +1016,15 @@ mod tests {
         let mut user = create_test_user(Pubkey::new_unique(), 200_000_000, 1_500_000_000, -10_000);
         let mut vault_user = create_test_user(Pubkey::new_unique(), 1_000_000_000, 0, 0);
 
-        let res = execute_liquidation(&mut market, &mut user, &mut vault_user, &mut [], 168_000_000, 100)
-            .expect("Short liquidation should succeed");
+        let res = execute_liquidation(
+            &mut market,
+            &mut user,
+            &mut vault_user,
+            &mut [],
+            168_000_000,
+            100,
+        )
+        .expect("Short liquidation should succeed");
 
         assert!(res.is_solvent);
         assert_eq!(res.delta_lots, 5_000);

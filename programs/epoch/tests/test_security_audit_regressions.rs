@@ -13,7 +13,8 @@ use anchor_lang::prelude::Pubkey;
 use epoch::errors::EpochError;
 use epoch::state::constants::F_SCALE;
 use epoch::state::{
-    Batch, BatchStatus, Market, MarketParams, Order, OrderSide, OrderStatus, UserAccount, VaultParams,
+    Batch, BatchStatus, Market, MarketParams, Order, OrderSide, OrderStatus, UserAccount,
+    VaultParams,
 };
 
 fn create_test_user(collateral: i64) -> UserAccount {
@@ -131,7 +132,10 @@ fn test_h1_fee_pool_underflow_negative_funding_residual() {
     // CONFIRM VULNERABILITY:
     // With market.fee_pool = 0, checked_sub(neg) returns None, triggering EpochError::MathOverflow!
     let underflow_result = market.fee_pool.checked_sub(neg);
-    assert_eq!(underflow_result, None, "Checked sub underflows when fee_pool < funding payout");
+    assert_eq!(
+        underflow_result, None,
+        "Checked sub underflows when fee_pool < funding payout"
+    );
 
     // This panic in settle_users aborts the transaction, preventing batch.status from reaching SETTLED.
 }
@@ -154,11 +158,17 @@ fn test_h2_admin_early_clear_bypass_and_oracle_window_conflict() {
 
     // Check 1: Non-admin caller is rejected at timing check
     let non_admin_timing_pass = current_slot >= close_slot || admin == non_admin_cranker;
-    assert!(!non_admin_timing_pass, "Non-admin cannot bypass timing check");
+    assert!(
+        !non_admin_timing_pass,
+        "Non-admin cannot bypass timing check"
+    );
 
     // Check 2: Admin caller passes the timing check at line 109!
     let admin_timing_pass = current_slot >= close_slot || admin == cranker;
-    assert!(admin_timing_pass, "Admin bypasses the timing check in Step 2");
+    assert!(
+        admin_timing_pass,
+        "Admin bypasses the timing check in Step 2"
+    );
 
     // Check 3: Downstream Oracle Selection constraint (lines 148, 156)
     // require!(oracle_posted_slot >= close_slot)
@@ -212,12 +222,18 @@ fn test_h3_admin_unilateral_premature_void_free_option() {
     };
 
     // 1. Regular user calling expire_and_release is rejected with BatchNotStale
-    assert!(!check_is_stale(regular_user), "Regular user cannot expire open active batch");
+    assert!(
+        !check_is_stale(regular_user),
+        "Regular user cannot expire open active batch"
+    );
 
     // 2. CONFIRM VULNERABILITY:
     // Admin caller returns true at ANY slot, allowing the admin to unilaterally void
     // an open batch mid-auction with 0 fills!
-    assert!(check_is_stale(admin), "Admin bypass allows unilateral premature voiding");
+    assert!(
+        check_is_stale(admin),
+        "Admin bypass allows unilateral premature voiding"
+    );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -233,19 +249,29 @@ fn test_h4_missing_vault_margin_validation_during_liquidation() {
     vault_user.base_position = 0;
 
     let oracle_price: u64 = 100_000_000; // $100.00
-    let notional = ((liquidatee.base_position.unsigned_abs() as u128 * oracle_price as u128) / 1000) as u64;
+    let notional =
+        ((liquidatee.base_position.unsigned_abs() as u128 * oracle_price as u128) / 1000) as u64;
 
     // Simulate liquidate.rs lines 143-158:
     // User was LONG: sells base position to vault at oracle price
     liquidatee.base_position = 0;
-    liquidatee.quote_position = liquidatee.quote_position.checked_add(notional as i128).unwrap();
+    liquidatee.quote_position = liquidatee
+        .quote_position
+        .checked_add(notional as i128)
+        .unwrap();
 
     vault_user.base_position = vault_user.base_position.checked_add(10_000).unwrap();
-    vault_user.quote_position = vault_user.quote_position.checked_sub(notional as i128).unwrap();
+    vault_user.quote_position = vault_user
+        .quote_position
+        .checked_sub(notional as i128)
+        .unwrap();
 
     // CONFIRM VULNERABILITY 1: Vault inventory exceeds configured max_inventory_lots (500)
     let max_inventory_lots = 500;
-    assert!(vault_user.base_position > max_inventory_lots, "Vault inventory exceeds risk limits");
+    assert!(
+        vault_user.base_position > max_inventory_lots,
+        "Vault inventory exceeds risk limits"
+    );
     assert_eq!(vault_user.base_position, 10_000);
 
     // CONFIRM VULNERABILITY 2: If price drops by 5% ($95.00), vault equity becomes deeply negative!
@@ -255,7 +281,11 @@ fn test_h4_missing_vault_margin_validation_during_liquidation() {
 
     // 10,000 lots = 10 SOL. Price drop of $5/SOL = -$50.00 = -50_000_000 micro-USDC.
     // Vault had only 1 USDC collateral (1_000_000 micro-USDC), so equity is -49_000_000 micro-USDC.
-    assert!(vault_equity < -40_000_000, "Vault is rendered completely insolvent: vault_equity = {}", vault_equity);
+    assert!(
+        vault_equity < -40_000_000,
+        "Vault is rendered completely insolvent: vault_equity = {}",
+        vault_equity
+    );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -278,7 +308,10 @@ fn test_h5_oracle_anchor_price_window_stalling_and_boundary_stacking() {
     let allowed_single_move_bps = (15u128 + additional_allowance).min(100u128); // 93 bps
     let delta = (current_market_price as i128 - last_price as i128).unsigned_abs();
     let move_bps = (delta * 10_000) / last_price as u128; // 45 bps
-    assert!(move_bps <= allowed_single_move_bps, "Layer A allowance passes");
+    assert!(
+        move_bps <= allowed_single_move_bps,
+        "Layer A allowance passes"
+    );
 
     // Layer B check (post_price.rs lines 104-118):
     if current_slot.saturating_sub(anchor_slot) >= 75 {
@@ -293,7 +326,10 @@ fn test_h5_oracle_anchor_price_window_stalling_and_boundary_stacking() {
     // CONFIRM VULNERABILITY:
     // Even though 80 slots elapsed and Layer A allowed up to 93 bps, Layer B hard-reverts on > 30 bps!
     let layer_b_pass = anchor_move_bps <= 30u128;
-    assert!(!layer_b_pass, "Layer B reverts with OraclePriceJumpTooLarge (45 > 30)");
+    assert!(
+        !layer_b_pass,
+        "Layer B reverts with OraclePriceJumpTooLarge (45 > 30)"
+    );
 
     // Because the transaction reverts, anchor_price and anchor_slot are never saved,
     // permanently deadlocking the oracle from updating to true market price without fake stepped updates.
@@ -430,5 +466,8 @@ fn test_add1_vault_quote_silent_ring_bricking() {
         || batch.num_orders == 0
         || (batch.settled_orders >= batch.num_orders);
 
-    assert!(!is_reusable, "Ring slot is permanently locked with RingSlotBusy!");
+    assert!(
+        !is_reusable,
+        "Ring slot is permanently locked with RingSlotBusy!"
+    );
 }

@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { History, AlertTriangle, ExternalLink, Filter, CheckCircle2, RefreshCw } from "lucide-react";
+import {
+  History,
+  AlertTriangle,
+  ExternalLink,
+  Filter,
+  CheckCircle2,
+  RefreshCw,
+} from "lucide-react";
 import { formatUsd, formatNumber, formatLots } from "../lib/formatters";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
@@ -56,17 +63,30 @@ export const BatchLogView: React.FC<BatchLogViewProps> = ({
             <div>
               {dataSource === "rpc" ? (
                 <span>
-                  <strong className="text-content-primary font-sans">LIVE ON-CHAIN STREAM (RPC):</strong> Streaming verified batch clearance and settlement events directly from Solana cluster.
+                  <strong className="text-content-primary font-sans">
+                    LIVE ON-CHAIN STREAM (RPC):
+                  </strong>{" "}
+                  Streaming verified batch clearance and settlement events
+                  directly from Solana cluster.
                 </span>
               ) : (
                 <span>
-                  <strong className="text-content-primary font-sans">ON-CHAIN SNAPSHOT:</strong>{" "}
+                  <strong className="text-content-primary font-sans">
+                    ON-CHAIN SNAPSHOT:
+                  </strong>{" "}
                   {snapshotGeneratedAt ? (
-                    <span className="text-trade-cyan">Snapshot generated {new Date(snapshotGeneratedAt).toLocaleTimeString()} ({new Date(snapshotGeneratedAt).toLocaleDateString()})</span>
+                    <span className="text-trade-cyan">
+                      Snapshot generated{" "}
+                      {new Date(snapshotGeneratedAt).toLocaleTimeString()} (
+                      {new Date(snapshotGeneratedAt).toLocaleDateString()})
+                    </span>
                   ) : (
-                    <span className="text-content-muted">Loaded from verified on-chain export</span>
+                    <span className="text-content-muted">
+                      Loaded from verified on-chain export
+                    </span>
                   )}
-                  . Historical records represent deterministic on-chain batch auctions.
+                  . Historical records represent deterministic on-chain batch
+                  auctions.
                 </span>
               )}
             </div>
@@ -100,7 +120,8 @@ export const BatchLogView: React.FC<BatchLogViewProps> = ({
               Historical Batch Clearance Log
             </h2>
             <p className="text-2xs text-content-muted mt-0.5">
-              Frequent Batch Auctions cleared and settled on-chain with deterministic uniform pricing.
+              Frequent Batch Auctions cleared and settled on-chain with
+              deterministic uniform pricing.
             </p>
           </div>
 
@@ -116,7 +137,9 @@ export const BatchLogView: React.FC<BatchLogViewProps> = ({
               />
               <span>Hide empty batches (0 fills)</span>
               {emptyCount > 0 && (
-                <span className="text-[10px] text-content-muted font-mono">({emptyCount} hidden)</span>
+                <span className="text-[10px] text-content-muted font-mono">
+                  ({emptyCount} hidden)
+                </span>
               )}
             </label>
           </div>
@@ -140,13 +163,19 @@ export const BatchLogView: React.FC<BatchLogViewProps> = ({
             <tbody className="divide-y border-line-subtle text-content-primary">
               {displayedBatches.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-content-muted font-sans">
+                  <td
+                    colSpan={8}
+                    className="py-8 text-center text-content-muted font-sans"
+                  >
                     No batches match current filter.
                   </td>
                 </tr>
               ) : (
                 displayedBatches.map((b) => (
-                  <tr key={b.batchId} className="hover:bg-surface-hover transition-colors">
+                  <tr
+                    key={b.batchId}
+                    className="hover:bg-surface-hover transition-colors"
+                  >
                     <td className="py-2.5 px-3 font-bold text-content-primary">
                       Batch #{b.batchId}
                     </td>
@@ -165,18 +194,28 @@ export const BatchLogView: React.FC<BatchLogViewProps> = ({
                           </span>
                         </span>
                       ) : (
-                        <span className="text-content-muted">0 lots (Empty)</span>
+                        <span className="text-content-muted">
+                          0 lots (Empty)
+                        </span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-content-muted tabular-nums">
                       {formatUsd(b.oraclePrice, 2)}
                     </td>
                     <td className="py-2.5 px-3 text-trade-cyan tabular-nums">
-                      {b.cuConsumed ? `${formatNumber(b.cuConsumed, 0)} CU` : "17,267 CU"}
+                      {b.cuConsumed
+                        ? `${formatNumber(b.cuConsumed, 0)} CU`
+                        : "17,267 CU"}
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       <Badge
-                        variant={b.status === "CLEARED" ? "emerald" : b.status === "SETTLED" ? "cyan" : "amber"}
+                        variant={
+                          b.status === "CLEARED"
+                            ? "emerald"
+                            : b.status === "SETTLED"
+                            ? "cyan"
+                            : "amber"
+                        }
                         size="xs"
                       >
                         {b.status}
@@ -194,7 +233,9 @@ export const BatchLogView: React.FC<BatchLogViewProps> = ({
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       ) : (
-                        <span className="text-content-muted text-[10px]">—</span>
+                        <span className="text-content-muted text-[10px]">
+                          —
+                        </span>
                       )}
                     </td>
                   </tr>

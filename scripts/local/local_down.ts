@@ -30,7 +30,9 @@ function killPort(port: number, name: string) {
       for (const p of pids) {
         try {
           process.kill(parseInt(p, 10), "SIGKILL");
-          console.log(`[local:down] Killed process on port ${port} (${name}, PID: ${p})`);
+          console.log(
+            `[local:down] Killed process on port ${port} (${name}, PID: ${p})`
+          );
         } catch {}
       }
     }
@@ -38,9 +40,15 @@ function killPort(port: number, name: string) {
 }
 
 async function main() {
-  console.log("==================================================================");
-  console.log("           EPOCH PROTOCOL LOCAL ENVIRONMENT TEARDOWN              ");
-  console.log("==================================================================");
+  console.log(
+    "=================================================================="
+  );
+  console.log(
+    "           EPOCH PROTOCOL LOCAL ENVIRONMENT TEARDOWN              "
+  );
+  console.log(
+    "=================================================================="
+  );
 
   // 1. Kill tracked PIDs from .local_pids.json
   if (fs.existsSync(PID_FILE)) {
@@ -48,7 +56,8 @@ async function main() {
       const data = JSON.parse(fs.readFileSync(PID_FILE, "utf-8"));
       if (data.appPid) killPid(data.appPid, "Next.js App");
       if (data.keeperPid) killPid(data.keeperPid, "Aggregator Keeper");
-      if (data.validatorPid) killPid(data.validatorPid, "solana-test-validator");
+      if (data.validatorPid)
+        killPid(data.validatorPid, "solana-test-validator");
     } catch {}
     fs.unlinkSync(PID_FILE);
   }
@@ -64,9 +73,15 @@ async function main() {
     console.log("[local:down] Verified solana-test-validator terminated.");
   } catch {}
 
-  console.log("==================================================================");
-  console.log("  [PASS] Local environment stopped cleanly. Ports 8899 & 3000 free.");
-  console.log("==================================================================");
+  console.log(
+    "=================================================================="
+  );
+  console.log(
+    "  [PASS] Local environment stopped cleanly. Ports 8899 & 3000 free."
+  );
+  console.log(
+    "=================================================================="
+  );
 }
 
 main().catch((err) => {

@@ -56,13 +56,22 @@ export const Header: React.FC<HeaderProps> = ({
   vaultInventoryNotice = null,
 }) => {
   // Progress within 2-slot batch (UX-02)
-  const progressPercent = Math.max(0, Math.min(100, (1 - slotsRemaining / 2) * 100));
+  const progressPercent = Math.max(
+    0,
+    Math.min(100, (1 - slotsRemaining / 2) * 100)
+  );
 
   // Determine configured cluster
-  const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
-  const isLocalnet = rpcUrl.includes("127.0.0.1") || rpcUrl.includes("localhost");
+  const rpcUrl =
+    process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
+  const isLocalnet =
+    rpcUrl.includes("127.0.0.1") || rpcUrl.includes("localhost");
   const isDevnet = rpcUrl.includes("devnet");
-  const clusterLabel = isLocalnet ? "Localnet" : isDevnet ? "Devnet" : "Custom RPC";
+  const clusterLabel = isLocalnet
+    ? "Localnet"
+    : isDevnet
+    ? "Devnet"
+    : "Custom RPC";
 
   // Market stats formatted per UX spec
   const changePercent = stats?.priceChangePercent ?? 2.45;
@@ -105,7 +114,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <option value="compare">Compare</option>
               </select>
             </div>
-            <nav className="hidden md:flex items-center gap-0.5 sm:gap-1 shrink-0" aria-label="Main Navigation">
+            <nav
+              className="hidden md:flex items-center gap-0.5 sm:gap-1 shrink-0"
+              aria-label="Main Navigation"
+            >
               <button
                 type="button"
                 onClick={() => onSelectTab("trade")}
@@ -213,7 +225,9 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="hidden min-[1500px]:flex items-center gap-3.5">
             {/* 24h Epoch Volume */}
             <div className="flex flex-col">
-              <span className="text-content-muted text-2xs font-sans">24h Vol (Epoch)</span>
+              <span className="text-content-muted text-2xs font-sans">
+                24h Vol (Epoch)
+              </span>
               <span className="font-mono text-content-primary font-medium tabular-nums text-2xs">
                 {formatCompactUsd(epochVolumeUsd)}
               </span>
@@ -221,7 +235,9 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Open Interest */}
             <div className="flex flex-col">
-              <span className="text-content-muted text-2xs font-sans">Open Interest</span>
+              <span className="text-content-muted text-2xs font-sans">
+                Open Interest
+              </span>
               <span className="font-mono text-content-primary font-medium tabular-nums text-2xs">
                 {formatNumber(epochOpenInterestSol, 1)} SOL
               </span>
@@ -233,8 +249,12 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="text-content-muted hidden min-[1650px]:inline">
                 Slot #{currentSlot || "..."}
               </span>
-              <span className="text-line-strong hidden min-[1650px]:inline">·</span>
-              <span className="text-content-primary font-medium">Batch #{currentBatchId}</span>
+              <span className="text-line-strong hidden min-[1650px]:inline">
+                ·
+              </span>
+              <span className="text-content-primary font-medium">
+                Batch #{currentBatchId}
+              </span>
               <div className="w-8 h-1.5 rounded-full bg-surface-panel border border-line-subtle overflow-hidden ml-0.5">
                 <div
                   className="h-full bg-gradient-to-r from-trade-cyan to-trade-emerald transition-all duration-300"

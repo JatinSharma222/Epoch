@@ -263,7 +263,9 @@ export function allocateOrderFills(
 
     for (const idx of buyMarginalIndices) {
       const lots = orders[idx].lots;
-      const floorFill = Math.floor((lots * result.bid.alloc) / result.bid.total);
+      const floorFill = Math.floor(
+        (lots * result.bid.alloc) / result.bid.total
+      );
       fills[idx] = floorFill;
       allocatedFloor += floorFill;
       const rem = (lots * result.bid.alloc) % result.bid.total;
@@ -287,7 +289,9 @@ export function allocateOrderFills(
 
     for (const idx of sellMarginalIndices) {
       const lots = orders[idx].lots;
-      const floorFill = Math.floor((lots * result.ask.alloc) / result.ask.total);
+      const floorFill = Math.floor(
+        (lots * result.ask.alloc) / result.ask.total
+      );
       fills[idx] = floorFill;
       allocatedFloor += floorFill;
       const rem = (lots * result.ask.alloc) % result.ask.total;
@@ -409,7 +413,12 @@ export function priceToOffset(
   oraclePriceUsd: number,
   tickBps: number = 1,
   kHalf: number = 50
-): { offsetBps: number; rawOffsetBps: number; effectivePriceUsd: number; clamped: boolean } {
+): {
+  offsetBps: number;
+  rawOffsetBps: number;
+  effectivePriceUsd: number;
+  clamped: boolean;
+} {
   const rawOffset = Math.round(
     (10_000 * (limitPriceUsd - oraclePriceUsd)) / oraclePriceUsd
   );
@@ -424,9 +433,15 @@ export function priceToOffset(
   }
   const effectiveOffsetBps = offsetTicks * tickBps;
   const effectivePriceUsd =
-    Math.round(oraclePriceUsd * (1 + effectiveOffsetBps / 10_000) * 1000) / 1000;
+    Math.round(oraclePriceUsd * (1 + effectiveOffsetBps / 10_000) * 1000) /
+    1000;
 
-  return { offsetBps: effectiveOffsetBps, rawOffsetBps: rawOffset, effectivePriceUsd, clamped };
+  return {
+    offsetBps: effectiveOffsetBps,
+    rawOffsetBps: rawOffset,
+    effectivePriceUsd,
+    clamped,
+  };
 }
 
 /**
@@ -441,7 +456,8 @@ export function computeLiquidationPrice(
   mmrBps: number = 500 // 5%
 ): number {
   if (baseLots === 0) return 0;
-  const c = collateralMicroUsdc + quotePositionMicroUsdc - pendingFundingMicroUsdc;
+  const c =
+    collateralMicroUsdc + quotePositionMicroUsdc - pendingFundingMicroUsdc;
   const b = baseLots; // lots (1 lot = 0.001 SOL)
   const mmr = mmrBps / 10_000;
 

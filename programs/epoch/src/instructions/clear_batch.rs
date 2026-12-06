@@ -88,11 +88,7 @@ pub fn compute_clearing_price(
 }
 
 #[allow(clippy::needless_range_loop)]
-pub fn handle_clear_batch(
-    ctx: Context<ClearBatch>,
-    batch_id: u64,
-    ring_index: u8,
-) -> Result<()> {
+pub fn handle_clear_batch(ctx: Context<ClearBatch>, batch_id: u64, ring_index: u8) -> Result<()> {
     // 1. Verify ring index
     let expected_ring_index = (batch_id % RING_SIZE as u64) as u8;
     require_eq!(ring_index, expected_ring_index, EpochError::InvalidSlotId);
@@ -105,10 +101,7 @@ pub fn handle_clear_batch(
     let n_slots = market.params.batch_slots as u64;
     let close_slot = start_slot + (batch_id + 1) * n_slots;
 
-    require!(
-        current_slot >= close_slot,
-        EpochError::BatchNotOpen
-    );
+    require!(current_slot >= close_slot, EpochError::BatchNotOpen);
 
     // 3. Batch state check
     let mut batch = ctx.accounts.batch.load_mut()?;
@@ -179,9 +172,7 @@ pub fn handle_clear_batch(
         emit!(BatchVoided { batch_id, reason });
 
         if batch_id >= market.next_batch_to_clear {
-            market.next_batch_to_clear = batch_id
-                .checked_add(1)
-                .ok_or(EpochError::MathOverflow)?;
+            market.next_batch_to_clear = batch_id.checked_add(1).ok_or(EpochError::MathOverflow)?;
         }
         msg!(
             "Batch {} marked VOID: late={}, wide_conf={}, stale={}",
@@ -236,15 +227,12 @@ pub fn handle_clear_batch(
     let funding_period_slots = market.params.funding_period_slots as i128;
     let mut accrual: i128 = 0;
     if funding_period_slots > 0 {
-        accrual =
-            (rate as i128 * oracle_price as i128 * n_slots as i128 * (F_SCALE / 1000))
-                / (10_000 * funding_period_slots);
+        accrual = (rate as i128 * oracle_price as i128 * n_slots as i128 * (F_SCALE / 1000))
+            / (10_000 * funding_period_slots);
         market.funding_index = market.funding_index.saturating_add(accrual);
     }
     if batch_id >= market.next_batch_to_clear {
-        market.next_batch_to_clear = batch_id
-            .checked_add(1)
-            .ok_or(EpochError::MathOverflow)?;
+        market.next_batch_to_clear = batch_id.checked_add(1).ok_or(EpochError::MathOverflow)?;
     }
 
     emit!(crate::events::FundingAccrued {

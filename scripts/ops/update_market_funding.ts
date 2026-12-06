@@ -21,17 +21,30 @@ async function main() {
   const adminSecret = JSON.parse(fs.readFileSync(keypairPath, "utf-8"));
   const admin = Keypair.fromSecretKey(Uint8Array.from(adminSecret));
 
-  const provider = new anchor.AnchorProvider(connection, new anchor.Wallet(admin), {
-    commitment: "confirmed",
-  });
+  const provider = new anchor.AnchorProvider(
+    connection,
+    new anchor.Wallet(admin),
+    {
+      commitment: "confirmed",
+    }
+  );
   const program = new anchor.Program(epochIdl as any, provider);
   const [marketPda] = getMarketPda();
 
   const currentMarket = await (program.account as any).market.fetch(marketPda);
-  console.log("Current funding_period_slots:", currentMarket.params.fundingPeriodSlots);
-  console.log("Current hours at 400ms:", (currentMarket.params.fundingPeriodSlots * 0.4 / 3600).toFixed(2), "hours");
+  console.log(
+    "Current funding_period_slots:",
+    currentMarket.params.fundingPeriodSlots
+  );
+  console.log(
+    "Current hours at 400ms:",
+    ((currentMarket.params.fundingPeriodSlots * 0.4) / 3600).toFixed(2),
+    "hours"
+  );
 
-  console.log("Updating fundingPeriodSlots to 72,000 (8.0 hours at 400ms/slot)...");
+  console.log(
+    "Updating fundingPeriodSlots to 72,000 (8.0 hours at 400ms/slot)..."
+  );
   const txSig = await program.methods
     .updateMarketParams({
       baseLot: currentMarket.params.baseLot,
@@ -61,11 +74,20 @@ async function main() {
 
   console.log("✓ Market funding_period_slots updated to 72,000 (8h)!");
   console.log(`Transaction Signature: ${txSig}`);
-  console.log(`Solana Explorer: https://explorer.solana.com/tx/${txSig}?cluster=devnet`);
+  console.log(
+    `Solana Explorer: https://explorer.solana.com/tx/${txSig}?cluster=devnet`
+  );
 
   const updatedMarket = await (program.account as any).market.fetch(marketPda);
-  console.log("Verified on-chain funding_period_slots:", updatedMarket.params.fundingPeriodSlots);
-  console.log("Verified on-chain hours at 400ms:", (updatedMarket.params.fundingPeriodSlots * 0.4 / 3600).toFixed(2), "hours");
+  console.log(
+    "Verified on-chain funding_period_slots:",
+    updatedMarket.params.fundingPeriodSlots
+  );
+  console.log(
+    "Verified on-chain hours at 400ms:",
+    ((updatedMarket.params.fundingPeriodSlots * 0.4) / 3600).toFixed(2),
+    "hours"
+  );
 }
 
 main().catch((err) => {

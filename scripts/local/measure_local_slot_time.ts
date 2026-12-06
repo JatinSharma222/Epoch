@@ -14,7 +14,9 @@ export async function measureLocalSlotTime(
   connection: Connection,
   numSlotsToSample: number = 15
 ): Promise<LocalTimeParams> {
-  console.log(`[slot-profiler] Profiling local slot duration over ${numSlotsToSample} slots...`);
+  console.log(
+    `[slot-profiler] Profiling local slot duration over ${numSlotsToSample} slots...`
+  );
 
   // Wait for initial slot
   let startSlot = await connection.getSlot("confirmed");
@@ -48,10 +50,22 @@ export async function measureLocalSlotTime(
     maxOracleAgeSecs: 10,
   };
 
-  console.log(`[slot-profiler] Measured Slot Time: ${measuredSlotTimeMs} ms/slot [MEASURED]`);
-  console.log(`[slot-profiler] Dynamic batchSlots:       ${batchSlots} slots (~${Math.round(batchSlots * measuredSlotTimeMs)} ms)`);
-  console.log(`[slot-profiler] Dynamic clearWindowSlots: ${clearWindowSlots} slots (~${Math.round(clearWindowSlots * measuredSlotTimeMs)} ms)`);
-  console.log(`[slot-profiler] Dynamic fundingPeriod:    ${fundingPeriodSlots} slots (8h)`);
+  console.log(
+    `[slot-profiler] Measured Slot Time: ${measuredSlotTimeMs} ms/slot [MEASURED]`
+  );
+  console.log(
+    `[slot-profiler] Dynamic batchSlots:       ${batchSlots} slots (~${Math.round(
+      batchSlots * measuredSlotTimeMs
+    )} ms)`
+  );
+  console.log(
+    `[slot-profiler] Dynamic clearWindowSlots: ${clearWindowSlots} slots (~${Math.round(
+      clearWindowSlots * measuredSlotTimeMs
+    )} ms)`
+  );
+  console.log(
+    `[slot-profiler] Dynamic fundingPeriod:    ${fundingPeriodSlots} slots (8h)`
+  );
 
   return params;
 }

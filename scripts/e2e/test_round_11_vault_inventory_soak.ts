@@ -40,7 +40,10 @@ import { PythOracleService } from "../../keeper/src/oracle";
 import { rebalanceVault } from "../ops/rebalance_vault";
 
 function getMintAuthorityPda(programId: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], programId);
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("mint_authority")],
+    programId
+  );
 }
 
 interface SoakRunRecord {
@@ -64,13 +67,22 @@ interface SoakRunRecord {
 }
 
 async function main() {
-  console.log("=========================================================================");
-  console.log("   EPOCH PROTOCOL — ROUND 11 REQUIREMENT 2: 20 ONE-SIDED BUYS SOAK TEST  ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "   EPOCH PROTOCOL — ROUND 11 REQUIREMENT 2: 20 ONE-SIDED BUYS SOAK TEST  "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
 
   const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const wsUrl = process.env.EPOCH_WS_URL || "wss://api.devnet.solana.com";
-  const connection = new Connection(rpcUrl, { commitment: "confirmed", wsEndpoint: wsUrl });
+  const connection = new Connection(rpcUrl, {
+    commitment: "confirmed",
+    wsEndpoint: wsUrl,
+  });
 
   const adminKeyPath =
     process.env.ANCHOR_WALLET ||
@@ -95,27 +107,44 @@ async function main() {
   const oracleService = new PythOracleService(connection);
 
   const marketAcc = await (program.account as any).market.fetch(marketPda);
-  const initialVaultUserAcc = await (program.account as any).userAccount.fetch(vaultUserPda);
+  const initialVaultUserAcc = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
 
   console.log(`[Market PDA]         ${marketPda.toBase58()}`);
   console.log(`[Vault Authority]    ${vaultAuthorityPda.toBase58()}`);
   console.log(`[Vault User PDA]     ${vaultUserPda.toBase58()}`);
-  console.log(`[Initial Inventory]  ${initialVaultUserAcc.basePosition.toNumber()} lots`);
-  console.log(`[Max Inventory]      ${marketAcc.vaultParams.maxInventoryLots.toNumber()} lots`);
+  console.log(
+    `[Initial Inventory]  ${initialVaultUserAcc.basePosition.toNumber()} lots`
+  );
+  console.log(
+    `[Max Inventory]      ${marketAcc.vaultParams.maxInventoryLots.toNumber()} lots`
+  );
   console.log(`[Skew Parameter]     ${marketAcc.vaultParams.skewBps} bps`);
-  console.log(`[Quote Offset Bps]   [${marketAcc.vaultParams.quoteOffsetBps.join(", ")}]`);
-  console.log(`[Quote Lots]         [${marketAcc.vaultParams.quoteLots.map((l: any) => l.toNumber()).join(", ")}]\n`);
+  console.log(
+    `[Quote Offset Bps]   [${marketAcc.vaultParams.quoteOffsetBps.join(", ")}]`
+  );
+  console.log(
+    `[Quote Lots]         [${marketAcc.vaultParams.quoteLots
+      .map((l: any) => l.toNumber())
+      .join(", ")}]\n`
+  );
 
   // Ensure vault starts near flat before running the 20 buys
   if (Math.abs(initialVaultUserAcc.basePosition.toNumber()) >= 100) {
-    console.log("Rebalancing vault to baseline flat inventory before soak test...");
+    console.log(
+      "Rebalancing vault to baseline flat inventory before soak test..."
+    );
     await rebalanceVault();
   }
 
   // Generate Buyer Wallet
   const buyerUser = Keypair.generate();
   const [buyerUserPda] = getUserPda(buyerUser.publicKey);
-  const buyerAta = getAssociatedTokenAddressSync(quoteMintPda, buyerUser.publicKey);
+  const buyerAta = getAssociatedTokenAddressSync(
+    quoteMintPda,
+    buyerUser.publicKey
+  );
 
   console.log(`[Buyer Wallet]       ${buyerUser.publicKey.toBase58()}`);
   console.log(`[Buyer User PDA]     ${buyerUserPda.toBase58()}`);
@@ -209,22 +238,42 @@ async function main() {
 
   // Run 20 consecutive one-sided 1.0 SOL buys
   for (let r = 1; r <= 20; r++) {
-    const vaultAccBefore = await (program.account as any).userAccount.fetch(vaultUserPda);
+    const vaultAccBefore = await (program.account as any).userAccount.fetch(
+      vaultUserPda
+    );
     const invBefore = vaultAccBefore.basePosition.toNumber();
     const invBeforeSol = invBefore * 0.001;
 
     // Calculate theoretical shift_bps: ((inventory * skew_bps) / max_inventory).clamp(-skew_bps, skew_bps)
     const theoreticalShift =
       maxInventoryLots > 0
-        ? Math.max(-skewBps, Math.min(skewBps, Math.floor((invBefore * skewBps) / maxInventoryLots)))
+        ? Math.max(
+            -skewBps,
+            Math.min(
+              skewBps,
+              Math.floor((invBefore * skewBps) / maxInventoryLots)
+            )
+          )
         : 0;
 
     const isLimitExceeded = Math.abs(invBefore) >= maxInventoryLots;
 
-    console.log(`-------------------------------------------------------------------------`);
-    console.log(`>>> RUN ${r} / 20: 1.00 SOL Market Buy | Vault Inv: ${invBefore} lots (${invBeforeSol.toFixed(2)} SOL)`);
-    console.log(`    Theoretical Skew Shift: ${theoreticalShift} bps | Limit Exceeded: ${isLimitExceeded ? "YES (Quoting halts)" : "NO"}`);
-    console.log(`-------------------------------------------------------------------------`);
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
+    console.log(
+      `>>> RUN ${r} / 20: 1.00 SOL Market Buy | Vault Inv: ${invBefore} lots (${invBeforeSol.toFixed(
+        2
+      )} SOL)`
+    );
+    console.log(
+      `    Theoretical Skew Shift: ${theoreticalShift} bps | Limit Exceeded: ${
+        isLimitExceeded ? "YES (Quoting halts)" : "NO"
+      }`
+    );
+    console.log(
+      `-------------------------------------------------------------------------`
+    );
 
     let placeSig = "";
     let targetBatch = 0;
@@ -235,7 +284,8 @@ async function main() {
       try {
         const oracleData = await oracleService.getLatestPrice();
         const curBatch = Math.floor(
-          (liveSlot - marketAcc.startSlot.toNumber()) / marketAcc.params.batchSlots
+          (liveSlot - marketAcc.startSlot.toNumber()) /
+            marketAcc.params.batchSlots
         );
         targetBatch = curBatch + 3;
         ringIndex = targetBatch % 8;
@@ -283,10 +333,15 @@ async function main() {
           orderIx
         );
 
-        placeSig = await sendAndConfirmTransaction(connection, tx, [admin, buyerUser], {
-          commitment: "confirmed",
-          skipPreflight: true,
-        });
+        placeSig = await sendAndConfirmTransaction(
+          connection,
+          tx,
+          [admin, buyerUser],
+          {
+            commitment: "confirmed",
+            skipPreflight: true,
+          }
+        );
         console.log(`✓ Order placed in Batch #${targetBatch}! Tx: ${placeSig}`);
       } catch (err: any) {
         console.log(`Retrying order placement: ${err.message?.slice(0, 60)}`);
@@ -344,7 +399,9 @@ async function main() {
           commitment: "confirmed",
           skipPreflight: true,
         });
-        console.log(`✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`);
+        console.log(
+          `✓ Batch #${targetBatch} cleared & settled! Tx: ${clearSig}`
+        );
       } catch (err: any) {
         console.log(`Retrying clear/settle: ${err.message?.slice(0, 60)}`);
         await new Promise((res) => setTimeout(res, 300));
@@ -359,20 +416,34 @@ async function main() {
     const clearingPriceUsd = batchAcc.clearingPrice.toNumber() / 1_000_000;
     const fillRatePct = Math.round((matchedLots / 1000) * 100);
 
-    const vaultAccAfter = await (program.account as any).userAccount.fetch(vaultUserPda);
+    const vaultAccAfter = await (program.account as any).userAccount.fetch(
+      vaultUserPda
+    );
     const invAfter = vaultAccAfter.basePosition.toNumber();
 
     let notes = "";
     if (isLimitExceeded) {
       notes = `Inventory limit reached (>= ${maxInventoryLots} lots). Vault skipped quoting (MAX_INVENTORY_EXCEEDED). 0 lots matched, order expired unfilled.`;
     } else {
-      notes = `Vault quoted with skew shift ${theoreticalShift} bps. User order filled ${matchedLots} lots at ${clearingOffsetBps >= 0 ? "+" : ""}${clearingOffsetBps} bps.`;
+      notes = `Vault quoted with skew shift ${theoreticalShift} bps. User order filled ${matchedLots} lots at ${
+        clearingOffsetBps >= 0 ? "+" : ""
+      }${clearingOffsetBps} bps.`;
     }
 
     console.log(`Run ${r} Result:`);
-    console.log(`  Matched Lots:       ${matchedLots} / 1000 (${fillRatePct}%)`);
-    console.log(`  Clearing Offset:    ${clearingOffsetBps >= 0 ? "+" : ""}${clearingOffsetBps} bps`);
-    console.log(`  Vault Inv After:    ${invAfter} lots (${(invAfter * 0.001).toFixed(2)} SOL)`);
+    console.log(
+      `  Matched Lots:       ${matchedLots} / 1000 (${fillRatePct}%)`
+    );
+    console.log(
+      `  Clearing Offset:    ${
+        clearingOffsetBps >= 0 ? "+" : ""
+      }${clearingOffsetBps} bps`
+    );
+    console.log(
+      `  Vault Inv After:    ${invAfter} lots (${(invAfter * 0.001).toFixed(
+        2
+      )} SOL)`
+    );
     console.log(`  Status Note:        ${notes}\n`);
 
     records.push({
@@ -397,20 +468,48 @@ async function main() {
   }
 
   // Inspect quotes on both sides afterwards
-  console.log("\n=========================================================================");
-  console.log("   INSPECTING QUOTES ON BOTH SIDES AFTER 20 CONSECUTIVE BUYS            ");
-  console.log("=========================================================================");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "   INSPECTING QUOTES ON BOTH SIDES AFTER 20 CONSECUTIVE BUYS            "
+  );
+  console.log(
+    "========================================================================="
+  );
 
-  const postVaultAcc = await (program.account as any).userAccount.fetch(vaultUserPda);
+  const postVaultAcc = await (program.account as any).userAccount.fetch(
+    vaultUserPda
+  );
   const finalInventory = postVaultAcc.basePosition.toNumber();
-  console.log(`Final Vault Inventory: ${finalInventory} lots (${(finalInventory * 0.001).toFixed(2)} SOL)`);
-  console.log(`Max Inventory Limit:   ${maxInventoryLots} lots (${(maxInventoryLots * 0.001).toFixed(1)} SOL)`);
-  console.log(`Limit Exceeded:        ${Math.abs(finalInventory) >= maxInventoryLots ? "YES (Quoting halted on both sides)" : "NO"}`);
+  console.log(
+    `Final Vault Inventory: ${finalInventory} lots (${(
+      finalInventory * 0.001
+    ).toFixed(2)} SOL)`
+  );
+  console.log(
+    `Max Inventory Limit:   ${maxInventoryLots} lots (${(
+      maxInventoryLots * 0.001
+    ).toFixed(1)} SOL)`
+  );
+  console.log(
+    `Limit Exceeded:        ${
+      Math.abs(finalInventory) >= maxInventoryLots
+        ? "YES (Quoting halted on both sides)"
+        : "NO"
+    }`
+  );
 
   // Rebalance vault back to 0 lots using rebalanceVault()
-  console.log("\n=========================================================================");
-  console.log("   REBALANCING VAULT INVENTORY BACK TO 0 LOTS VIA REBALANCE_VAULT        ");
-  console.log("=========================================================================");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "   REBALANCING VAULT INVENTORY BACK TO 0 LOTS VIA REBALANCE_VAULT        "
+  );
+  console.log(
+    "========================================================================="
+  );
   const rebalanceResult = await rebalanceVault();
 
   const report = {
@@ -430,12 +529,16 @@ async function main() {
       final_inventory_before_rebalance_lots: finalInventory,
       final_inventory_before_rebalance_sol: finalInventory * 0.001,
       is_limit_exceeded: Math.abs(finalInventory) >= maxInventoryLots,
-      vault_quoting_behavior_when_limit_exceeded: "handle_vault_quote emits VaultSkipReason::MAX_INVENTORY_EXCEEDED and returns Ok(()) without submitting bid or ask orders. Vault quoting halts on both sides until inventory rebalances.",
+      vault_quoting_behavior_when_limit_exceeded:
+        "handle_vault_quote emits VaultSkipReason::MAX_INVENTORY_EXCEEDED and returns Ok(()) without submitting bid or ask orders. Vault quoting halts on both sides until inventory rebalances.",
     },
     rebalance_outcome: rebalanceResult,
   };
 
-  const reportPath = path.resolve(__dirname, "../../evidence/round_11_vault_inventory_report.json");
+  const reportPath = path.resolve(
+    __dirname,
+    "../../evidence/round_11_vault_inventory_report.json"
+  );
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
   console.log(`Soak report written to: ${reportPath}\n`);
 

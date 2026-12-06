@@ -19,5 +19,8 @@ fn test_token_mint_constraint_mismatch_detected() {
 
     assert_ne!(vault_mint, attacker_mint);
     // Explicit assertion: user token account mint must match collateral vault mint
-    assert!(vault_mint != attacker_mint, "Constraint token::mint = collateral_vault.mint must reject rogue mint");
+    assert!(
+        vault_mint != attacker_mint,
+        "Constraint token::mint = collateral_vault.mint must reject rogue mint"
+    );
 }

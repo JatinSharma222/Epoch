@@ -2,12 +2,7 @@
 
 import React from "react";
 
-export type StatusVariant =
-  | "emerald"
-  | "amber"
-  | "coral"
-  | "cyan"
-  | "muted";
+export type StatusVariant = "emerald" | "amber" | "coral" | "cyan" | "muted";
 
 export interface StatusIndicatorProps {
   status: StatusVariant;
@@ -34,7 +29,10 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
     md: "w-2.5 h-2.5",
   };
 
-  const statusColors: Record<StatusVariant, { dot: string; glow: string; text: string }> = {
+  const statusColors: Record<
+    StatusVariant,
+    { dot: string; glow: string; text: string }
+  > = {
     emerald: {
       dot: "bg-trade-emerald",
       glow: "bg-trade-emerald/50",

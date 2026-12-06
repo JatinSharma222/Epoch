@@ -1,13 +1,24 @@
 import { describe, expect, it, mock } from "bun:test";
-import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram } from "@solana/web3.js";
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction,
+  TransactionInstruction,
+  ComputeBudgetProgram,
+} from "@solana/web3.js";
 import { EpochKeeper } from "../src/keeper";
 import { KeeperConfig } from "../src/types";
 
 describe("T-G2-02 & T-G2-03: Keeper Resilience, Slot Freshness Watchdog & Recovery", () => {
-  const dummyProgramId = new PublicKey("ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284");
+  const dummyProgramId = new PublicKey(
+    "ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284"
+  );
   const testKeypair = Keypair.generate();
 
-  function createMockKeeper(mockOverrides: Partial<Connection> = {}): EpochKeeper {
+  function createMockKeeper(
+    mockOverrides: Partial<Connection> = {}
+  ): EpochKeeper {
     const config: KeeperConfig = {
       rpcUrl: "http://127.0.0.1:8899",
       programId: dummyProgramId,
@@ -300,12 +311,36 @@ describe("T-G2-02 & T-G2-03: Keeper Resilience, Slot Freshness Watchdog & Recove
           programId: dummyProgramId,
           data: Buffer.from([223, 179, 226, 125, 48, 46, 39, 74]),
           keys: [
-            { pubkey: Keypair.generate().publicKey, isWritable: true, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: false, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: true, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: true, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: false, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: false, isSigner: false },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: true,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: false,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: true,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: true,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: false,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: false,
+              isSigner: false,
+            },
             { pubkey: liquidator.publicKey, isWritable: false, isSigner: true },
             ...k32Counterparties,
           ],
@@ -351,12 +386,36 @@ describe("T-G2-02 & T-G2-03: Keeper Resilience, Slot Freshness Watchdog & Recove
           programId: dummyProgramId,
           data: Buffer.from([223, 179, 226, 125, 48, 46, 39, 74]),
           keys: [
-            { pubkey: Keypair.generate().publicKey, isWritable: true, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: false, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: true, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: true, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: false, isSigner: false },
-            { pubkey: Keypair.generate().publicKey, isWritable: false, isSigner: false },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: true,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: false,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: true,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: true,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: false,
+              isSigner: false,
+            },
+            {
+              pubkey: Keypair.generate().publicKey,
+              isWritable: false,
+              isSigner: false,
+            },
             { pubkey: liquidator.publicKey, isWritable: false, isSigner: true },
             ...k16Counterparties,
           ],

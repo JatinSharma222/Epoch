@@ -45,20 +45,27 @@ struct OrderFillResult {
 
 fn main() {
     let mut buffer = String::new();
-    io::stdin().read_to_string(&mut buffer).expect("Failed to read stdin");
+    io::stdin()
+        .read_to_string(&mut buffer)
+        .expect("Failed to read stdin");
     let input: InputData = serde_json::from_str(&buffer).expect("Invalid JSON input");
 
     let clear_res = clear(&input.bid_qty, &input.ask_qty);
     if let Some(res) = clear_res {
         let k = input.bid_qty.len() as u16;
         let price_tick = 1000u64; // PRICE_TICK constant
-        let clearing_price = epoch_ref::clearing_price(input.oracle_price, res.tick, k, input.tick_bps, price_tick);
+        let clearing_price =
+            epoch_ref::clearing_price(input.oracle_price, res.tick, k, input.tick_bps, price_tick);
 
-        let order_refs: Vec<OrderRef> = input.orders.iter().map(|o| OrderRef {
-            side: o.side,
-            tick: o.tick,
-            lots: o.lots,
-        }).collect();
+        let order_refs: Vec<OrderRef> = input
+            .orders
+            .iter()
+            .map(|o| OrderRef {
+                side: o.side,
+                tick: o.tick,
+                lots: o.lots,
+            })
+            .collect();
 
         let fills = allocate_order_fills(&order_refs, &res);
         let mut order_results = Vec::new();
@@ -79,21 +86,35 @@ fn main() {
             // Filled buyer: limit_tick >= clearing_tick
             // Filled seller: limit_tick <= clearing_tick
             if *fill > 0 {
-                if order.side == 0 { // BUY
+                if order.side == 0 {
+                    // BUY
                     let satisfies = order.tick >= res.tick;
                     if !satisfies {
                         i3_passed = false;
-                        i3_details.push(format!("VIOLATION: Buyer order #{} limit tick {} < clearing tick {}", order.id, order.tick, res.tick));
+                        i3_details.push(format!(
+                            "VIOLATION: Buyer order #{} limit tick {} < clearing tick {}",
+                            order.id, order.tick, res.tick
+                        ));
                     } else {
-                        i3_details.push(format!("OK: Buyer #{} limit tick {} >= clearing tick {}", order.id, order.tick, res.tick));
+                        i3_details.push(format!(
+                            "OK: Buyer #{} limit tick {} >= clearing tick {}",
+                            order.id, order.tick, res.tick
+                        ));
                     }
-                } else { // SELL
+                } else {
+                    // SELL
                     let satisfies = order.tick <= res.tick;
                     if !satisfies {
                         i3_passed = false;
-                        i3_details.push(format!("VIOLATION: Seller order #{} limit tick {} > clearing tick {}", order.id, order.tick, res.tick));
+                        i3_details.push(format!(
+                            "VIOLATION: Seller order #{} limit tick {} > clearing tick {}",
+                            order.id, order.tick, res.tick
+                        ));
                     } else {
-                        i3_details.push(format!("OK: Seller #{} limit tick {} <= clearing tick {}", order.id, order.tick, res.tick));
+                        i3_details.push(format!(
+                            "OK: Seller #{} limit tick {} <= clearing tick {}",
+                            order.id, order.tick, res.tick
+                        ));
                     }
                 }
             }

@@ -13,9 +13,7 @@ import * as path from "path";
 
 const rawRpc = process.env.EPOCH_RPC_URL || process.env.NEXT_PUBLIC_RPC_URL;
 const RPC_URL =
-  rawRpc && !rawRpc.includes("***")
-    ? rawRpc
-    : "https://api.devnet.solana.com";
+  rawRpc && !rawRpc.includes("***") ? rawRpc : "https://api.devnet.solana.com";
 
 const connection = new Connection(RPC_URL, "confirmed");
 
@@ -76,15 +74,24 @@ function extractItemsFromFiles(): Map<string, ExtractedItem> {
       // Skip if already found or if it's common code word
       if (items.has(val)) {
         const existing = items.get(val)!;
-        if (!existing.sourceFiles.includes(relPath)) existing.sourceFiles.push(relPath);
+        if (!existing.sourceFiles.includes(relPath))
+          existing.sourceFiles.push(relPath);
         continue;
       }
       if (val.length >= 87 && val.length <= 88) {
-        items.set(val, { type: "signature", value: val, sourceFiles: [relPath] });
+        items.set(val, {
+          type: "signature",
+          value: val,
+          sourceFiles: [relPath],
+        });
       } else if (val.length >= 32 && val.length <= 44) {
         try {
           new PublicKey(val);
-          items.set(val, { type: "address", value: val, sourceFiles: [relPath] });
+          items.set(val, {
+            type: "address",
+            value: val,
+            sourceFiles: [relPath],
+          });
         } catch {
           // not a valid base58 public key
         }
@@ -96,9 +103,15 @@ function extractItemsFromFiles(): Map<string, ExtractedItem> {
 }
 
 async function verifyAll() {
-  console.log("=========================================================================");
-  console.log("       EPOCH PROTOCOL — DEVNET REFERENCE & LINK VERIFIER (FINAL)        ");
-  console.log("=========================================================================\n");
+  console.log(
+    "========================================================================="
+  );
+  console.log(
+    "       EPOCH PROTOCOL — DEVNET REFERENCE & LINK VERIFIER (FINAL)        "
+  );
+  console.log(
+    "=========================================================================\n"
+  );
   console.log(`Connecting to RPC: ${RPC_URL}`);
 
   const itemsMap = extractItemsFromFiles();
@@ -107,7 +120,9 @@ async function verifyAll() {
   const addresses = allItems.filter((i) => i.type === "address");
   const signatures = allItems.filter((i) => i.type === "signature");
 
-  console.log(`Discovered references across ${TARGET_FILES.length} target files:`);
+  console.log(
+    `Discovered references across ${TARGET_FILES.length} target files:`
+  );
   console.log(`  - Public Key Addresses:   ${addresses.length}`);
   console.log(`  - Transaction Signatures: ${signatures.length}`);
   console.log(`  - Total Entities:         ${allItems.length}\n`);
@@ -123,7 +138,11 @@ async function verifyAll() {
       const acc = await connection.getAccountInfo(pubkey);
       if (acc !== null) {
         console.log(`[FOUND]     Address: ${addrItem.value}`);
-        console.log(`            Owner:   ${acc.owner.toBase58()} | Executable: ${acc.executable} | Lamports: ${acc.lamports}`);
+        console.log(
+          `            Owner:   ${acc.owner.toBase58()} | Executable: ${
+            acc.executable
+          } | Lamports: ${acc.lamports}`
+        );
         console.log(`            Files:   ${addrItem.sourceFiles.join(", ")}`);
         passedCount++;
       } else {
@@ -150,9 +169,18 @@ async function verifyAll() {
         const item = chunk[j];
         const status = statuses.value[j];
 
-        if (status !== null && (status.confirmationStatus === "confirmed" || status.confirmationStatus === "finalized" || status.confirmations !== null)) {
+        if (
+          status !== null &&
+          (status.confirmationStatus === "confirmed" ||
+            status.confirmationStatus === "finalized" ||
+            status.confirmations !== null)
+        ) {
           console.log(`[FOUND]     Tx:    ${item.value}`);
-          console.log(`            Slot:  ${status.slot} | Status: ${status.confirmationStatus} | Err: ${status.err ? JSON.stringify(status.err) : "none"}`);
+          console.log(
+            `            Slot:  ${status.slot} | Status: ${
+              status.confirmationStatus
+            } | Err: ${status.err ? JSON.stringify(status.err) : "none"}`
+          );
           console.log(`            Files: ${item.sourceFiles.join(", ")}`);
           passedCount++;
         } else {
@@ -183,19 +211,31 @@ async function verifyAll() {
     }
   }
 
-  console.log("\n=========================================================================");
-  console.log("                        VERIFICATION SUMMARY                             ");
-  console.log("=========================================================================");
+  console.log(
+    "\n========================================================================="
+  );
+  console.log(
+    "                        VERIFICATION SUMMARY                             "
+  );
+  console.log(
+    "========================================================================="
+  );
   console.log(`Total Entities Checked: ${allItems.length}`);
   console.log(`Found On Devnet:        ${passedCount}`);
   console.log(`Not Found / Missing:    ${failedCount}`);
-  console.log("=========================================================================\n");
+  console.log(
+    "=========================================================================\n"
+  );
 
   if (failedCount > 0) {
-    console.error(`FAILURE: ${failedCount} reference(s) were NOT FOUND on Solana Devnet.`);
+    console.error(
+      `FAILURE: ${failedCount} reference(s) were NOT FOUND on Solana Devnet.`
+    );
     process.exit(1);
   } else {
-    console.log("SUCCESS: All addresses and transaction signatures are FOUND on Solana Devnet!");
+    console.log(
+      "SUCCESS: All addresses and transaction signatures are FOUND on Solana Devnet!"
+    );
   }
 }
 

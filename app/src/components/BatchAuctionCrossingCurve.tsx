@@ -12,18 +12,19 @@ interface BatchAuctionCrossingCurveProps {
   matchedLots?: number;
 }
 
-export const BatchAuctionCrossingCurve: React.FC<BatchAuctionCrossingCurveProps> = ({
-  batchId,
-  oraclePrice,
-  bidQty,
-  askQty,
-  clearingPrice,
-  matchedLots,
-}) => {
+export const BatchAuctionCrossingCurve: React.FC<
+  BatchAuctionCrossingCurveProps
+> = ({ batchId, oraclePrice, bidQty, askQty, clearingPrice, matchedLots }) => {
   const [hoveredTick, setHoveredTick] = useState<number | null>(null);
 
   // Compute cumulative supply and demand vectors across K=101 ticks
-  const { cumulativeDemand, cumulativeSupply, equilibriumTick, equilibriumVolume, equilibriumPrice } = useMemo(() => {
+  const {
+    cumulativeDemand,
+    cumulativeSupply,
+    equilibriumTick,
+    equilibriumVolume,
+    equilibriumPrice,
+  } = useMemo(() => {
     const k = 101;
     const demand = new Array(k).fill(0);
     const supply = new Array(k).fill(0);
@@ -82,7 +83,8 @@ export const BatchAuctionCrossingCurve: React.FC<BatchAuctionCrossingCurveProps>
 
   // Coordinate mapping
   const getX = (tick: number) => padding.left + (tick / 100) * chartW;
-  const getY = (val: number) => padding.top + chartH - (val / maxVolume) * chartH;
+  const getY = (val: number) =>
+    padding.top + chartH - (val / maxVolume) * chartH;
 
   // Build step-line path for Demand
   const demandPath = useMemo(() => {
@@ -136,7 +138,11 @@ export const BatchAuctionCrossingCurve: React.FC<BatchAuctionCrossingCurveProps>
           </div>
           <div className="flex items-center gap-1.5 pl-2 border-l bp-border">
             <span className="text-[#0ecb81] font-semibold">
-              Equilibrium: {equilibriumTick - 50 > 0 ? `+${equilibriumTick - 50}` : equilibriumTick - 50} bps
+              Equilibrium:{" "}
+              {equilibriumTick - 50 > 0
+                ? `+${equilibriumTick - 50}`
+                : equilibriumTick - 50}{" "}
+              bps
             </span>
           </div>
         </div>
@@ -278,12 +284,17 @@ export const BatchAuctionCrossingCurve: React.FC<BatchAuctionCrossingCurveProps>
           </div>
           <div className="flex items-center justify-between py-1 text-[#848e9c]">
             <span>Matched Volume (Q*)</span>
-            <span className="text-white font-semibold">{equilibriumVolume} Lots</span>
+            <span className="text-white font-semibold">
+              {equilibriumVolume} Lots
+            </span>
           </div>
           <div className="flex items-center justify-between py-1 text-[#848e9c]">
             <span>Clearing Offset</span>
             <span className="text-[#00f0ff] font-medium">
-              {equilibriumTick - 50 > 0 ? `+${equilibriumTick - 50}` : equilibriumTick - 50} bps
+              {equilibriumTick - 50 > 0
+                ? `+${equilibriumTick - 50}`
+                : equilibriumTick - 50}{" "}
+              bps
             </span>
           </div>
           <div className="mt-2 pt-1.5 border-t bp-border-subtle flex items-center gap-1.5 text-[9px] text-[#0ecb81]">
@@ -297,7 +308,8 @@ export const BatchAuctionCrossingCurve: React.FC<BatchAuctionCrossingCurveProps>
       <div className="h-[28px] border-t bp-border bg-[#0b0e11] px-3 flex items-center justify-between text-[10px] font-mono text-[#848e9c] shrink-0">
         <span className="flex items-center gap-1.5">
           <Info className="w-3 h-3 text-[#00f0ff]" />
-          All orders within Batch #{batchId} execute simultaneously at the exact uniform crossing price.
+          All orders within Batch #{batchId} execute simultaneously at the exact
+          uniform crossing price.
         </span>
         <span className="text-[#0ecb81] font-medium">
           Grid: K=101 ticks · 1 bp interval · Center tick c=50

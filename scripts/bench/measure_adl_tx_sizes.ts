@@ -29,7 +29,9 @@ interface AdlTxSizeMeasurement {
 
 export function measureAdlTxSize(k: number): AdlTxSizeMeasurement {
   const liquidator = Keypair.generate();
-  const programId = new PublicKey("ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284");
+  const programId = new PublicKey(
+    "ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284"
+  );
 
   const fixedAccounts = {
     market: Keypair.generate().publicKey,
@@ -59,11 +61,23 @@ export function measureAdlTxSize(k: number): AdlTxSizeMeasurement {
       data: Buffer.from([223, 179, 226, 125, 48, 46, 39, 74]),
       keys: [
         { pubkey: fixedAccounts.market, isWritable: true, isSigner: false },
-        { pubkey: fixedAccounts.vaultAuthority, isWritable: false, isSigner: false },
+        {
+          pubkey: fixedAccounts.vaultAuthority,
+          isWritable: false,
+          isSigner: false,
+        },
         { pubkey: fixedAccounts.vaultUser, isWritable: true, isSigner: false },
         { pubkey: fixedAccounts.user, isWritable: true, isSigner: false },
-        { pubkey: fixedAccounts.liquidatee, isWritable: false, isSigner: false },
-        { pubkey: fixedAccounts.priceUpdate, isWritable: false, isSigner: false },
+        {
+          pubkey: fixedAccounts.liquidatee,
+          isWritable: false,
+          isSigner: false,
+        },
+        {
+          pubkey: fixedAccounts.priceUpdate,
+          isWritable: false,
+          isSigner: false,
+        },
         { pubkey: liquidator.publicKey, isWritable: false, isSigner: true },
         ...counterparties,
       ],
@@ -109,7 +123,8 @@ export function measureAdlTxSize(k: number): AdlTxSizeMeasurement {
       message_header_bytes: 3,
       account_keys_bytes: 1 + 32 * uniqueAccountCount,
       recent_blockhash_bytes: 32,
-      instructions_bytes: serializedMsg.length - (3 + 1 + 32 * uniqueAccountCount + 32),
+      instructions_bytes:
+        serializedMsg.length - (3 + 1 + 32 * uniqueAccountCount + 32),
     },
   };
 }
@@ -128,15 +143,22 @@ async function main() {
     summary: {
       formula: "wire_bytes = 428 + 33 * K",
       safe_chunk_size: 16,
-      safe_chunk_bytes: measurements.find((m) => m.counterparties_k === 16)?.wire_bytes,
+      safe_chunk_bytes: measurements.find((m) => m.counterparties_k === 16)
+        ?.wire_bytes,
       hard_limit_max_k: 24,
-      hard_limit_max_bytes: measurements.find((m) => m.counterparties_k === 24)?.wire_bytes,
-      k_32_wire_bytes: measurements.find((m) => m.counterparties_k === 32)?.wire_bytes,
-      verdict: "K=16 chunking safely guarantees transaction size (956 bytes) well below the 1232 MTU boundary.",
+      hard_limit_max_bytes: measurements.find((m) => m.counterparties_k === 24)
+        ?.wire_bytes,
+      k_32_wire_bytes: measurements.find((m) => m.counterparties_k === 32)
+        ?.wire_bytes,
+      verdict:
+        "K=16 chunking safely guarantees transaction size (956 bytes) well below the 1232 MTU boundary.",
     },
   };
 
-  const outputPath = path.resolve(__dirname, "../../evidence/adl_tx_sizes.json");
+  const outputPath = path.resolve(
+    __dirname,
+    "../../evidence/adl_tx_sizes.json"
+  );
   fs.writeFileSync(outputPath, JSON.stringify(report, null, 2), "utf-8");
   console.log(`[measure_adl_tx_sizes] Output written to ${outputPath}`);
   console.table(

@@ -7,9 +7,7 @@
 import { Connection } from "@solana/web3.js";
 
 async function main() {
-  const rpcUrl =
-    process.env.EPOCH_RPC_URL ||
-    "https://api.devnet.solana.com";
+  const rpcUrl = process.env.EPOCH_RPC_URL || "https://api.devnet.solana.com";
   const connection = new Connection(rpcUrl, "confirmed");
 
   console.log(`=== RPC Latency Measurement ===`);
@@ -26,7 +24,11 @@ async function main() {
     const slot = await connection.getSlot();
     const duration = performance.now() - start;
     samples.push(duration);
-    console.log(`Sample ${i.toString().padStart(2, " ")}: ${duration.toFixed(2)} ms (slot ${slot})`);
+    console.log(
+      `Sample ${i.toString().padStart(2, " ")}: ${duration.toFixed(
+        2
+      )} ms (slot ${slot})`
+    );
   }
 
   samples.sort((a, b) => a - b);

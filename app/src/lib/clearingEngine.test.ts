@@ -1,7 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
-import { clearingPrice, clearingPriceWasm, initEpochRefWasm } from "./clearingEngine";
+import {
+  clearingPrice,
+  clearingPriceWasm,
+  initEpochRefWasm,
+} from "./clearingEngine";
 
 describe("Clearing price parity and WASM reference engine (MED-03 & B5)", () => {
   it("WASM module initializes and computes matching clearing price", async () => {
