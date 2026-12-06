@@ -16,6 +16,12 @@ import { KeeperLogger } from "./logger";
 import { PythOracleService } from "./oracle";
 import { AuthorityOracleService } from "./authority_oracle";
 import idl from "./epoch_idl.json";
+import type { Epoch } from "./epoch_types";
+
+type MarketAccount = anchor.IdlAccounts<Epoch>["market"];
+type BatchAccount = anchor.IdlAccounts<Epoch>["batch"];
+type UserAccountData = anchor.IdlAccounts<Epoch>["userAccount"];
+type ProgramUserAccount = anchor.ProgramAccount<UserAccountData>;
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const RING_SIZE = 8;
@@ -62,7 +68,7 @@ export class EpochKeeper {
   public keypair: Keypair;
   public wallet: anchor.Wallet;
   public provider: anchor.AnchorProvider;
-  public program: anchor.Program;
+  public program: anchor.Program<Epoch>;
   public logger: KeeperLogger;
   public oracle: PythOracleService | AuthorityOracleService;
 
@@ -121,7 +127,7 @@ export class EpochKeeper {
   private _clearSettleBusy = false;
   private _vaultQuoteBusy = false;
   /** Cached market to avoid redundant fetches within a single tick */
-  private _cachedMarket: any = null;
+  private _cachedMarket: MarketAccount | null = null;
   private _cachedMarketTs: number = 0;
   private _lastMarketWarnTs: number = 0;
   private _lastLiqScanTs: number = 0;
@@ -164,7 +170,7 @@ export class EpochKeeper {
       preflightCommitment: config.commitment || "confirmed",
     });
 
-    this.program = new anchor.Program(idl as anchor.Idl, this.provider);
+    this.program = new anchor.Program<Epoch>(idl as Epoch, this.provider);
 
     this.logger = new KeeperLogger(config.logFilePath);
 
@@ -362,7 +368,7 @@ export class EpochKeeper {
     }
     try {
       this._cachedMarket = await this.executeWithBackoff(() =>
-        (this.program.account as any).market.fetchNullable(this.marketPda)
+        this.program.account.market.fetchNullable(this.marketPda)
       );
       this._cachedMarketTs = now;
       return this._cachedMarket;
@@ -389,9 +395,7 @@ export class EpochKeeper {
    */
   public async getVaultStatus(): Promise<VaultStatus | null> {
     try {
-      const user = await (this.program.account as any).userAccount.fetch(
-        this.vaultUser
-      );
+      const user = await this.program.account.userAccount.fetch(this.vaultUser);
       const market = await this.getMarket();
       const oraclePrice = market ? market.lastOraclePrice.toNumber() : 0;
       const basePos = user.basePosition.toNumber();
@@ -692,7 +696,7 @@ export class EpochKeeper {
 
     try {
       const batches = await this.executeWithBackoff(() =>
-        (this.program.account as any).batch.fetchMultiple(batchPdas)
+        this.program.account.batch.fetchMultiple(batchPdas)
       );
       for (let r = 0; r < RING_SIZE; r++) {
         const batch = batches[r];
@@ -732,7 +736,7 @@ export class EpochKeeper {
       "[boot] Reconciling on-chain market & ring batch states directly from RPC..."
     );
     const market = await this.executeWithBackoff(() =>
-      (this.program.account as any).market.fetch(this.marketPda)
+      this.program.account.market.fetch(this.marketPda)
     );
     const nextBatchToClear = market.nextBatchToClear.toNumber();
     const startSlot = market.startSlot.toNumber();
@@ -743,7 +747,7 @@ export class EpochKeeper {
       this.getBatchPda(r)
     );
     const batches = await this.executeWithBackoff(() =>
-      (this.program.account as any).batch.fetchMultiple(batchPdas)
+      this.program.account.batch.fetchMultiple(batchPdas)
     );
 
     const openBatches: number[] = [];
@@ -836,7 +840,7 @@ export class EpochKeeper {
     error?: string;
   }> {
     const batchPda = this.getBatchPda(ringIndex);
-    const batch = await (this.program.account as any).batch.fetch(batchPda);
+    const batch = await this.program.account.batch.fetch(batchPda);
 
     if (batch.status !== 1) {
       return { success: true, bundled: false };
@@ -870,7 +874,7 @@ export class EpochKeeper {
     try {
       const clearIx = await this.program.methods
         .clearBatch(new anchor.BN(batchId), ringIndex)
-        .accounts({
+        .accountsPartial({
           market: this.marketPda,
           batch: batchPda,
           priceUpdate: priceFeedAccount,
@@ -880,7 +884,7 @@ export class EpochKeeper {
 
       const settleIx = await this.program.methods
         .settleUsers(new anchor.BN(batchId), ringIndex)
-        .accounts({
+        .accountsPartial({
           market: this.marketPda,
           batch: batchPda,
         })
@@ -963,9 +967,14 @@ export class EpochKeeper {
   public async clearBatch(
     batchId: number,
     ringIndex: number
-  ): Promise<{ success: boolean; signature?: string; cu?: number }> {
+  ): Promise<{
+    success: boolean;
+    signature?: string;
+    cu?: number;
+    error?: string;
+  }> {
     const batchPda = this.getBatchPda(ringIndex);
-    const batch = await (this.program.account as any).batch.fetch(batchPda);
+    const batch = await this.program.account.batch.fetch(batchPda);
 
     if (batch.status !== 1) {
       return { success: true };
@@ -984,7 +993,7 @@ export class EpochKeeper {
     try {
       const ix = await this.program.methods
         .clearBatch(new anchor.BN(batchId), ringIndex)
-        .accounts({
+        .accountsPartial({
           market: this.marketPda,
           batch: batchPda,
           priceUpdate: priceFeedAccount,
@@ -1052,7 +1061,7 @@ export class EpochKeeper {
         `[keeper] clear_batch error for batch ${batchId}:`,
         errStr
       );
-      return { success: false, error: errStr } as any;
+      return { success: false, error: errStr };
     }
   }
 
@@ -1065,7 +1074,7 @@ export class EpochKeeper {
     pageSize: number = 10
   ): Promise<{ settledPages: number; totalCu: number }> {
     const batchPda = this.getBatchPda(ringIndex);
-    const batch = await (this.program.account as any).batch.fetch(batchPda);
+    const batch = await this.program.account.batch.fetch(batchPda);
 
     if (batch.status !== 2 && batch.status !== 3) {
       return { settledPages: 0, totalCu: 0 };
@@ -1104,7 +1113,7 @@ export class EpochKeeper {
       try {
         const ix = await this.program.methods
           .settleUsers(new anchor.BN(batchId), ringIndex)
-          .accounts({
+          .accountsPartial({
             market: this.marketPda,
             batch: batchPda,
           })
@@ -1186,9 +1195,9 @@ export class EpochKeeper {
     pageSize: number = 10
   ): Promise<{ releasedPages: number; totalCu: number; success: boolean }> {
     const batchPda = this.getBatchPda(ringIndex);
-    let batch: any;
+    let batch: BatchAccount;
     try {
-      batch = await (this.program.account as any).batch.fetch(batchPda);
+      batch = await this.program.account.batch.fetch(batchPda);
     } catch {
       return { releasedPages: 0, totalCu: 0, success: false };
     }
@@ -1228,9 +1237,9 @@ export class EpochKeeper {
 
     for (const chunk of chunks) {
       try {
-        const ix = await (this.program.methods as any)
+        const ix = await this.program.methods
           .expireAndRelease(new anchor.BN(batchId), ringIndex)
-          .accounts({
+          .accountsPartial({
             market: this.marketPda,
             batch: batchPda,
             caller: this.wallet.publicKey,
@@ -1271,7 +1280,7 @@ export class EpochKeeper {
 
         this.logger.logTx({
           signature: txSig,
-          kind: "expire_and_release" as any,
+          kind: "expire_and_release",
           source: "keeper",
           network: this.config.network || "devnet",
           submit_slot: submitSlot,
@@ -1345,12 +1354,12 @@ export class EpochKeeper {
     try {
       const priceFeedAccount = await this.oracle.getPriceFeedAccount();
 
-      const ix = await (this.program.methods as any)
+      const ix = await this.program.methods
         .vaultQuote({
           targetBatch: new anchor.BN(targetBatch),
           ringIndex,
         })
-        .accounts({
+        .accountsPartial({
           market: this.marketPda,
           batch: batchPda,
           vaultAuthority: this.vaultAuthority,
@@ -1443,7 +1452,7 @@ export class EpochKeeper {
   public async liquidateUserWithAdl(
     userPda: PublicKey,
     liquidateeOwner: PublicKey,
-    candidateAccounts?: any[]
+    candidateAccounts?: ProgramUserAccount[]
   ): Promise<{
     success: boolean;
     signatures: string[];
@@ -1451,10 +1460,10 @@ export class EpochKeeper {
     remainingLots: number;
     error?: string;
   }> {
-    let userAcc: any;
+    let userAcc: UserAccountData;
     try {
       userAcc = await this.executeWithBackoff(() =>
-        (this.program.account as any).userAccount.fetch(userPda)
+        this.program.account.userAccount.fetch(userPda)
       );
       if (userAcc.basePosition.toNumber() === 0) {
         return {
@@ -1496,7 +1505,7 @@ export class EpochKeeper {
     if (!users) {
       try {
         users = await this.executeWithBackoff(() =>
-          (this.program.account as any).userAccount.all()
+          this.program.account.userAccount.all()
         );
       } catch (err: any) {
         this.logger.warn(
@@ -1586,7 +1595,7 @@ export class EpochKeeper {
       try {
         const ix = await this.program.methods
           .liquidate()
-          .accounts({
+          .accountsPartial({
             market: this.marketPda,
             vaultAuthority: this.vaultAuthority,
             vaultUser: this.vaultUser,
@@ -1637,10 +1646,10 @@ export class EpochKeeper {
         );
 
         // Re-query liquidatee after each chunk
-        let freshAcc: any = null;
+        let freshAcc: UserAccountData | null = null;
         try {
           freshAcc = await this.executeWithBackoff(() =>
-            (this.program.account as any).userAccount.fetch(userPda)
+            this.program.account.userAccount.fetch(userPda)
           );
         } catch {
           break;
@@ -1721,7 +1730,7 @@ export class EpochKeeper {
   public async liquidateEligibleUsers(): Promise<number> {
     let liquidatedCount = 0;
     try {
-      const users = await (this.program.account as any).userAccount.all();
+      const users = await this.program.account.userAccount.all();
       const market = await this.getMarket();
       const oracleData = await this.oracle.getLatestPrice(
         market.lastOraclePrice.toNumber() || 150_000_000

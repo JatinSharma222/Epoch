@@ -33,6 +33,7 @@ cd app && bun test src/lib/clearingEngine.test.ts    # single file
 # Keeper (keeper/)
 cd keeper && bun run start [--local]    # run daemon (devnet by default)
 cd keeper && bun test
+cd keeper && bun run typecheck           # strict tsc; Program<Epoch> is typed from the generated IDL
 
 # Root (formatting is Prettier, JS/TS only)
 bun run lint | bun run lint:fix
@@ -69,7 +70,7 @@ Feature flags (in `programs/epoch/Cargo.toml`) change the program surface, so ne
 
 When changing clearing, rounding, or allocation logic, update all three, regenerate golden vectors and the WASM, and run `cargo test`, `scripts/verify/test_golden_vectors.ts`, and `app` bun tests.
 
-**Duplicated IDL and config.** The IDL copies in `app/src/lib/epoch_idl.json` and `keeper/src/epoch_idl.json` are generated with all features (a superset of every flavor). After any change to instructions, accounts, events or errors, run `make idl`; CI's `make idl-check` fails otherwise. Scripts import the app copy. Deployment addresses live in root `epoch.config.json`, mirrored in `app/src/lib/epoch.config.json`. Keep both pairs identical. The app resolves addresses as `NEXT_PUBLIC_*` env → `EPOCH_*` env → `epoch.config.json` (`app/src/lib/constants.ts`). The v1 program ID `ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284` is hard-coded in `declare_id!`, `Anchor.toml`, the config files, and the keeper fallback. A fresh `anchor build` can generate a different `target/deploy/epoch-keypair.json`; deploying that causes discriminator/ID mismatches (see `docs/QA_BASELINE_REPORT.md`).
+**Duplicated IDL and config.** The IDL copies in `app/src/lib/epoch_idl.json` and `keeper/src/epoch_idl.json` are generated with all features (a superset of every flavor). After any change to instructions, accounts, events or errors, run `make idl`; CI's `make idl-check` fails otherwise. `make idl` also writes Anchor's TypeScript type (`epoch_types.ts`, excluded from Prettier) next to each copy; the keeper uses it as `anchor.Program<Epoch>`, so account fields and instruction args are type-checked — use `.accountsPartial()` when passing PDAs Anchor could resolve itself. Scripts import the app copy. Deployment addresses live in root `epoch.config.json`, mirrored in `app/src/lib/epoch.config.json`. Keep both pairs identical. The app resolves addresses as `NEXT_PUBLIC_*` env → `EPOCH_*` env → `epoch.config.json` (`app/src/lib/constants.ts`). The v1 program ID `ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284` is hard-coded in `declare_id!`, `Anchor.toml`, the config files, and the keeper fallback. A fresh `anchor build` can generate a different `target/deploy/epoch-keypair.json`; deploying that causes discriminator/ID mismatches (see `docs/archive/QA_BASELINE_REPORT.md`).
 
 **Keeper (`keeper/src`).** `keeper.ts` (`EpochKeeper`) scans the 8 ring PDAs each slot (WebSocket slot subscription with an HTTP polling fallback watchdog). It cranks `clear_batch` with a Pyth Hermes update, pages `settle_users`, posts vault quotes, and skips empty batches. `aggregator/` is the multi-venue CEX L1 median used in authority-oracle mode (≥3 sources, freshness and outlier filters). Operations: `docs/KEEPER_RUNBOOK.md`.
 

@@ -32,6 +32,7 @@ export interface TxLogEntry {
     | "place_order"
     | "vault_quote"
     | "liquidate"
+    | "expire_and_release"
     | "clear_and_settle";
   source: "keeper" | "loadgen" | "landing_test";
   network: string;

@@ -35,7 +35,7 @@ describe("T-G2-02 & T-G2-03: Keeper Resilience, Slot Freshness Watchdog & Recove
   describe("1. WebSocket drop simulation & slot freshness watchdog (T-G2-02)", () => {
     it("detects stale WebSocket slot (> 2500ms) and polls HTTP processed slot fallback", async () => {
       let getSlotCalled = false;
-      let getSlotCommitment: string | undefined = undefined;
+      let getSlotCommitment = undefined as string | undefined;
 
       const keeper = createMockKeeper({
         getSlot: mock(async (commitment?: any) => {

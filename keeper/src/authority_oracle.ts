@@ -1,6 +1,7 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import * as anchor from "@coral-xyz/anchor";
 import { OraclePriceData } from "./types";
+import type { Epoch } from "./epoch_types";
 import { MultiVenueAggregator } from "./aggregator";
 import { AggregatePrice, VenueHealth } from "./aggregator/types";
 
@@ -10,13 +11,13 @@ export class AuthorityOracleService {
   private programId: PublicKey;
   private authorityPricePda: PublicKey;
   private aggregator: MultiVenueAggregator;
-  private program: anchor.Program;
+  private program: anchor.Program<Epoch>;
   private lastPostedSlot: number = 0;
 
   constructor(
     connection: Connection,
     marketPda: PublicKey,
-    program: anchor.Program,
+    program: anchor.Program<Epoch>,
     customAggregator?: MultiVenueAggregator
   ) {
     this.connection = connection;
@@ -116,7 +117,7 @@ export class AuthorityOracleService {
 
       const ix = await this.program.methods
         .postPrice(priceBn, confBn, publishTimeBn)
-        .accounts({
+        .accountsPartial({
           market: this.marketPda,
           priceUpdate: this.authorityPricePda,
           authority: wallet.publicKey,

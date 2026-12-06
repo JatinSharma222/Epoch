@@ -9,6 +9,9 @@ LOCAL_FEATURES  := devnet-faucet authority-oracle
 IDL_FEATURES := devnet-faucet authority-oracle
 IDL_OUT      := target/idl/epoch.json
 IDL_COPIES   := app/src/lib/epoch_idl.json keeper/src/epoch_idl.json
+# Anchor's TypeScript type for the IDL, used as `Program<Epoch>`.
+TYPES_OUT    := target/types/epoch.ts
+TYPES_COPIES := app/src/lib/epoch_types.ts keeper/src/epoch_types.ts
 
 .PHONY: check fmt clippy test build build-devnet build-local idl idl-check anchor-test clean
 
@@ -39,18 +42,25 @@ build-local:
 
 # Regenerate the client IDL and copy it everywhere it is consumed.
 idl:
-	anchor idl build -p epoch -o $(IDL_OUT) -- --features "$(IDL_FEATURES)"
+	@mkdir -p target/types
+	anchor idl build -p epoch -o $(IDL_OUT) -t $(TYPES_OUT) -- --features "$(IDL_FEATURES)"
 	@for f in $(IDL_COPIES); do cp $(IDL_OUT) $$f && echo "updated $$f"; done
+	@for f in $(TYPES_COPIES); do cp $(TYPES_OUT) $$f && echo "updated $$f"; done
 
 # Fail if a committed IDL copy no longer matches the program source.
 idl-check:
-	@mkdir -p target/idl
-	@anchor idl build -p epoch -o $(IDL_OUT).check -- --features "$(IDL_FEATURES)" >target/idl/check.log 2>&1 \
+	@mkdir -p target/idl target/types
+	@anchor idl build -p epoch -o $(IDL_OUT).check -t $(TYPES_OUT).check -- --features "$(IDL_FEATURES)" >target/idl/check.log 2>&1 \
 		|| { cat target/idl/check.log; exit 1; }
-	@status=0; for f in $(IDL_COPIES); do \
+	@status=0; \
+	for f in $(IDL_COPIES); do \
 		if cmp -s $(IDL_OUT).check $$f; then echo "ok    $$f"; \
 		else echo "STALE $$f (run: make idl)"; status=1; fi; \
-	done; rm -f $(IDL_OUT).check; exit $$status
+	done; \
+	for f in $(TYPES_COPIES); do \
+		if cmp -s $(TYPES_OUT).check $$f; then echo "ok    $$f"; \
+		else echo "STALE $$f (run: make idl)"; status=1; fi; \
+	done; rm -f $(IDL_OUT).check $(TYPES_OUT).check; exit $$status
 
 anchor-test:
 	anchor test -- --features "$(DEVNET_FEATURES)"

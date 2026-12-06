@@ -313,10 +313,11 @@ export class PythOracleService {
         this.feedId
       );
       const accInfo = await this.connection.getAccountInfo(priceFeedAccount);
-      if (accInfo && accInfo.data.length > 0) {
-        const priceUpdate = await receiver.fetchPriceUpdateAccount(
-          priceFeedAccount
-        );
+      const priceUpdate =
+        accInfo && accInfo.data.length > 0
+          ? await receiver.fetchPriceUpdateAccount(priceFeedAccount)
+          : null;
+      if (priceUpdate) {
         const rawPrice = Number(priceUpdate.priceMessage.price);
         const exponent = priceUpdate.priceMessage.exponent;
         const rawConf = Number(priceUpdate.priceMessage.conf);

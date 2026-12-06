@@ -70,6 +70,10 @@ jobs:
       - name: Prettier
         run: bun run lint
 
+      - name: Keeper typecheck
+        working-directory: keeper
+        run: bun run typecheck
+
       - name: Keeper tests
         working-directory: keeper
         run: bun test
