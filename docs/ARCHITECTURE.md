@@ -12,7 +12,7 @@ Epoch executes discrete uniform-price batch auctions natively on Solana, elimina
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                             SOLANA DEVNET CONSENSUS                         │
 │                                                                             │
-│   Epoch Program: CcEnJJnyCAPRJXJQHQKdmMpcfhrmmQHaoumnmbbcgHap               │
+│   Epoch Program: ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284               │
 │                                                                             │
 │   ┌──────────────────┐    ┌──────────────────┐    ┌─────────────────────┐   │
 │   │   Market PDA     │    │  UserAccount PDA │    │  Collateral Vault   │   │
@@ -49,7 +49,7 @@ Epoch executes discrete uniform-price batch auctions natively on Solana, elimina
 ## 2. Core Components
 
 ### 2.1 On-Chain Program (`programs/epoch`)
-Built with Anchor 0.30.1 and Rust. Manages market state, accounts, orders, auctions, and margin:
+Built with Anchor 0.32.0 and Rust. Manages market state, accounts, orders, auctions, and margin:
 - **`Market` PDA:** Stores global protocol configuration (`batch_slots = 2`, `imr_bps = 1000`, `mmr_bps = 500`, `fee_bps = 5`, `funding_period_slots = 120,670`).
 - **`Batch` Ring Buffer ($R = 8$ PDAs):** Stores 101-tick aggregate demand/supply arrays (`bid_qty`, `ask_qty`) and up to 128 orders per batch in a compact zero-copy Borsh layout (9,928 bytes). Lookahead is restricted to $L = 3$ batches ($1.43\text{ s}$).
 - **`UserAccount` PDAs:** Tracks user `collateral`, `base_position` (lots), `quote_position` (micro-USDC), pending order reservations, and funding index snapshots.

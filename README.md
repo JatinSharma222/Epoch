@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://explorer.solana.com/address/CcEnJJnyCAPRJXJQHQKdmMpcfhrmmQHaoumnmbbcgHap?cluster=devnet"><img src="https://img.shields.io/badge/Solana-Devnet_Live-00f0ff.svg" alt="Solana Devnet" /></a>
+  <a href="https://explorer.solana.com/address/ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284?cluster=devnet"><img src="https://img.shields.io/badge/Solana-Devnet_Live-00f0ff.svg" alt="Solana Devnet" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-ISC-blue.svg" alt="License" /></a>
 </p>
 
@@ -26,9 +26,9 @@ Epoch replaces continuous serial matching with discrete **Frequent Batch Auction
 
 ### On-Chain Devnet Deployments & Verified Addresses
 
-#### v1 Deployment (Live / Audited Devnet Protocol)
+#### v1 Deployment (Live on Devnet)
 
-The Epoch v1 protocol is live and verified on **Solana Devnet** with hardened cryptographic Pyth oracle verification, parameter boundaries, and fresh segregated keypairs:
+The Epoch v1 program is live on **Solana Devnet** with Pyth oracle verification, parameter bounds, and segregated keypairs:
 
 | Account / Entity | On-Chain Public Key / Address | Explorer Link |
 |:---|:---|:---:|
@@ -43,6 +43,18 @@ The Epoch v1 protocol is live and verified on **Solana Devnet** with hardened cr
 | **Pyth SOL/USD Feed** | `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` | [Solana Explorer](https://explorer.solana.com/address/7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE?cluster=devnet) |
 | **Deployment Transaction** | `4ATjm2zfZNZcpUKDHQaQy8mfdT7Ke3Cu6GxmXvyqQwE6DVDJkYbuuVH2w4s2TNsevxMBZeVtvmx45yKjC1G3uTKr` | [Solana Explorer](https://explorer.solana.com/tx/4ATjm2zfZNZcpUKDHQaQy8mfdT7Ke3Cu6GxmXvyqQwE6DVDJkYbuuVH2w4s2TNsevxMBZeVtvmx45yKjC1G3uTKr?cluster=devnet) |
 | **Market Init Transaction** | `2yyVqG2PAWEHvW38YtYpqmY8NKGDu5t7XK4UzFs7Foa4ByZom2CBLex6Kyqw3JkuecZcDfrfTN15HeRypj8E7H3r` | [Solana Explorer](https://explorer.solana.com/tx/2yyVqG2PAWEHvW38YtYpqmY8NKGDu5t7XK4UzFs7Foa4ByZom2CBLex6Kyqw3JkuecZcDfrfTN15HeRypj8E7H3r?cluster=devnet) |
+
+> [!IMPORTANT]
+> **The deployed program is older than the source on `main`.** The v1 program was last deployed on **2026-10-19** (slot `512863335`), shortly after commit `43e6fcd`, the last program change at that time. The following program changes are in this repository and covered by its test suite, but are **not live on devnet**:
+>
+> - Local authority-oracle mode (`post_price`) with dual-layer rate and cumulative price bounds
+> - Security fixes ADD-1, ADD-2, H-1, H-2, H-3 and C-2, including strictly sequential batch clearing
+> - H-4 two-tier partial liquidation, deposit curing and ADL validation
+> - H-5 prolonged-outage oracle rate governor
+> - Rejection of future-dated oracle timestamps and integer-negation overflow guards
+> - New events: `FundingAccrued`, `MarketParamsUpdated`, `VaultParamsUpdated`
+>
+> The client IDL in `app/` and `keeper/` is generated from the current source. Against the live program, the error code `BatchNotNextInSequence` (6024) does not exist, so codes from 6024 upward decode to the wrong error name, and the three events above are never emitted. Security reviews in [`docs/security/`](docs/security/) describe the current source, not the deployed build.
 
 #### v0 Deployment (SUPERSEDED / Pre-Audit Devnet Prototype)
 
@@ -241,10 +253,12 @@ bun install
 
 ### Step 2: Build & Test On-Chain Program
 ```bash
-anchor build
-cargo test
+make build   # devnet flavor (mock-USDC faucet enabled)
+make check   # rustfmt, clippy and the full Rust test suite for every feature flavor, plus an IDL drift check
 ```
-*Result:* Compiles the BPF program binary and executes 59 Rust unit tests verifying uniform price clearing, linear inventory skew, and mathematical conservation invariants (59 / 59 passed).
+*Result:* Compiles the SBF program and runs the Rust test suite (clearing, inventory skew, liquidation, oracle governor and conservation-invariant tests) under the default, devnet and local feature sets.
+
+The program has build flavors selected by Cargo features: `devnet-faucet` adds the mock-USDC faucet, and `authority-oracle` swaps Pyth for an authority-signed median oracle used on localnet. Always build through `make` (`make build`, `make build-local`) rather than a bare `anchor build`, and run `make idl` after changing the program interface.
 
 ### Step 3: Build Autonomous Keeper Daemon
 ```bash
@@ -315,6 +329,7 @@ Per the security analysis in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) and 
   - **Admin Surface:** No privileged backdoor instructions exist for the admin to arbitrarily edit user positions, collaterals, or balances outside the standard invariant-constrained state machine (deposit, withdraw, auction settlement, and liquidation). Vault rebalancing proceeds exclusively through the standard auction crossing pipeline.
   - Complete details are documented in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 - **Deployment Scope:** Standalone devnet research prototype. Mainnet deployment is out of scope.
+- **Deployed Build Lags Source:** The devnet program predates the security fixes and features listed under [v1 Deployment](#v1-deployment-live-on-devnet); those are verified by the test suite, not on-chain.
 
 ---
 
