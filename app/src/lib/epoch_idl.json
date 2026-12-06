@@ -1638,6 +1638,32 @@
       ]
     },
     {
+      "name": "FundingAccrued",
+      "discriminator": [
+        245,
+        38,
+        158,
+        236,
+        129,
+        195,
+        123,
+        235
+      ]
+    },
+    {
+      "name": "MarketParamsUpdated",
+      "discriminator": [
+        88,
+        163,
+        120,
+        117,
+        160,
+        118,
+        99,
+        60
+      ]
+    },
+    {
       "name": "OrderCancelled",
       "discriminator": [
         108,
@@ -1687,6 +1713,19 @@
         155,
         138,
         136
+      ]
+    },
+    {
+      "name": "VaultParamsUpdated",
+      "discriminator": [
+        73,
+        89,
+        143,
+        32,
+        156,
+        92,
+        183,
+        37
       ]
     },
     {
@@ -1839,103 +1878,128 @@
     },
     {
       "code": 6024,
+      "name": "BatchNotNextInSequence",
+      "msg": "Batch is not the next batch in sequence to clear"
+    },
+    {
+      "code": 6025,
       "name": "DuplicateUserAccount",
       "msg": "Duplicate user account in settlement"
     },
     {
-      "code": 6025,
+      "code": 6026,
       "name": "OracleStale",
       "msg": "Oracle price is stale"
     },
     {
-      "code": 6026,
+      "code": 6027,
       "name": "OraclePostedBeforeClose",
       "msg": "Oracle update posted before batch close"
     },
     {
-      "code": 6027,
+      "code": 6028,
       "name": "OraclePostedAfterWindow",
       "msg": "Oracle update posted after clear window"
     },
     {
-      "code": 6028,
+      "code": 6029,
       "name": "OracleConfidenceTooWide",
       "msg": "Oracle confidence interval is too wide"
     },
     {
-      "code": 6029,
+      "code": 6030,
       "name": "NotLiquidatable",
       "msg": "Position is not liquidatable"
     },
     {
-      "code": 6030,
+      "code": 6031,
       "name": "PositionFlat",
       "msg": "Position is flat"
     },
     {
-      "code": 6031,
+      "code": 6032,
       "name": "SelfLiquidation",
       "msg": "Cannot liquidate vault against itself"
     },
     {
-      "code": 6032,
+      "code": 6033,
       "name": "ReduceOnlyExceedsPosition",
       "msg": "Reduce-only order exceeds current opposite position"
     },
     {
-      "code": 6033,
+      "code": 6034,
       "name": "BatchNotStale",
       "msg": "Batch is not stale yet"
     },
     {
-      "code": 6034,
+      "code": 6035,
       "name": "CannotExpireClearedBatch",
       "msg": "Cannot expire a cleared batch with matched trades"
     },
     {
-      "code": 6035,
+      "code": 6036,
       "name": "InvalidUserAccount",
       "msg": "User account does not match any unsettled order in batch"
     },
     {
-      "code": 6036,
+      "code": 6037,
       "name": "InvalidOracleAccount",
       "msg": "Invalid Pyth oracle account"
     },
     {
-      "code": 6037,
+      "code": 6038,
       "name": "OracleFeedMismatch",
       "msg": "Pyth oracle feed id mismatch"
     },
     {
-      "code": 6038,
+      "code": 6039,
       "name": "OracleVerificationFailed",
       "msg": "Pyth oracle price update not fully verified"
     },
     {
-      "code": 6039,
+      "code": 6040,
       "name": "InvalidOraclePrice",
       "msg": "Invalid oracle price"
     },
     {
-      "code": 6040,
+      "code": 6041,
       "name": "InvalidMarketParameter",
       "msg": "Invalid market parameter"
     },
     {
-      "code": 6041,
+      "code": 6042,
       "name": "InvalidVaultParameter",
       "msg": "Invalid vault parameter"
     },
     {
-      "code": 6042,
+      "code": 6043,
       "name": "OracleConfidenceTooLow",
       "msg": "Oracle confidence must be greater than zero"
     },
     {
-      "code": 6043,
+      "code": 6044,
       "name": "OraclePriceJumpTooLarge",
       "msg": "Oracle price jump exceeds maximum allowed move"
+    },
+    {
+      "code": 6045,
+      "name": "VaultCapacityExhausted",
+      "msg": "Backstop vault inventory capacity exhausted"
+    },
+    {
+      "code": 6046,
+      "name": "PositionLiquidating",
+      "msg": "Account is locked in liquidation quarantine"
+    },
+    {
+      "code": 6047,
+      "name": "InvalidAdlCounterparty",
+      "msg": "ADL counterparty position must be in the opposing direction and profitable"
+    },
+    {
+      "code": 6048,
+      "name": "AccountNotInitialized",
+      "msg": "Account is uninitialized or invalid discriminator"
     }
   ],
   "types": [
@@ -1968,7 +2032,31 @@
             "type": "u64"
           },
           {
+            "name": "last_anchor_update_slot",
+            "type": "u64"
+          },
+          {
             "name": "posted_slot",
+            "type": "u64"
+          },
+          {
+            "name": "anchor_price",
+            "type": "u64"
+          },
+          {
+            "name": "velocity_accumulator_bps",
+            "type": "u64"
+          },
+          {
+            "name": "velocity_window_start_slot",
+            "type": "u64"
+          },
+          {
+            "name": "velocity_window_start_time",
+            "type": "i64"
+          },
+          {
+            "name": "velocity_window_start_price",
             "type": "u64"
           },
           {
@@ -1976,7 +2064,7 @@
             "type": {
               "array": [
                 "u8",
-                32
+                8
               ]
             }
           }
@@ -2256,6 +2344,53 @@
       }
     },
     {
+      "name": "FundingAccrued",
+      "docs": [
+        "Emitted when funding accrues to the global market funding index upon batch clearance."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "batch_id",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "clearing_price",
+            "type": "u64"
+          },
+          {
+            "name": "oracle_price",
+            "type": "u64"
+          },
+          {
+            "name": "offset_bps",
+            "type": "i16"
+          },
+          {
+            "name": "funding_rate_bps",
+            "type": "i16"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "accrual_amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
       "name": "InitializeMarketArgs",
       "docs": [
         "Instruction arguments for initializing market parameters."
@@ -2372,6 +2507,9 @@
           },
           {
             "name": "oracle_authority",
+            "docs": [
+              "Dedicated oracle authority for posting prices in Authority Oracle mode."
+            ],
             "type": "pubkey"
           },
           {
@@ -2498,6 +2636,13 @@
             }
           },
           {
+            "name": "last_oracle_timestamp",
+            "docs": [
+              "Wall-clock Unix timestamp (seconds) of the last oracle update."
+            ],
+            "type": "i64"
+          },
+          {
             "name": "_reserved",
             "docs": [
               "Reserved space for future fields without reallocation."
@@ -2505,7 +2650,7 @@
             "type": {
               "array": [
                 "u8",
-                24
+                16
               ]
             }
           }
@@ -2661,6 +2806,45 @@
                 "u8",
                 2
               ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketParamsUpdated",
+      "docs": [
+        "Emitted when market risk parameters are updated by governance."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "old_params",
+            "type": {
+              "defined": {
+                "name": "MarketParams"
+              }
+            }
+          },
+          {
+            "name": "new_params",
+            "type": {
+              "defined": {
+                "name": "MarketParams"
+              }
             }
           }
         ]
@@ -3186,6 +3370,45 @@
                 "u8",
                 3
               ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultParamsUpdated",
+      "docs": [
+        "Emitted when Backstop Vault parameters are updated by governance."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "old_params",
+            "type": {
+              "defined": {
+                "name": "VaultParams"
+              }
+            }
+          },
+          {
+            "name": "new_params",
+            "type": {
+              "defined": {
+                "name": "VaultParams"
+              }
             }
           }
         ]

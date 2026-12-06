@@ -24,19 +24,35 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Format
-        run: cargo fmt --all -- --check
+        run: make fmt
 
+      # Clippy and tests run once per program flavor (default, devnet, local),
+      # since some code and test files only compile under a feature.
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: make clippy
 
       - name: Tests
-        run: cargo test
+        run: make test
 
       # cargo test regenerates the golden vectors from the reference engine.
       # A diff means the Rust clearing engine changed without updating the
       # committed vectors that the TypeScript port is checked against.
       - name: Golden vectors are up to date
         run: git diff --exit-code evidence/golden_vectors.json
+
+      - name: Install Anchor CLI
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL -o "$HOME/.local/bin/anchor" \
+            "https://github.com/solana-foundation/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu"
+          chmod +x "$HOME/.local/bin/anchor"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        env:
+          ANCHOR_VERSION: 0.32.0
+
+      # The IDL copies in app/ and keeper/ must match the program source.
+      - name: IDL is up to date
+        run: make idl-check
 
   typescript:
     name: TypeScript (lint, tests, parity)

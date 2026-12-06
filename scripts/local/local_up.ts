@@ -46,7 +46,7 @@ async function sleep(ms: number) {
 function runSync(cmd: string, desc: string) {
   console.log(`[local:up] ${desc}...`);
   try {
-    execSync(cmd, { stdio: "inherit" });
+    execSync(cmd, { stdio: "inherit", cwd: path.resolve(__dirname, "../..") });
   } catch (err: any) {
     console.error(`[local:up] Failed: ${cmd}`);
     throw err;
@@ -198,14 +198,12 @@ async function main() {
   console.log("\n>>> Step 1: Profiling dynamic local slot time...");
   const slotParams = await measureLocalSlotTime(connection, 15);
 
-  // 6. Build SBF program with authority-oracle feature
+  // 6. Build the local program flavor (see `make build-local`): authority-oracle
+  // for post_price, devnet-faucet because this script funds wallets via `faucet`.
   console.log(
-    "\n>>> Step 2: Compiling SBF program with authority-oracle feature..."
+    "\n>>> Step 2: Compiling SBF program (authority-oracle + devnet-faucet)..."
   );
-  runSync(
-    "cargo build-sbf --manifest-path programs/epoch/Cargo.toml --features authority-oracle",
-    "Building epoch.so (authority-oracle)"
-  );
+  runSync("make build-local", "Building epoch.so (local flavor)");
 
   // Ensure genesis payer has sufficient SOL for deployment and funding
   const genBal = await connection.getBalance(genesisPayer.publicKey);
