@@ -29,7 +29,7 @@ import {
 } from "@solana/spl-token";
 import * as fs from "fs";
 import * as path from "path";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import {
   getMarketPda,
   getBatchPda,

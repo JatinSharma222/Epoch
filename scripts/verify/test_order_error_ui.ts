@@ -13,7 +13,7 @@ import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import * as anchor from "@coral-xyz/anchor";
 import * as fs from "fs";
 import * as path from "path";
-import idl from "../../keeper/src/epoch_idl.json";
+import { EPOCH_IDL as idl } from "@epoch/sdk";
 import { parseOrderError } from "../../app/src/lib/errors";
 
 async function main() {

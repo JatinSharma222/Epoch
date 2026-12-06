@@ -39,7 +39,7 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import { spawn, execSync } from "child_process";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import { MultiVenueAggregator } from "../../keeper/src/aggregator";
 import { AuthorityOracleService } from "../../keeper/src/authority_oracle";
 

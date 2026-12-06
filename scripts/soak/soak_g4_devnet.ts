@@ -26,7 +26,7 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import {
   PROGRAM_ID,
   getMarketPda,

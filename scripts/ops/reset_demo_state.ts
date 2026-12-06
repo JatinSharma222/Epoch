@@ -12,7 +12,7 @@ import { Connection, PublicKey, Keypair } from "@solana/web3.js";
 import { AnchorProvider, Program, BN } from "@coral-xyz/anchor";
 import * as fs from "fs";
 import * as path from "path";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import { rebalanceVault } from "./rebalance_vault";
 
 import { PROGRAM_ID } from "../../app/src/lib/constants";

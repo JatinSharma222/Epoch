@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.32.0",
+    "@epoch/sdk": "workspace:*",
     "@pythnetwork/pyth-solana-receiver": "^0.16.0",
     "@solana/web3.js": "^1.98.0"
   }

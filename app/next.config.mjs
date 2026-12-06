@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // @epoch/sdk is a workspace package shipped as TypeScript source.
+  transpilePackages: ["@epoch/sdk"],
   webpack: (config) => {
     config.resolve.fallback = {
       ...config.resolve.fallback,

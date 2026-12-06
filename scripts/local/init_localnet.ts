@@ -9,7 +9,7 @@ import {
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import * as fs from "fs";
 import * as path from "path";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import {
   PROGRAM_ID,
   getMarketPda,

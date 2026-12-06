@@ -5,13 +5,13 @@ DEVNET_FEATURES := devnet-faucet
 LOCAL_FEATURES  := devnet-faucet authority-oracle
 
 # The client IDL is the superset of every flavor, so app/keeper/scripts can
-# call any instruction a deployed flavor might expose.
+# call any instruction a deployed flavor might expose. It ships in @epoch/sdk.
 IDL_FEATURES := devnet-faucet authority-oracle
 IDL_OUT      := target/idl/epoch.json
-IDL_COPIES   := app/src/lib/epoch_idl.json keeper/src/epoch_idl.json
+IDL_COPIES   := packages/sdk/src/idl/epoch.json
 # Anchor's TypeScript type for the IDL, used as `Program<Epoch>`.
 TYPES_OUT    := target/types/epoch.ts
-TYPES_COPIES := app/src/lib/epoch_types.ts keeper/src/epoch_types.ts
+TYPES_COPIES := packages/sdk/src/idl/epoch.ts
 
 .PHONY: check fmt clippy test build build-devnet build-local idl idl-check anchor-test clean
 

@@ -64,11 +64,20 @@ jobs:
         with:
           bun-version: 1.3.11
 
-      - name: Install root dependencies
+      # One lockfile for the whole Bun workspace (app, keeper, packages/*).
+      - name: Install workspace dependencies
         run: bun install --frozen-lockfile
 
       - name: Prettier
         run: bun run lint
+
+      - name: SDK typecheck
+        working-directory: packages/sdk
+        run: bun run typecheck
+
+      - name: SDK tests
+        working-directory: packages/sdk
+        run: bun test
 
       - name: Keeper typecheck
         working-directory: keeper
@@ -94,7 +103,8 @@ jobs:
         with:
           bun-version: 1.3.11
 
-      - name: Install dependencies
+      - name: Install workspace dependencies
+        working-directory: .
         run: bun install --frozen-lockfile
 
       - name: Typecheck

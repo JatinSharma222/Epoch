@@ -1,4 +1,11 @@
 {
+  "name": "epoch",
+  "private": true,
+  "workspaces": [
+    "app",
+    "keeper",
+    "packages/*"
+  ],
   "license": "ISC",
   "scripts": {
     "local:up": "bun run scripts/local/local_up.ts",
@@ -11,8 +18,10 @@
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.32.0",
+    "@epoch/sdk": "workspace:*",
     "@pythnetwork/pyth-solana-receiver": "^0.16.0",
-    "@solana/spl-token": "^0.4.15"
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.98.0"
   },
   "devDependencies": {
     "@types/bn.js": "^5.1.0",

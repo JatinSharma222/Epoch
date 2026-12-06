@@ -47,7 +47,7 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import { spawn, execSync } from "child_process";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import { MultiVenueAggregator } from "../../keeper/src/aggregator";
 import { AuthorityOracleService } from "../../keeper/src/authority_oracle";
 
@@ -213,12 +213,7 @@ async function main() {
       Uint8Array.from(progSecret)
     ).publicKey;
   }
-  const freshIdl = JSON.parse(
-    fs.readFileSync(
-      path.resolve(__dirname, "../../app/src/lib/epoch_idl.json"),
-      "utf-8"
-    )
-  );
+  const freshIdl = { ...epochIdl } as any;
   freshIdl.address = targetProgramId.toBase58();
   const program = new anchor.Program(freshIdl as any, provider);
 

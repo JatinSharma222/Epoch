@@ -3,15 +3,23 @@
 import React, { useState, useEffect } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
-import { AnchorProvider, Program, BN } from "@coral-xyz/anchor";
-import epochIdl from "../lib/epoch_idl.json";
+import { AnchorProvider, BN } from "@coral-xyz/anchor";
 import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  getAssociatedTokenAddressSync,
+} from "@solana/spl-token";
+import {
+  createEpochProgram,
+  findFaucetRecordPda,
+  findMintAuthorityPda,
+} from "@epoch/sdk";
+import {
+  PROGRAM_ID,
   getMarketPda,
   getBatchPda,
   getUserPda,
   getQuoteMintPda,
   getCollateralVaultPda,
-  getVaultAuthorityPda,
   getVaultUserPda,
 } from "../lib/constants";
 import { Header } from "../components/Header";
@@ -153,10 +161,10 @@ export default function Home() {
         const provider = new AnchorProvider(connection, dummyWallet as any, {
           commitment: "confirmed",
         });
-        const program = new Program(epochIdl as any, provider);
+        const program = createEpochProgram(provider, PROGRAM_ID);
         const [marketAcc, vaultUserAcc] = await Promise.all([
-          (program.account as any).market.fetch(marketPda),
-          (program.account as any).userAccount.fetch(vaultUser),
+          program.account.market.fetch(marketPda),
+          program.account.userAccount.fetch(vaultUser),
         ]);
         if (!mounted) return;
         const basePos = vaultUserAcc.basePosition.toNumber();
@@ -251,10 +259,8 @@ export default function Home() {
         const provider = new AnchorProvider(connection, dummyWallet as any, {
           commitment: "confirmed",
         });
-        const program = new Program(epochIdl as any, provider);
-        const marketAcc = await (program.account as any).market.fetch(
-          marketPda
-        );
+        const program = createEpochProgram(provider, PROGRAM_ID);
+        const marketAcc = await program.account.market.fetch(marketPda);
         if (mounted && marketAcc) {
           if (marketAcc.startSlot) {
             setStartSlot(marketAcc.startSlot.toNumber());
@@ -315,8 +321,8 @@ export default function Home() {
           const provider = new AnchorProvider(connection, dummyWallet as any, {
             commitment: "confirmed",
           });
-          const program = new Program(epochIdl as any, provider);
-          const batchAcc = await (program.account as any).batch.fetch(batchPda);
+          const program = createEpochProgram(provider, PROGRAM_ID);
+          const batchAcc = await program.account.batch.fetch(batchPda);
           if (mounted && batchAcc) {
             if (
               batchAcc.batchId &&
@@ -395,10 +401,8 @@ export default function Home() {
           const provider = new AnchorProvider(connection, dummyWallet as any, {
             commitment: "confirmed",
           });
-          const program = new Program(epochIdl as any, provider);
-          const userAcc = await (program.account as any).userAccount.fetch(
-            userPda
-          );
+          const program = createEpochProgram(provider, PROGRAM_ID);
+          const userAcc = await program.account.userAccount.fetch(userPda);
           if (mounted && userAcc) {
             setCollateral(userAcc.collateral.toNumber() / 1_000_000);
             setQuotePosition(userAcc.quotePosition.toNumber() / 1_000_000);
@@ -499,7 +503,7 @@ export default function Home() {
       const provider = new AnchorProvider(connection, walletContext as any, {
         commitment: "confirmed",
       });
-      return new Program(epochIdl as any, provider);
+      return createEpochProgram(provider, PROGRAM_ID);
     } catch {
       return null;
     }
@@ -581,7 +585,7 @@ export default function Home() {
               lots: new BN(lots),
               flags: reduceOnly ? 1 : 0,
             })
-            .accounts({
+            .accountsPartial({
               market: marketPda,
               batch: batchPda,
               user: userPda,
@@ -653,7 +657,7 @@ export default function Home() {
 
         await program.methods
           .cancelOrder(new BN(batchId), ringIndex, slotId)
-          .accounts({
+          .accountsPartial({
             market: marketPda,
             batch: batchPda,
             user: userPda,
@@ -684,15 +688,25 @@ export default function Home() {
     if (program && publicKey) {
       try {
         const [quoteMintPda] = getQuoteMintPda();
-        const [vaultAuthorityPda] = getVaultAuthorityPda();
+        const userAta = getAssociatedTokenAddressSync(quoteMintPda, publicKey);
         await program.methods
           .faucet(new BN(amountUsd * 1_000_000))
-          .accounts({
+          .accountsPartial({
             quoteMint: quoteMintPda,
-            mintAuthority: vaultAuthorityPda,
-            userQuoteAccount: publicKey,
-            user: publicKey,
+            mintAuthority: findMintAuthorityPda(PROGRAM_ID)[0],
+            recipientTokenAccount: userAta,
+            faucetRecord: findFaucetRecordPda(PROGRAM_ID, publicKey)[0],
+            recipient: publicKey,
           })
+          // First claim: the wallet has no mock-USDC token account yet.
+          .preInstructions([
+            createAssociatedTokenAccountIdempotentInstruction(
+              publicKey,
+              userAta,
+              publicKey,
+              quoteMintPda
+            ),
+          ])
           .rpc();
         setCollateral((prev) => prev + amountUsd);
       } catch (err) {
@@ -715,15 +729,30 @@ export default function Home() {
         const [marketPda] = getMarketPda();
         const [userPda] = getUserPda(publicKey);
         const [vaultPda] = getCollateralVaultPda();
+        const [quoteMintPda] = getQuoteMintPda();
+        // A first-time trader has no Epoch user account; create it in the same tx.
+        const userExists = (await connection.getAccountInfo(userPda)) !== null;
+        const preInstructions = userExists
+          ? []
+          : [
+              await program.methods
+                .createUser()
+                .accountsPartial({ user: userPda, owner: publicKey })
+                .instruction(),
+            ];
         await program.methods
           .deposit(new BN(amountUsd * 1_000_000))
-          .accounts({
+          .accountsPartial({
             market: marketPda,
             user: userPda,
             owner: publicKey,
-            userTokenAccount: publicKey,
-            vault: vaultPda,
+            userTokenAccount: getAssociatedTokenAddressSync(
+              quoteMintPda,
+              publicKey
+            ),
+            collateralVault: vaultPda,
           })
+          .preInstructions(preInstructions)
           .rpc();
         setCollateral((prev) => prev + amountUsd);
       } catch (err) {
@@ -753,16 +782,18 @@ export default function Home() {
         const [marketPda] = getMarketPda();
         const [userPda] = getUserPda(publicKey);
         const [vaultPda] = getCollateralVaultPda();
-        const [vaultAuthorityPda] = getVaultAuthorityPda();
+        const [quoteMintPda] = getQuoteMintPda();
         await program.methods
           .withdraw(new BN(amountUsd * 1_000_000))
-          .accounts({
+          .accountsPartial({
             market: marketPda,
             user: userPda,
             owner: publicKey,
-            userTokenAccount: publicKey,
-            vault: vaultPda,
-            vaultAuthority: vaultAuthorityPda,
+            userTokenAccount: getAssociatedTokenAddressSync(
+              quoteMintPda,
+              publicKey
+            ),
+            collateralVault: vaultPda,
           })
           .rpc();
         setCollateral((prev) => Math.max(0, prev - amountUsd));

@@ -6,19 +6,16 @@
  */
 
 import { PublicKey } from "@solana/web3.js";
+import { DEFAULT_PROGRAM_ID } from "@epoch/sdk";
 import { EpochKeeper } from "./keeper";
 import { KeeperConfig } from "./types";
 
 import * as fs from "fs";
 import * as path from "path";
 
-let defaultProgramId = "ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284";
+// Program ID: EPOCH_PROGRAM_ID env > epoch.config.json > IDL address.
+let defaultProgramId = DEFAULT_PROGRAM_ID.toBase58();
 try {
-  const keeperIdlPath = path.resolve(__dirname, "./epoch_idl.json");
-  if (fs.existsSync(keeperIdlPath)) {
-    const rawIdl = JSON.parse(fs.readFileSync(keeperIdlPath, "utf-8"));
-    if (rawIdl.address) defaultProgramId = rawIdl.address;
-  }
   const configPath = path.resolve(__dirname, "../../epoch.config.json");
   if (fs.existsSync(configPath)) {
     const raw = JSON.parse(fs.readFileSync(configPath, "utf-8"));

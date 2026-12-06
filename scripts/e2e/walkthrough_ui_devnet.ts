@@ -25,7 +25,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import puppeteer from "puppeteer-core";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import {
   PROGRAM_ID,
   getMarketPda,

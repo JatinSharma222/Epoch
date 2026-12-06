@@ -33,7 +33,7 @@ import * as anchor from "@coral-xyz/anchor";
 import { spawn, execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import epochIdl from "../../app/src/lib/epoch_idl.json";
+import { EPOCH_IDL as epochIdl } from "@epoch/sdk";
 import { measureLocalSlotTime } from "./measure_local_slot_time";
 
 const PID_FILE = path.resolve(__dirname, "../../.local_pids.json");
@@ -265,12 +265,7 @@ async function main() {
   const provider = new anchor.AnchorProvider(connection, authWallet, {
     commitment: "confirmed",
   });
-  const freshIdl = JSON.parse(
-    fs.readFileSync(
-      path.resolve(__dirname, "../../app/src/lib/epoch_idl.json"),
-      "utf-8"
-    )
-  );
+  const freshIdl = { ...epochIdl } as any;
   freshIdl.address = programKeypair.publicKey.toBase58();
   const program = new anchor.Program(freshIdl as any, provider);
 

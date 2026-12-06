@@ -1,7 +1,7 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import * as anchor from "@coral-xyz/anchor";
 import { OraclePriceData } from "./types";
-import type { Epoch } from "./epoch_types";
+import { findOraclePda, type EpochProgram } from "@epoch/sdk";
 import { MultiVenueAggregator } from "./aggregator";
 import { AggregatePrice, VenueHealth } from "./aggregator/types";
 
@@ -11,13 +11,13 @@ export class AuthorityOracleService {
   private programId: PublicKey;
   private authorityPricePda: PublicKey;
   private aggregator: MultiVenueAggregator;
-  private program: anchor.Program<Epoch>;
+  private program: EpochProgram;
   private lastPostedSlot: number = 0;
 
   constructor(
     connection: Connection,
     marketPda: PublicKey,
-    program: anchor.Program<Epoch>,
+    program: EpochProgram,
     customAggregator?: MultiVenueAggregator
   ) {
     this.connection = connection;
@@ -25,11 +25,7 @@ export class AuthorityOracleService {
     this.program = program;
     this.programId = program.programId;
 
-    const [authorityPricePda] = PublicKey.findProgramAddressSync(
-      [Buffer.from("oracle"), this.marketPda.toBuffer()],
-      this.programId
-    );
-    this.authorityPricePda = authorityPricePda;
+    this.authorityPricePda = findOraclePda(this.programId, this.marketPda)[0];
 
     this.aggregator = customAggregator || new MultiVenueAggregator();
   }

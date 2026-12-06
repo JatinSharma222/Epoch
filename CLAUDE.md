@@ -35,7 +35,12 @@ cd keeper && bun run start [--local]    # run daemon (devnet by default)
 cd keeper && bun test
 cd keeper && bun run typecheck           # strict tsc; Program<Epoch> is typed from the generated IDL
 
+# Shared SDK (packages/sdk)
+cd packages/sdk && bun test             # PDAs vs. real devnet addresses, constants vs. Rust
+cd packages/sdk && bun run typecheck
+
 # Root (formatting is Prettier, JS/TS only)
+bun install               # one Bun workspace: app, keeper, packages/* share the root bun.lock
 bun run lint | bun run lint:fix
 bun run local:up          # local validator + authority-oracle build/deploy + market init + keeper + app
 bun run test:local:e2e    # 8-step local E2E suite against 127.0.0.1:8899
@@ -44,7 +49,9 @@ bun run scripts/ops/preflight.ts               # devnet health check
 bun run scripts/verify/test_golden_vectors.ts  # TS clearing engine vs. Rust golden vectors
 ```
 
-CI (`.github/workflows/ci.yml`) runs cargo fmt/clippy/test, fails if `cargo test` changes `evidence/golden_vectors.json`, runs Prettier, keeper tests, the golden-vector parity script, and the app typecheck/tests/build. Run `bun run lint:fix` and `cargo fmt --all` before committing.
+CI (`.github/workflows/ci.yml`) runs `make fmt/clippy/test`, fails if `cargo test` changes `evidence/golden_vectors.json`, runs `make idl-check`, Prettier, SDK and keeper typecheck/tests, the golden-vector parity script, and the app typecheck/tests/build.
+
+The repo is a Bun workspace with isolated installs: each package only sees dependencies it declares, so add a dependency to the `package.json` of the package (or root, for `scripts/`) that imports it. Run `bun run lint:fix` and `cargo fmt --all` before committing.
 
 Scripts are grouped by purpose under `scripts/` (`local/`, `ops/`, `verify/`, `e2e/`, `soak/`, `bench/`, `oracle/`, `screenshots/`, `simulations/`) and run from the repo root with `bun run scripts/<group>/<name>.ts`. They resolve repo files via `path.resolve(__dirname, "../../...")`, so keep that depth if you move one. Many send real devnet transactions using local keypairs — read a script before running it.
 
@@ -70,11 +77,13 @@ Feature flags (in `programs/epoch/Cargo.toml`) change the program surface, so ne
 
 When changing clearing, rounding, or allocation logic, update all three, regenerate golden vectors and the WASM, and run `cargo test`, `scripts/verify/test_golden_vectors.ts`, and `app` bun tests.
 
-**Duplicated IDL and config.** The IDL copies in `app/src/lib/epoch_idl.json` and `keeper/src/epoch_idl.json` are generated with all features (a superset of every flavor). After any change to instructions, accounts, events or errors, run `make idl`; CI's `make idl-check` fails otherwise. `make idl` also writes Anchor's TypeScript type (`epoch_types.ts`, excluded from Prettier) next to each copy; the keeper uses it as `anchor.Program<Epoch>`, so account fields and instruction args are type-checked — use `.accountsPartial()` when passing PDAs Anchor could resolve itself. Scripts import the app copy. Deployment addresses live in root `epoch.config.json`, mirrored in `app/src/lib/epoch.config.json`. Keep both pairs identical. The app resolves addresses as `NEXT_PUBLIC_*` env → `EPOCH_*` env → `epoch.config.json` (`app/src/lib/constants.ts`). The v1 program ID `ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284` is hard-coded in `declare_id!`, `Anchor.toml`, the config files, and the keeper fallback. A fresh `anchor build` can generate a different `target/deploy/epoch-keypair.json`; deploying that causes discriminator/ID mismatches (see `docs/archive/QA_BASELINE_REPORT.md`).
+**Shared SDK (`packages/sdk`, `@epoch/sdk`).** Single home for the generated IDL (`src/idl/epoch.json`) and its TypeScript type (`src/idl/epoch.ts`, excluded from Prettier), PDA helpers (`findMarketPda(programId)`, …), protocol constants, and `createEpochProgram(provider, programId)`, which returns a typed `Program<Epoch>` and keeps instructions and PDAs on the same program ID. App, keeper and scripts all import it; don't add new IDL copies or hand-written PDA derivations. The IDL is generated with all features (a superset of every flavor). After any change to instructions, accounts, events or errors, run `make idl`; CI's `make idl-check` fails otherwise. With the typed client, use `.accountsPartial()` when passing PDAs Anchor could resolve itself — unknown account names are a type error, which is how wrong account wiring gets caught.
+
+**Config.** Deployment addresses live in root `epoch.config.json`, mirrored in `app/src/lib/epoch.config.json` (keep them identical; the SDK test checks PDAs against the root copy). The app resolves addresses as `NEXT_PUBLIC_*` env → `EPOCH_*` env → `epoch.config.json` (`app/src/lib/constants.ts`). The v1 program ID `ER8SSfvp7roW6asG429Uv3mHY1aEd1jxGBdigLu27284` is hard-coded in `declare_id!`, `Anchor.toml`, the config files, and the keeper fallback. A fresh `anchor build` can generate a different `target/deploy/epoch-keypair.json`; deploying that causes discriminator/ID mismatches (see `docs/archive/QA_BASELINE_REPORT.md`).
 
 **Keeper (`keeper/src`).** `keeper.ts` (`EpochKeeper`) scans the 8 ring PDAs each slot (WebSocket slot subscription with an HTTP polling fallback watchdog). It cranks `clear_batch` with a Pyth Hermes update, pages `settle_users`, posts vault quotes, and skips empty batches. `aggregator/` is the multi-venue CEX L1 median used in authority-oracle mode (≥3 sources, freshness and outlier filters). Operations: `docs/KEEPER_RUNBOOK.md`.
 
-**Frontend (`app/`).** This is a client-only Next.js 14 app with no backend. `src/app/page.tsx` holds nearly all state and polls Solana RPC with `setInterval` loops (slot, batch, user account, vault inventory, balances). It passes props down to the components in `src/components/`. `src/lib/marketData.ts` pulls Binance public REST data for the chart, ticker, and reference depth. That data is display context only, not the protocol oracle. On an RPC outage the UI shows explicit warnings instead of synthetic prices; keep it that way. `src/lib/errors.ts` maps program error codes to user-facing messages. UI primitives live in `src/components/ui/` (exported via `index.ts`), and `src/app/design-system/page.tsx` is a live showcase. Design tokens are in `app/tailwind.config.js`; the historical redesign spec is `docs/archive/FRONTEND_REDESIGN_PROPOSAL.md`.
+**Frontend (`app/`).** This is a client-only Next.js 14 app with no backend. `src/app/page.tsx` holds nearly all state and polls Solana RPC with `setInterval` loops (slot, batch, user account, vault inventory, balances). It passes props down to the components in `src/components/`. `src/lib/marketData.ts` pulls Binance public REST data for the chart, ticker, and reference depth. That data is display context only, not the protocol oracle. On an RPC outage the UI shows explicit warnings instead of synthetic prices; keep it that way. `src/lib/constants.ts` resolves env-pinned addresses and delegates derivation to the SDK (read env vars with literal `process.env.NAME` so Next.js inlines them). `src/lib/errors.ts` maps program error codes to user-facing messages. UI primitives live in `src/components/ui/` (exported via `index.ts`), and `src/app/design-system/page.tsx` is a live showcase. Design tokens are in `app/tailwind.config.js`; the historical redesign spec is `docs/archive/FRONTEND_REDESIGN_PROPOSAL.md`.
 
 **Evidence.** `evidence/` holds JSON reports produced by scripts and tests (screenshots are local-only and git-ignored). The README and docs quote numbers from these files. `scripts/ops/export_snapshot.ts` writes `evidence/snapshot.json` and copies into `app/public/data/`, which the Evidence view loads.
 

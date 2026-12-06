@@ -1,4 +1,12 @@
 import { PublicKey } from "@solana/web3.js";
+import {
+  findBatchPda,
+  findCollateralVaultPda,
+  findMarketPda,
+  findQuoteMintPda,
+  findUserPda,
+  findVaultAuthorityPda,
+} from "@epoch/sdk";
 import epochConfig from "./epoch.config.json";
 
 export const PROGRAM_ID = new PublicKey(
@@ -30,109 +38,70 @@ export const PYTH_RECEIVER_PROGRAM_ID = new PublicKey(
     epochConfig.pythReceiver
 );
 
-export const K_TICKS = 101;
-export const CENTER_TICK = 50;
-export const RING_SIZE = 8;
-export const PRICE_TICK = 1000;
-export const F_SCALE = 1_000_000_000;
+export {
+  CENTER_TICK,
+  F_SCALE,
+  K_TICKS,
+  PRICE_TICK,
+  RING_SIZE,
+} from "@epoch/sdk";
+
+/**
+ * Deployment-level accounts can be pinned via env (NEXT_PUBLIC_* in the
+ * browser, EPOCH_* in scripts); otherwise they are derived from PROGRAM_ID.
+ * A pinned address has no known bump, so 255 is returned as a placeholder.
+ *
+ * Env vars must be read with literal `process.env.NAME` expressions: Next.js
+ * only inlines NEXT_PUBLIC_* values into the browser bundle when written that way.
+ */
+function pinnedOr(
+  pinned: string | undefined,
+  derive: () => [PublicKey, number]
+): [PublicKey, number] {
+  return pinned ? [new PublicKey(pinned), 255] : derive();
+}
 
 export function getMarketPda(): [PublicKey, number] {
-  if (
-    process.env.NEXT_PUBLIC_MARKET_ADDRESS ||
-    process.env.EPOCH_MARKET_ADDRESS
-  ) {
-    return [
-      new PublicKey(
-        (process.env.NEXT_PUBLIC_MARKET_ADDRESS ||
-          process.env.EPOCH_MARKET_ADDRESS)!
-      ),
-      255,
-    ];
-  }
-  return PublicKey.findProgramAddressSync([Buffer.from("market")], PROGRAM_ID);
+  return pinnedOr(
+    process.env.NEXT_PUBLIC_MARKET_ADDRESS || process.env.EPOCH_MARKET_ADDRESS,
+    () => findMarketPda(PROGRAM_ID)
+  );
 }
 
 export function getBatchPda(ringIndex: number): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from("batch"), Buffer.from([ringIndex])],
-    PROGRAM_ID
-  );
+  return findBatchPda(PROGRAM_ID, ringIndex);
 }
 
 export function getUserPda(owner: PublicKey): [PublicKey, number] {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from("user"), owner.toBuffer()],
-    PROGRAM_ID
-  );
+  return findUserPda(PROGRAM_ID, owner);
 }
 
 export function getVaultAuthorityPda(): [PublicKey, number] {
-  if (
+  return pinnedOr(
     process.env.NEXT_PUBLIC_VAULT_AUTHORITY_ADDRESS ||
-    process.env.EPOCH_VAULT_AUTHORITY_ADDRESS
-  ) {
-    return [
-      new PublicKey(
-        (process.env.NEXT_PUBLIC_VAULT_AUTHORITY_ADDRESS ||
-          process.env.EPOCH_VAULT_AUTHORITY_ADDRESS)!
-      ),
-      255,
-    ];
-  }
-  return PublicKey.findProgramAddressSync([Buffer.from("vault")], PROGRAM_ID);
+      process.env.EPOCH_VAULT_AUTHORITY_ADDRESS,
+    () => findVaultAuthorityPda(PROGRAM_ID)
+  );
 }
 
 export function getVaultUserPda(): [PublicKey, number] {
-  if (
+  return pinnedOr(
     process.env.NEXT_PUBLIC_VAULT_USER_ADDRESS ||
-    process.env.EPOCH_VAULT_USER_ADDRESS
-  ) {
-    return [
-      new PublicKey(
-        (process.env.NEXT_PUBLIC_VAULT_USER_ADDRESS ||
-          process.env.EPOCH_VAULT_USER_ADDRESS)!
-      ),
-      255,
-    ];
-  }
-  const [vaultAuth] = getVaultAuthorityPda();
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from("user"), vaultAuth.toBuffer()],
-    PROGRAM_ID
+      process.env.EPOCH_VAULT_USER_ADDRESS,
+    () => findUserPda(PROGRAM_ID, getVaultAuthorityPda()[0])
   );
 }
 
 export function getQuoteMintPda(): [PublicKey, number] {
-  if (process.env.NEXT_PUBLIC_MINT_ADDRESS || process.env.EPOCH_MINT_ADDRESS) {
-    return [
-      new PublicKey(
-        (process.env.NEXT_PUBLIC_MINT_ADDRESS ||
-          process.env.EPOCH_MINT_ADDRESS)!
-      ),
-      255,
-    ];
-  }
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from("quote_mint")],
-    PROGRAM_ID
+  return pinnedOr(
+    process.env.NEXT_PUBLIC_MINT_ADDRESS || process.env.EPOCH_MINT_ADDRESS,
+    () => findQuoteMintPda(PROGRAM_ID)
   );
 }
 
 export function getCollateralVaultPda(): [PublicKey, number] {
-  if (
-    process.env.NEXT_PUBLIC_VAULT_ADDRESS ||
-    process.env.EPOCH_VAULT_ADDRESS
-  ) {
-    return [
-      new PublicKey(
-        (process.env.NEXT_PUBLIC_VAULT_ADDRESS ||
-          process.env.EPOCH_VAULT_ADDRESS)!
-      ),
-      255,
-    ];
-  }
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from("collateral_vault")],
-    PROGRAM_ID
+  return pinnedOr(
+    process.env.NEXT_PUBLIC_VAULT_ADDRESS || process.env.EPOCH_VAULT_ADDRESS,
+    () => findCollateralVaultPda(PROGRAM_ID)
   );
 }

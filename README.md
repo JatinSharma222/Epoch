@@ -88,6 +88,7 @@ The Epoch v1 program is live on **Solana Devnet** with Pyth oracle verification,
 programs/epoch/     Anchor on-chain program (instructions/, state/, integration tests in tests/)
 crates/epoch-ref/   Independent reference clearing engine (Rust + WASM) used for differential testing
 keeper/             Permissionless keeper daemon (batch clearing, paged settlement, vault quoting, oracle aggregator)
+packages/sdk/       Shared TypeScript SDK: generated IDL and types, PDA helpers, protocol constants
 app/                Next.js 14 trading terminal
 tests/              Anchor TypeScript integration and exploit tests
 scripts/

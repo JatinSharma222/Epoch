@@ -15,16 +15,22 @@ import { KeeperConfig, BatchSummary, TxLogEntry, VaultStatus } from "./types";
 import { KeeperLogger } from "./logger";
 import { PythOracleService } from "./oracle";
 import { AuthorityOracleService } from "./authority_oracle";
-import idl from "./epoch_idl.json";
-import type { Epoch } from "./epoch_types";
+import {
+  RING_SIZE,
+  createEpochProgram,
+  findBatchPda,
+  findMarketPda,
+  findVaultAuthorityPda,
+  findVaultUserPda,
+  type BatchAccount,
+  type EpochProgram,
+  type MarketAccount,
+  type UserAccount as UserAccountData,
+} from "@epoch/sdk";
 
-type MarketAccount = anchor.IdlAccounts<Epoch>["market"];
-type BatchAccount = anchor.IdlAccounts<Epoch>["batch"];
-type UserAccountData = anchor.IdlAccounts<Epoch>["userAccount"];
 type ProgramUserAccount = anchor.ProgramAccount<UserAccountData>;
 
 // ─── Constants ───────────────────────────────────────────────────────────────
-const RING_SIZE = 8;
 const BLOCKHASH_REFRESH_MS = 10_000;
 const HEALTH_LOG_INTERVAL_MS = 30_000;
 const BALANCE_CHECK_INTERVAL_MS = 60_000;
@@ -68,7 +74,7 @@ export class EpochKeeper {
   public keypair: Keypair;
   public wallet: anchor.Wallet;
   public provider: anchor.AnchorProvider;
-  public program: anchor.Program<Epoch>;
+  public program: EpochProgram;
   public logger: KeeperLogger;
   public oracle: PythOracleService | AuthorityOracleService;
 
@@ -170,28 +176,16 @@ export class EpochKeeper {
       preflightCommitment: config.commitment || "confirmed",
     });
 
-    this.program = new anchor.Program<Epoch>(idl as Epoch, this.provider);
+    // Instructions and PDAs must target the same program ID.
+    this.program = createEpochProgram(this.provider, config.programId);
 
     this.logger = new KeeperLogger(config.logFilePath);
 
-    const [marketPda, marketBump] = PublicKey.findProgramAddressSync(
-      [Buffer.from("market")],
-      config.programId
-    );
+    const [marketPda, marketBump] = findMarketPda(config.programId);
     this.marketPda = marketPda;
     this.marketBump = marketBump;
-
-    const [vaultAuthority] = PublicKey.findProgramAddressSync(
-      [Buffer.from("vault")],
-      config.programId
-    );
-    this.vaultAuthority = vaultAuthority;
-
-    const [vaultUser] = PublicKey.findProgramAddressSync(
-      [Buffer.from("user"), vaultAuthority.toBuffer()],
-      config.programId
-    );
-    this.vaultUser = vaultUser;
+    this.vaultAuthority = findVaultAuthorityPda(config.programId)[0];
+    this.vaultUser = findVaultUserPda(config.programId)[0];
 
     const oracleMode =
       config.oracleMode ||
@@ -217,10 +211,7 @@ export class EpochKeeper {
   // ─── Helpers ─────────────────────────────────────────────────────────────
 
   public getBatchPda(ringIndex: number): PublicKey {
-    return PublicKey.findProgramAddressSync(
-      [Buffer.from("batch"), Buffer.from([ringIndex])],
-      this.config.programId
-    )[0];
+    return findBatchPda(this.config.programId, ringIndex)[0];
   }
 
   /** The locally tracked slot from WebSocket slotSubscribe. */
